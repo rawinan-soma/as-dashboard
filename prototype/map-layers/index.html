@@ -1,0 +1,385 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Answers ticket "หน้าตาแผนที่ 4 layer" (#8).
+  3 variants of the single arsenic map, switchable via ?variant=A|B|C and the bottom bar (or ← →).
+  ALL DATA IS FAKE: random points, invented names and codes (prefix 99). Never put real data here.
+  Run: open this file in a browser (needs internet for Leaflet + OSM tiles).
+-->
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE แผนที่สารหนู</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, "Noto Sans Thai", sans-serif; color: #1f2937; background: #fff; }
+  #app { position: fixed; inset: 0; }
+  .map { position: absolute; inset: 0; }
+  .panel { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.18); padding: 10px 12px; }
+  .muted { color: #6b7280; font-size: 12px; }
+  h3 { margin: 0 0 6px; font-size: 14px; }
+  table.hist { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 6px; }
+  table.hist td, table.hist th { padding: 2px 6px; border-bottom: 1px solid #eee; text-align: left; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+  .legend-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .leaflet-div-icon { background: none; border: none; }
+  .dates { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .dates input { font: inherit; padding: 2px 4px; }
+  label.tog { display: flex; align-items: center; gap: 6px; margin: 3px 0; cursor: pointer; }
+  .pill { display: inline-block; padding: 0 6px; border-radius: 9px; color: #fff; font-size: 11px; }
+  .warn-banner { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 2000; background: #111; color: #fde047;
+    font-size: 11px; padding: 2px 10px; border-radius: 0 0 6px 6px; }
+  /* switcher */
+  #switcher { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; align-items: center; gap: 4px;
+    background: #111; color: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.4); font-size: 13px; }
+  #switcher button { background: #333; color: #fff; border: 0; border-radius: 999px; width: 30px; height: 30px; cursor: pointer; font-size: 16px; }
+  #switcher span { padding: 0 10px; white-space: nowrap; }
+  /* variant B */
+  .b-side { position: absolute; top: 0; left: 0; bottom: 0; width: 360px; background: #fff; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; z-index: 1000; }
+  .b-tabs { display: flex; border-bottom: 1px solid #e5e7eb; }
+  .b-tabs button { flex: 1; border: 0; background: none; padding: 10px 4px; cursor: pointer; font: inherit; border-bottom: 3px solid transparent; }
+  .b-tabs button.on { border-bottom-color: #111; font-weight: 600; }
+  .b-list { overflow: auto; flex: 1; }
+  .b-item { padding: 8px 12px; border-bottom: 1px solid #f3f4f6; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  .b-item:hover, .b-item.on { background: #f3f4f6; }
+  .b-detail { border-top: 1px solid #e5e7eb; padding: 10px 12px; max-height: 45%; overflow: auto; }
+  .b-map { left: 360px; }
+  /* variant C */
+  .c-top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; width: min(720px, calc(100% - 120px)); }
+  .c-hist { display: flex; align-items: flex-end; height: 40px; gap: 1px; }
+  .c-hist div { flex: 1; background: #9ca3af; min-height: 1px; }
+  .c-hist div.in { background: #111; }
+  .c-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-height: 55%; overflow: auto; background: #fff;
+    border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.2); padding: 12px 16px 64px; display: none; }
+  .c-sheet.open { display: block; }
+  .c-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .c-col { border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; }
+</style>
+</head>
+<body>
+<div class="warn-banner">PROTOTYPE · ข้อมูลสมมติทั้งหมด</div>
+<div id="app"></div>
+<div id="switcher"><button id="prev" title="ก่อนหน้า (←)">‹</button><span id="vlabel"></span><button id="next" title="ถัดไป (→)">›</button></div>
+
+<script>
+// ---------- fake data ----------
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const CENTER = [15.20, 100.30];
+const jitter = (km) => (rnd() - .5) * km / 55;
+const DATES = []; for (let y = 2023; y <= 2026; y++) for (const m of ['02','05','08','11']) DATES.push(`${y}-${m}-${String(5 + Math.floor(rnd()*20)).padStart(2,'0')}`);
+const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+
+const villages = [];
+for (let i = 1; i <= 40; i++) {
+  const hot = rnd() < .3;
+  const screenings = DATES.filter(() => rnd() < .35).map(date => {
+    const tested = 5 + Math.floor(rnd() * 80);
+    return { date, tested, high: hot ? Math.floor(rnd() * Math.min(12, tested)) : (rnd() < .1 ? 1 : 0) };
+  });
+  if (!screenings.length) continue; // villages without results are not shown
+  villages.push({ kind: 'village', code: '99' + String(100000 + i * 37).slice(-6), name: `บ้านสมมติ ${String(i).padStart(2,'0')}`,
+    lat: CENTER[0] + jitter(40), lon: CENTER[1] + jitter(40), screenings, hot });
+}
+const sites = [];
+function addSites(medium, n, gen) {
+  for (let i = 1; i <= n; i++) {
+    const near = rnd() < .7 ? pick(villages) : null; // most sites sit right next to a village -> overlap
+    const lat = near ? near.lat + jitter(.6) : CENTER[0] + jitter(40), lon = near ? near.lon + jitter(.6) : CENTER[1] + jitter(40);
+    const hot = near ? near.hot : rnd() < .2;
+    const samples = [];
+    DATES.filter(() => rnd() < .4).forEach(date => { const k = rnd() < .25 ? 2 : 1; for (let j = 0; j < k; j++) samples.push({ date, ...gen(hot) }); });
+    if (!samples.length) continue;
+    sites.push({ kind: medium, medium, code: `${medium.slice(0,2).toUpperCase()}-${String(i).padStart(3,'0')}`,
+      name: `${MEDIA[medium].th} จุด ${i}`, lat, lon, samples });
+  }
+}
+const MEDIA = {
+  village: { th: 'หมู่บ้าน', shape: 'square' },
+  water: { th: 'แหล่งน้ำ', shape: 'circle', unit: 'mg/L' },
+  aquatic_animal: { th: 'สัตว์น้ำ', shape: 'triangle', unit: 'mg/kg' },
+  sediment: { th: 'ตะกอนดิน', shape: 'diamond', unit: 'mg/kg dry wt' },
+};
+addSites('water', 35, hot => ({ result: rnd() < .2 ? null : round(hot ? rnd() * .05 : rnd() * .012, 4) }));
+addSites('aquatic_animal', 22, hot => ({ result: rnd() < .15 ? null : round(hot ? rnd() * 5 : rnd() * 2.2, 2),
+  form: rnd() < .6 ? 'total' : 'inorganic', species: pick(['ปลานิล','ปลาช่อน','หอยขม','กุ้งฝอย']), tissue: pick(['เนื้อ','ทั้งตัว']) }));
+addSites('sediment', 16, hot => ({ result: round(hot ? 5 + rnd() * 45 : rnd() * 14, 1) }));
+const ALL = [...villages, ...sites];
+const MIN_DATE = DATES[0], MAX_DATE = DATES[DATES.length - 1];
+
+// ---------- domain rules (from closed tickets) ----------
+const STATUS = {
+  not_detected:     { th: 'ตรวจแล้วไม่พบ (≥100 = 0 คน)', color: '#1a9850', rank: 0 },
+  detected:         { th: 'พบ (มีคน ≥100 mcg/L)',       color: '#d73027', rank: 2 },
+  ok:               { th: 'ไม่เกินเกณฑ์',                 color: '#1a9850', rank: 0 },
+  below:            { th: 'ตรวจไม่พบ (นับว่าไม่เกิน)',     color: '#1a9850', rank: 0 },
+  needs_inorganic:  { th: 'ต้องตรวจ inorganic',           color: '#f59e0b', rank: 1 },
+  exceeds:          { th: 'เกินเกณฑ์',                    color: '#d73027', rank: 2 },
+  sed_mid:          { th: 'เกิน 10 (ต่ำกว่า 33)',           color: '#f46d43', rank: 2 },
+  sed_unsafe:       { th: 'ไม่ปลอดภัยต่อสัตว์หน้าดิน ≥33',  color: '#7b2d8e', rank: 3 },
+};
+const LEGEND = {
+  village: ['detected', 'not_detected'],
+  water: ['exceeds', 'ok', 'below'],
+  aquatic_animal: ['exceeds', 'needs_inorganic', 'ok', 'below'],
+  sediment: ['sed_unsafe', 'sed_mid', 'ok'],
+};
+const LIMIT_NOTE = {
+  water: 'เกณฑ์ 0.01 mg/L ทุกชนิดน้ำ',
+  aquatic_animal: 'เกณฑ์ 2 mg/kg (inorganic); ผล total ≥2 = ต้องตรวจ inorganic',
+  sediment: 'เกณฑ์ 10 / 33 mg/kg dry wt · คุ้มครองสัตว์หน้าดิน ไม่ใช่เกณฑ์สุขภาพคน',
+  village: 'total arsenic ในปัสสาวะ ≥ 100 mcg/L',
+};
+function sampleStatus(medium, s) {
+  if (s.result === null) return 'below';
+  if (medium === 'water') return s.result >= 0.01 ? 'exceeds' : 'ok';
+  if (medium === 'aquatic_animal') return s.result >= 2 ? (s.form === 'inorganic' ? 'exceeds' : 'needs_inorganic') : 'ok';
+  if (medium === 'sediment') return s.result >= 33 ? 'sed_unsafe' : s.result >= 10 ? 'sed_mid' : 'ok';
+}
+const worst = sts => sts.reduce((a, b) => STATUS[b].rank > STATUS[a].rank ? b : a);
+// latest result inside [from,to]; returns {date, status, rows} or null
+function latest(item, from, to) {
+  if (item.kind === 'village') {
+    const r = item.screenings.filter(s => s.date >= from && s.date <= to).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    return r && { date: r.date, status: r.high > 0 ? 'detected' : 'not_detected', rows: [r] };
+  }
+  const inRange = item.samples.filter(s => s.date >= from && s.date <= to);
+  if (!inRange.length) return null;
+  const date = inRange.map(s => s.date).sort().pop();
+  const rows = inRange.filter(s => s.date === date);
+  return { date, rows, status: worst(rows.map(r => sampleStatus(item.medium, r))) };
+}
+const fmtDate = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m-1]} ${y}`; };
+const fmtVal = (item, s) => item.kind === 'village' ? `${s.high}/${s.tested} คน` : s.result === null ? 'ตรวจไม่พบ' : `${s.result} ${MEDIA[item.medium].unit}`;
+
+// ---------- shared drawing helpers ----------
+function shapeSvg(shape, color, size = 18, stroke = '#fff') {
+  const h = size / 2, p = 2;
+  const body = {
+    square: `<rect x="${p}" y="${p}" width="${size-2*p}" height="${size-2*p}" rx="2"/>`,
+    circle: `<circle cx="${h}" cy="${h}" r="${h-p}"/>`,
+    triangle: `<polygon points="${h},${p} ${size-p},${size-p} ${p},${size-p}"/>`,
+    diamond: `<polygon points="${h},${p} ${size-p},${h} ${h},${size-p} ${p},${h}"/>`,
+  }[shape];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="overflow:visible"><g fill="${color}" stroke="${stroke}" stroke-width="1.5">${body}</g></svg>`;
+}
+const shapeIcon = (item, status, size = 18) => L.divIcon({ html: shapeSvg(MEDIA[item.kind].shape, STATUS[status].color, size), iconSize: [size, size], className: '' });
+
+function sparkline(item, w = 240, h = 56) {
+  const pts = item.kind === 'village'
+    ? item.screenings.map(s => ({ date: s.date, v: s.high / s.tested, st: s.high > 0 ? 'detected' : 'not_detected' }))
+    : item.samples.map(s => ({ date: s.date, v: s.result, st: sampleStatus(item.medium, s) }));
+  pts.sort((a, b) => a.date < b.date ? -1 : 1);
+  const lim = { water: [0.01], aquatic_animal: [2], sediment: [10, 33], village: [] }[item.kind];
+  const max = Math.max(...pts.map(p => p.v ?? 0), ...lim) * 1.1 || 1;
+  const t0 = Date.parse(MIN_DATE), t1 = Date.parse(MAX_DATE);
+  const x = d => 6 + (Date.parse(d) - t0) / (t1 - t0) * (w - 12), y = v => h - 6 - (v / max) * (h - 12);
+  let s = `<svg width="${w}" height="${h}" style="background:#f9fafb;border-radius:4px">`;
+  lim.forEach(l => s += `<line x1="0" x2="${w}" y1="${y(l)}" y2="${y(l)}" stroke="#d73027" stroke-dasharray="3 3"/><text x="${w-2}" y="${y(l)-2}" font-size="9" text-anchor="end" fill="#d73027">${l}</text>`);
+  pts.forEach(p => s += p.v === null
+    ? `<circle cx="${x(p.date)}" cy="${h-6}" r="3" fill="#fff" stroke="#1a9850"/>`
+    : `<circle cx="${x(p.date)}" cy="${y(p.v)}" r="3" fill="${STATUS[p.st].color}"/>`);
+  return s + `</svg><div class="muted">${item.kind === 'village' ? 'สัดส่วนคน ≥100 ต่อจำนวนที่ตรวจ' : 'วงกลมกลวง = ตรวจไม่พบ'} · เส้นประ = เกณฑ์</div>`;
+}
+function historyTable(item) {
+  const rows = (item.kind === 'village' ? item.screenings : item.samples).slice().sort((a, b) => a.date < b.date ? 1 : -1);
+  const extra = item.medium === 'aquatic_animal';
+  return `<table class="hist"><tr><th>วันที่</th><th>ผล</th>${extra ? '<th>ชนิด/ส่วน/รูปแบบ</th>' : ''}<th></th></tr>` + rows.map(r => {
+    const st = item.kind === 'village' ? (r.high > 0 ? 'detected' : 'not_detected') : sampleStatus(item.medium, r);
+    return `<tr><td>${fmtDate(r.date)}</td><td>${fmtVal(item, r)}</td>${extra ? `<td>${r.species}/${r.tissue}/${r.form}</td>` : ''}<td><span class="dot" style="background:${STATUS[st].color}"></span></td></tr>`;
+  }).join('') + '</table>';
+}
+function detailHtml(item, lt) {
+  const id = item.kind === 'village' ? `รหัส ${item.code}` : `รหัส ${item.code}`;
+  return `<h3>${shapeSvg(MEDIA[item.kind].shape, STATUS[lt.status].color, 14, '#333')} ${item.name}</h3>
+    <div class="muted">${MEDIA[item.kind].th} · ${id}</div>
+    <div style="margin:6px 0"><span class="pill" style="background:${STATUS[lt.status].color}">${STATUS[lt.status].th}</span>
+      <span class="muted">ผลล่าสุดในช่วงที่เลือก ${fmtDate(lt.date)}${lt.rows.length > 1 ? ` · ${lt.rows.length} ตัวอย่าง (ใช้ค่าที่แย่สุด)` : ''}</span></div>
+    ${sparkline(item)}${historyTable(item)}
+    <div class="muted" style="margin-top:4px">${LIMIT_NOTE[item.kind]} · เกณฑ์ปัจจุบันจาก config</div>`;
+}
+function legendHtml(kinds, withToggles, state) {
+  return kinds.map(k => `<div style="margin-bottom:6px">
+      ${withToggles ? `<label class="tog"><input type="checkbox" data-k="${k}" ${state[k] ? 'checked' : ''}>${shapeSvg(MEDIA[k].shape, '#6b7280', 14)} <b>${MEDIA[k].th}</b></label>`
+                    : `<div><b>${MEDIA[k].th}</b></div>`}
+      ${LEGEND[k].map(st => `<div class="legend-row" style="padding-left:20px">${shapeSvg(MEDIA[k].shape, STATUS[st].color, 12, '#fff')}<span>${STATUS[st].th}</span></div>`).join('')}
+      <div class="muted" style="padding-left:20px">${LIMIT_NOTE[k]}</div></div>`).join('');
+}
+function dateInputs(state, onChange) {
+  const el = document.createElement('div'); el.className = 'dates';
+  el.innerHTML = `<span>ช่วงวันที่</span><input type="date" min="${MIN_DATE}" max="${MAX_DATE}" value="${state.from}"> – <input type="date" min="${MIN_DATE}" max="${MAX_DATE}" value="${state.to}">
+    <button>ล่าสุด</button>`;
+  const [a, b] = el.querySelectorAll('input');
+  a.onchange = () => { state.from = a.value; onChange(); }; b.onchange = () => { state.to = b.value; onChange(); };
+  el.querySelector('button').onclick = () => { state.from = a.value = MIN_DATE; state.to = b.value = MAX_DATE; onChange(); };
+  return el;
+}
+function baseMap(el) {
+  const m = L.map(el, { zoomControl: true }).setView(CENTER, 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(m);
+  return m;
+}
+const html = s => { const d = document.createElement('div'); d.innerHTML = s.trim(); return d.firstChild; };
+
+// ---------- Variant A: everything on one map, shape = medium, colour = status, clusters ----------
+function VariantA(app) {
+  const el = html('<div class="map"></div>'); app.append(el);
+  const map = baseMap(el);
+  const state = { from: MIN_DATE, to: MAX_DATE, village: true, water: true, aquatic_animal: true, sediment: true };
+  const cluster = L.markerClusterGroup({ maxClusterRadius: 40, spiderfyOnMaxZoom: true, showCoverageOnHover: false,
+    iconCreateFunction: c => {
+      const st = worst(c.getAllChildMarkers().map(m => m.options.status));
+      const n = c.getChildCount();
+      return L.divIcon({ html: `<div style="width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid ${STATUS[st].color};display:grid;place-items:center;font-weight:600">${n}</div>`, iconSize: [30, 30], className: '' });
+    } }).addTo(map);
+  function draw() {
+    cluster.clearLayers();
+    ALL.forEach(item => {
+      if (!state[item.kind]) return;
+      const lt = latest(item, state.from, state.to); if (!lt) return;
+      const m = L.marker([item.lat, item.lon], { icon: shapeIcon(item, lt.status, item.kind === 'village' ? 20 : 16), status: lt.status, zIndexOffset: STATUS[lt.status].rank * 100 });
+      m.bindPopup(() => detailHtml(item, lt), { maxWidth: 320 });
+      cluster.addLayer(m);
+    });
+  }
+  const ctl = L.control({ position: 'topright' });
+  ctl.onAdd = () => {
+    const d = L.DomUtil.create('div', 'panel'); L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    d.innerHTML = `<h3>ชั้นข้อมูล</h3>` + legendHtml(['village', 'water', 'aquatic_animal', 'sediment'], true, state) +
+      `<div class="muted">ตัวเลขในวง = จำนวนจุดที่ซ้อนกัน · สีขอบ = ผลแย่สุดในกลุ่ม</div>`;
+    d.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => { state[cb.dataset.k] = cb.checked; draw(); });
+    return d;
+  };
+  ctl.addTo(map);
+  const tctl = L.control({ position: 'bottomleft' });
+  tctl.onAdd = () => { const d = L.DomUtil.create('div', 'panel'); L.DomEvent.disableClickPropagation(d); d.append(dateInputs(state, draw)); d.insertAdjacentHTML('beforeend', '<div class="muted">แต่ละจุดแสดงผลล่าสุดในช่วงนี้</div>'); return d; };
+  tctl.addTo(map);
+  draw();
+}
+VariantA.label = 'ทุกชั้นบนแผนที่เดียว + cluster';
+
+// ---------- Variant B: one medium at a time, sidebar list + detail panel ----------
+function VariantB(app) {
+  app.innerHTML = `<div class="b-side"><div class="b-tabs"></div><div style="padding:8px 12px;border-bottom:1px solid #e5e7eb" class="b-ctl"></div>
+    <div class="b-list"></div><div class="b-detail"><span class="muted">เลือกรายการเพื่อดูประวัติ</span></div></div><div class="map b-map"></div>`;
+  const map = baseMap(app.querySelector('.b-map'));
+  const state = { from: MIN_DATE, to: MAX_DATE, tab: 'village', bgVillages: true, sel: null };
+  const layer = L.layerGroup().addTo(map), bg = L.layerGroup().addTo(map);
+  const tabs = app.querySelector('.b-tabs'), list = app.querySelector('.b-list'), detail = app.querySelector('.b-detail'), ctl = app.querySelector('.b-ctl');
+  ctl.append(dateInputs(state, draw));
+  ctl.insertAdjacentHTML('beforeend', `<label class="tog"><input type="checkbox" checked> แสดงหมู่บ้านที่พบเป็นพื้นหลัง (สีจาง)</label><div class="b-legend"></div>`);
+  ctl.querySelector('label input').onchange = e => { state.bgVillages = e.target.checked; draw(); };
+  Object.keys(MEDIA).forEach(k => {
+    const b = html(`<button>${shapeSvg(MEDIA[k].shape, '#6b7280', 12)} ${MEDIA[k].th}</button>`);
+    b.onclick = () => { state.tab = k; state.sel = null; draw(); }; b.dataset.k = k; tabs.append(b);
+  });
+  function select(item, lt) { state.sel = item; detail.innerHTML = detailHtml(item, lt); map.flyTo([item.lat, item.lon], Math.max(map.getZoom(), 13)); renderList(); }
+  let rows = [];
+  function renderList() {
+    list.innerHTML = '';
+    rows.forEach(({ item, lt }) => {
+      const r = html(`<div class="b-item ${state.sel === item ? 'on' : ''}">${shapeSvg(MEDIA[item.kind].shape, STATUS[lt.status].color, 14, '#333')}
+        <div style="flex:1"><div>${item.name}</div><div class="muted">${STATUS[lt.status].th} · ${fmtDate(lt.date)}</div></div>
+        <div class="muted">${fmtVal(item, lt.rows[0])}</div></div>`);
+      r.onclick = () => select(item, lt); list.append(r);
+    });
+  }
+  function draw() {
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === state.tab));
+    ctl.querySelector('.b-legend').innerHTML = legendHtml([state.tab], false, state);
+    layer.clearLayers(); bg.clearLayers();
+    rows = ALL.filter(i => i.kind === state.tab).map(item => ({ item, lt: latest(item, state.from, state.to) })).filter(r => r.lt)
+      .sort((a, b) => STATUS[b.lt.status].rank - STATUS[a.lt.status].rank || (a.lt.date < b.lt.date ? 1 : -1));
+    rows.forEach(({ item, lt }) => L.marker([item.lat, item.lon], { icon: shapeIcon(item, lt.status, 20), zIndexOffset: STATUS[lt.status].rank * 100 })
+      .on('click', () => select(item, lt)).addTo(layer));
+    if (state.bgVillages && state.tab !== 'village') villages.forEach(v => { const lt = latest(v, state.from, state.to);
+      if (lt && lt.status === 'detected') L.circle([v.lat, v.lon], { radius: 1500, color: '#d73027', weight: 0, fillOpacity: .12, interactive: false }).addTo(bg); });
+    renderList();
+    if (!state.sel) detail.innerHTML = `<span class="muted">${rows.length} รายการ เรียงจากผลแย่สุด · เลือกรายการเพื่อดูประวัติ</span>`;
+  }
+  draw();
+}
+VariantB.label = 'ทีละชั้น + รายการข้าง';
+
+// ---------- Variant C: group co-located things into one "place" glyph (4 quadrants), bottom sheet ----------
+function VariantC(app) {
+  app.innerHTML = `<div class="map"></div><div class="panel c-top"></div><div class="c-sheet"></div>`;
+  const map = baseMap(app.querySelector('.map'));
+  const sheet = app.querySelector('.c-sheet'), top = app.querySelector('.c-top');
+  // place = a village plus any site within 1.5 km; sites far from villages become their own place
+  const places = villages.map(v => ({ name: v.name, lat: v.lat, lon: v.lon, items: [v] }));
+  sites.forEach(s => {
+    let best = null, bd = 1e9;
+    places.forEach(p => { const d = Math.hypot(p.lat - s.lat, (p.lon - s.lon) * Math.cos(s.lat * Math.PI / 180)) * 111; if (d < bd) { bd = d; best = p; } });
+    if (best && bd < 1.5) best.items.push(s); else places.push({ name: `บริเวณ ${s.code}`, lat: s.lat, lon: s.lon, items: [s] });
+  });
+  const state = { from: MIN_DATE, to: MAX_DATE };
+  const months = []; for (let y = 2023; y <= 2026; y++) for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2,'0')}`);
+  const counts = months.map(mo => ALL.reduce((n, i) => n + (i.kind === 'village' ? i.screenings : i.samples).filter(s => s.date.startsWith(mo)).length, 0));
+  const mx = Math.max(...counts);
+  top.innerHTML = `<div style="display:flex;justify-content:space-between"><b>ช่วงเวลา</b><span class="muted c-range"></span></div>
+    <div class="c-hist">${counts.map(c => `<div style="height:${c / mx * 100}%"></div>`).join('')}</div>
+    <input type="range" min="0" max="${months.length-1}" value="0" style="width:100%">
+    <input type="range" min="0" max="${months.length-1}" value="${months.length-1}" style="width:100%;margin-top:-6px">
+    <div class="muted">แท่ง = จำนวนผลตรวจต่อเดือน · แต่ละจุดใช้ผลล่าสุดในช่วง · <b>วงกลม 4 ส่วน</b>: ซ้ายบน หมู่บ้าน · ขวาบน น้ำ · ขวาล่าง สัตว์น้ำ · ซ้ายล่าง ตะกอน · สีเทา = ไม่มีข้อมูล</div>`;
+  const [r0, r1] = top.querySelectorAll('input');
+  const onRange = () => { const a = Math.min(+r0.value, +r1.value), b = Math.max(+r0.value, +r1.value);
+    state.from = months[a] + '-01'; state.to = months[b] + '-31';
+    top.querySelectorAll('.c-hist div').forEach((d, i) => d.classList.toggle('in', i >= a && i <= b));
+    top.querySelector('.c-range').textContent = `${months[a]} ถึง ${months[b]}`; draw(); };
+  r0.oninput = r1.oninput = onRange;
+  const layer = L.layerGroup().addTo(map);
+  const QUAD = { village: [0, 0], water: [1, 0], aquatic_animal: [1, 1], sediment: [0, 1] };
+  function glyph(byKind, size) {
+    const h = size / 2; let s = `<svg width="${size}" height="${size}">`;
+    Object.entries(QUAD).forEach(([k, [qx, qy]]) => {
+      const st = byKind[k]; const c = st ? STATUS[st].color : '#d1d5db';
+      const x0 = qx ? h : 0, y0 = qy ? h : 0;
+      s += `<rect x="${x0}" y="${y0}" width="${h}" height="${h}" fill="${c}"/>`;
+    });
+    return s + `</svg>`;
+  }
+  function draw() {
+    layer.clearLayers();
+    places.forEach(p => {
+      const live = p.items.map(item => ({ item, lt: latest(item, state.from, state.to) })).filter(x => x.lt);
+      if (!live.length) return;
+      const byKind = {}; live.forEach(({ item, lt }) => byKind[item.kind] = byKind[item.kind] ? worst([byKind[item.kind], lt.status]) : lt.status);
+      const rank = Math.max(...Object.values(byKind).map(s => STATUS[s].rank));
+      const size = 26;
+      const icon = L.divIcon({ className: '', iconSize: [size, size], html:
+        `<div style="width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px #374151">${glyph(byKind, size)}</div>` });
+      L.marker([p.lat, p.lon], { icon, zIndexOffset: rank * 100 }).on('click', () => open(p, live)).addTo(layer);
+    });
+  }
+  function open(p, live) {
+    sheet.classList.add('open');
+    sheet.innerHTML = `<div style="display:flex;justify-content:space-between"><h3>${p.name}</h3><button>ปิด</button></div>
+      <div class="c-cols">${Object.keys(MEDIA).map(k => {
+        const xs = live.filter(x => x.item.kind === k);
+        return `<div class="c-col"><b>${shapeSvg(MEDIA[k].shape, '#6b7280', 12)} ${MEDIA[k].th}</b>${xs.length ? xs.map(({ item, lt }) => `<div style="margin-top:8px">${detailHtml(item, lt)}</div>`).join('') : '<div class="muted">ไม่มีข้อมูลในช่วงนี้</div>'}</div>`;
+      }).join('')}</div>`;
+    sheet.querySelector('button').onclick = () => sheet.classList.remove('open');
+  }
+  onRange();
+}
+VariantC.label = 'รวมเป็นพื้นที่ วงกลม 4 ส่วน';
+
+// ---------- switcher ----------
+const VARIANTS = { A: VariantA, B: VariantB, C: VariantC };
+const keys = Object.keys(VARIANTS);
+const cur = (new URLSearchParams(location.search).get('variant') || 'A').toUpperCase();
+const v = VARIANTS[cur] ? cur : 'A';
+document.getElementById('vlabel').textContent = `${v} (${VARIANTS[v].label})`;
+const go = d => { const p = new URLSearchParams(location.search); p.set('variant', keys[(keys.indexOf(v) + d + keys.length) % keys.length]); location.search = p; };
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+VARIANTS[v](document.getElementById('app'));
+</script>
+</body>
+</html>
