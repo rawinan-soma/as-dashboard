@@ -169,7 +169,8 @@ function shapeSvg(shape, color, size = 18, stroke = '#fff') {
 }
 const shapeIcon = (item, status, size = 18) => L.divIcon({ html: shapeSvg(MEDIA[item.kind].shape, STATUS[status].color, size), iconSize: [size, size], className: '' });
 
-function sparkline(item, w = 240, h = 56) {
+function sparkline(item, range, w = 300, h = 64) {
+  const inR = d => !range || (d >= range.from && d <= range.to);
   const pts = item.kind === 'village'
     ? item.screenings.map(s => ({ date: s.date, v: s.high / s.tested, st: s.high > 0 ? 'detected' : 'not_detected' }))
     : item.samples.map(s => ({ date: s.date, v: s.result, st: sampleStatus(item.medium, s) }));
@@ -180,26 +181,28 @@ function sparkline(item, w = 240, h = 56) {
   const x = d => 6 + (Date.parse(d) - t0) / (t1 - t0) * (w - 12), y = v => h - 6 - (v / max) * (h - 12);
   let s = `<svg width="${w}" height="${h}" style="background:#f9fafb;border-radius:4px">`;
   lim.forEach(l => s += `<line x1="0" x2="${w}" y1="${y(l)}" y2="${y(l)}" stroke="#d73027" stroke-dasharray="3 3"/><text x="${w-2}" y="${y(l)-2}" font-size="9" text-anchor="end" fill="#d73027">${l}</text>`);
-  pts.forEach(p => s += p.v === null
-    ? `<circle cx="${x(p.date)}" cy="${h-6}" r="3" fill="#fff" stroke="#1a9850"/>`
-    : `<circle cx="${x(p.date)}" cy="${y(p.v)}" r="3" fill="${STATUS[p.st].color}"/>`);
+  if (range) s += `<rect x="${x(range.from)}" y="0" width="${Math.max(2, x(range.to) - x(range.from))}" height="${h}" fill="#2563eb" opacity=".08"/>`;
+  pts.forEach(p => s += `<g opacity="${inR(p.date) ? 1 : .25}">` + (p.v === null
+    ? `<circle cx="${x(p.date)}" cy="${h-6}" r="3" fill="#fff" stroke="${STATUS.below.color}" stroke-width="1.5"/>`
+    : `<circle cx="${x(p.date)}" cy="${y(p.v)}" r="3" fill="${STATUS[p.st].color}"/>`) + '</g>');
   return s + `</svg><div class="muted">${item.kind === 'village' ? 'สัดส่วนคน ≥100 ต่อจำนวนที่ตรวจ' : 'วงกลมกลวง = ตรวจไม่พบ'} · เส้นประ = เกณฑ์</div>`;
 }
-function historyTable(item) {
+function historyTable(item, range) {
+  const inR = d => !range || (d >= range.from && d <= range.to);
   const rows = (item.kind === 'village' ? item.screenings : item.samples).slice().sort((a, b) => a.date < b.date ? 1 : -1);
   const extra = item.medium === 'aquatic_animal';
   return `<table class="hist"><tr><th>วันที่</th><th>ผล</th>${extra ? '<th>ชนิด/ส่วน/รูปแบบ</th>' : ''}<th></th></tr>` + rows.map(r => {
     const st = item.kind === 'village' ? (r.high > 0 ? 'detected' : 'not_detected') : sampleStatus(item.medium, r);
-    return `<tr><td>${fmtDate(r.date)}</td><td>${fmtVal(item, r)}</td>${extra ? `<td>${r.species}/${r.tissue}/${r.form}</td>` : ''}<td><span class="dot" style="background:${STATUS[st].color}"></span></td></tr>`;
+    return `<tr style="opacity:${inR(r.date) ? 1 : .4}"><td>${fmtDate(r.date)}</td><td>${fmtVal(item, r)}</td>${extra ? `<td>${r.species}/${r.tissue}/${r.form}</td>` : ''}<td><span class="dot" style="background:${STATUS[st].color}"></span></td></tr>`;
   }).join('') + '</table>';
 }
-function detailHtml(item, lt) {
+function detailHtml(item, lt, range) {
   const id = item.kind === 'village' ? `รหัส ${item.code}` : `รหัส ${item.code}`;
   return `<h3>${shapeSvg(MEDIA[item.kind].shape, STATUS[lt.status].color, 14, '#333')} ${item.name}</h3>
     <div class="muted">${MEDIA[item.kind].th} · ${id}</div>
     <div style="margin:6px 0"><span class="pill" style="background:${STATUS[lt.status].color}">${STATUS[lt.status].th}</span>
       <span class="muted">ผลล่าสุดในช่วงที่เลือก ${fmtDate(lt.date)}${lt.rows.length > 1 ? ` · ${lt.rows.length} ตัวอย่าง (ใช้ค่าที่แย่สุด)` : ''}</span></div>
-    ${sparkline(item)}${historyTable(item)}
+    ${sparkline(item, range)}${historyTable(item, range)}${range ? '<div class="muted">พื้นฟ้า/แถวเข้ม = อยู่ในช่วงที่เลือก</div>' : ''}
     <div class="muted" style="margin-top:4px">${LIMIT_NOTE[item.kind]} · เกณฑ์ปัจจุบันจาก config</div>`;
 }
 function legendHtml(kinds, withToggles, state) {
@@ -370,7 +373,71 @@ function VariantC(app) {
 VariantC.label = 'รวมเป็นพื้นที่ วงกลม 4 ส่วน';
 
 // ---------- switcher ----------
-const VARIANTS = { A: VariantA, B: VariantB, C: VariantC };
+// ---------- Variant D: what ticket #8 decided — A's map + grouped side list + C's time histogram ----------
+function VariantD(app) {
+  STATUS.below.color = '#9ca3af'; // decided: "ตรวจไม่พบ" is grey, still counts as not exceeding
+  app.innerHTML = `<div class="b-side" style="width:380px"><div class="d-ctl" style="padding:10px 12px;border-bottom:1px solid #e5e7eb"></div>
+    <div class="b-list"></div><div class="b-detail" style="max-height:55%"></div></div>
+    <div class="map" style="left:380px"></div><div class="panel c-top" style="left:calc(50% + 190px);width:min(640px, calc(100% - 520px))"></div>`;
+  const map = baseMap(app.querySelector('.map'));
+  const ctl = app.querySelector('.d-ctl'), list = app.querySelector('.b-list'), detail = app.querySelector('.b-detail'), top = app.querySelector('.c-top');
+  const state = { from: MIN_DATE, to: MAX_DATE, village: true, water: true, aquatic_animal: true, sediment: true, sel: null, collapsed: {} };
+  const KINDS = ['village', 'water', 'aquatic_animal', 'sediment'];
+  ctl.innerHTML = `<h3>ชั้นข้อมูล</h3>` + KINDS.map(k => `<label class="tog"><input type="checkbox" data-k="${k}" checked>${shapeSvg(MEDIA[k].shape, '#6b7280', 14)} <b>${MEDIA[k].th}</b>
+      <span style="display:flex;gap:3px;margin-left:auto">${LEGEND[k].map(st => `<span title="${STATUS[st].th}">${shapeSvg(MEDIA[k].shape, STATUS[st].color, 12)}</span>`).join('')}</span></label>`).join('') +
+    `<details class="muted"><summary>คำอธิบายสี</summary>${legendHtml(KINDS, false, state)}</details>`;
+  ctl.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => { state[cb.dataset.k] = cb.checked; draw(); });
+  // time histogram
+  const months = []; for (let y = 2023; y <= 2026; y++) for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2,'0')}`);
+  const counts = months.map(mo => ALL.reduce((n, i) => n + (i.kind === 'village' ? i.screenings : i.samples).filter(s => s.date.startsWith(mo)).length, 0));
+  const mx = Math.max(...counts);
+  top.innerHTML = `<div style="display:flex;justify-content:space-between"><b>ช่วงเวลา</b><span class="muted c-range"></span></div>
+    <div class="c-hist">${counts.map(c => `<div style="height:${c / mx * 100}%"></div>`).join('')}</div>
+    <input type="range" min="0" max="${months.length-1}" value="0" style="width:100%">
+    <input type="range" min="0" max="${months.length-1}" value="${months.length-1}" style="width:100%;margin-top:-6px">
+    <div class="muted">แท่ง = จำนวนผลตรวจต่อเดือน · แต่ละจุดแสดงผลล่าสุดในช่วงนี้</div>`;
+  const [r0, r1] = top.querySelectorAll('input');
+  r0.oninput = r1.oninput = () => { const a = Math.min(+r0.value, +r1.value), b = Math.max(+r0.value, +r1.value);
+    state.from = months[a] + '-01'; state.to = months[b] + '-31';
+    top.querySelectorAll('.c-hist div').forEach((d, i) => d.classList.toggle('in', i >= a && i <= b));
+    top.querySelector('.c-range').textContent = `${months[a]} ถึง ${months[b]}`; draw(); };
+  const layer = L.layerGroup().addTo(map);
+  let groups = {};
+  function select(item) { state.sel = item; map.panTo([item.lat, item.lon]); renderSide(); }
+  function renderSide() {
+    list.innerHTML = '';
+    KINDS.filter(k => state[k]).forEach(k => {
+      const rows = groups[k] || [];
+      const head = html(`<div style="padding:6px 12px;background:#f9fafb;border-bottom:1px solid #e5e7eb;cursor:pointer;position:sticky;top:0">
+        ${state.collapsed[k] ? '▸' : '▾'} ${shapeSvg(MEDIA[k].shape, '#6b7280', 12)} <b>${MEDIA[k].th}</b> <span class="muted">${rows.length} จุด · ${rows.filter(r => STATUS[r.lt.status].rank > 0).length} ไม่ผ่าน</span></div>`);
+      head.onclick = () => { state.collapsed[k] = !state.collapsed[k]; renderSide(); };
+      list.append(head);
+      if (state.collapsed[k]) return;
+      rows.forEach(({ item, lt }) => {
+        const r = html(`<div class="b-item ${state.sel === item ? 'on' : ''}">${shapeSvg(MEDIA[item.kind].shape, STATUS[lt.status].color, 14, '#333')}
+          <div style="flex:1"><div>${item.name}</div><div class="muted">${STATUS[lt.status].th} · ${fmtDate(lt.date)}</div></div></div>`);
+        r.onclick = () => select(item); list.append(r);
+      });
+    });
+    const sel = state.sel && state[state.sel.kind] && latest(state.sel, state.from, state.to);
+    detail.innerHTML = sel ? detailHtml(state.sel, sel, { from: state.from, to: state.to }) : '<span class="muted">กดจุดบนแผนที่หรือรายการเพื่อดูประวัติ</span>';
+  }
+  function draw() {
+    layer.clearLayers(); groups = {};
+    ALL.forEach(item => {
+      if (!state[item.kind]) return;
+      const lt = latest(item, state.from, state.to); if (!lt) return;
+      (groups[item.kind] ||= []).push({ item, lt });
+      L.marker([item.lat, item.lon], { icon: shapeIcon(item, lt.status, item.kind === 'village' ? 20 : 16) }).on('click', () => select(item)).addTo(layer);
+    });
+    Object.values(groups).forEach(g => g.sort((a, b) => STATUS[b.lt.status].rank - STATUS[a.lt.status].rank || (a.lt.date < b.lt.date ? 1 : -1)));
+    renderSide();
+  }
+  r0.oninput();
+}
+VariantD.label = 'ข้อสรุป ticket';
+
+const VARIANTS = { A: VariantA, B: VariantB, C: VariantC, D: VariantD };
 const keys = Object.keys(VARIANTS);
 const cur = (new URLSearchParams(location.search).get('variant') || 'A').toUpperCase();
 const v = VARIANTS[cur] ? cur : 'A';
