@@ -7,11 +7,11 @@
 | **Version** | 0.1 |
 | **Date** | 2026-12-08 |
 | **Status** | Draft |
-| **Derived from** | [PRD](prd.en.md) v0.1, [SRS](srs.en.md) v0.1, [TRD](trd.en.md) v0.1, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). Backend Schema v0.1 is written at the same time, so status values come from the FRs. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
+| **Derived from** | [PRD](prd.en.md) v0.1, [SRS](srs.en.md) v0.1, [TRD](trd.en.md) v0.1, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). [Backend Schema](backend-schema.en.md) v0.1 (Draft) was written at the same time; the final pass checked the states and status values in §5 against its §6. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
 
 > **This document owns screens, routes, user flows, state transitions and menus by role.** UI rules that are requirements, and copy that carries a decision, live in SRS §3.1. Every flow cites the US-nn and FR-nn it comes from.
 
-**Nothing is built yet.** Each screen and flow below follows the FRs and the closed issues. Where this document takes a detail from a prototype, it says "as in the prototype". The prototypes are throwaway code, and the issues win where they differ. Only `/login` and `/setup/[token]` come from the login prototype (TRD §6). This document sets the other paths. Points that no source settles are marked `Unknown (OQ-nn)`. New ones carry the provisional IDs `OQ-APP-n`, listed at the end, until the final pass moves them into SRS §6.4.
+**Nothing is built yet.** Each screen and flow below follows the FRs and the closed issues. Where this document takes a detail from a prototype, it says "as in the prototype". The prototypes are throwaway code, and the issues win where they differ. Only `/login` and `/setup/[token]` come from the login prototype (TRD §6). This document sets the other paths. Points that no source settles are marked `Unknown (OQ-nn)`. The questions this document raised are OQ-45 to OQ-52 in SRS §6.4.
 
 **Copy.** The UI language and date calendar are Unknown (OQ-18). Copy below says what a message means, not its final wording. Load-bearing strings are in SRS §3.1.
 
@@ -42,7 +42,7 @@ A **Viewer** signs in and works on one page, the map (SC-03). They switch the fo
 
 ## 4. User flows
 
-The API column cites the TRD §6 rows by method and description, because TRD §6 leaves the paths to this document. "Map page `load`" means the TRD §6 row "GET (`load`) Map page"; its data shape is OQ-TRD-2.
+The API column cites the TRD §6 rows by method and description, because TRD §6 leaves the paths to this document. "Map page `load`" means the TRD §6 row "GET (`load`) Map page"; its data shape is OQ-28.
 
 ### FL-01: Sign in
 
@@ -64,9 +64,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | Condition | At step | What the user sees | Goes to | FR |
 |---|---|---|---|---|
 | Wrong email or wrong password | 2 | A message that sign-in failed. Whether it says which one was wrong: Unknown (OQ-22) | Stays on SC-01 | FR-01 |
-| The (account, IP) pair or the IP is throttled | 2 | A message that sign-in is refused for now. Whether it says how long to wait: Unknown (OQ-APP-5) | Stays on SC-01 | FR-04 |
+| The (account, IP) pair or the IP is throttled | 2 | A message that sign-in is refused for now. Whether it says how long to wait: Unknown (OQ-49) | Stays on SC-01 | FR-04 |
 | The user has forgotten the password | 2 | No "forgot password" button (X12). The user asks an admin for a new link outside the system | FL-06, then FL-02 | FR-01, FR-06 |
-| Session expired or user removed, on any later request | Any | The sign-in page | SC-01. After sign-in, the user lands on the map, as in the prototype. Whether they return to the page they were on: Unknown (OQ-APP-4) | FR-03 |
+| Session expired or user removed, on any later request | Any | The sign-in page | SC-01. After sign-in, the user lands on the map, as in the prototype. Whether they return to the page they were on: Unknown (OQ-48) | FR-03 |
 
 ### FL-02: Set a password through a link
 
@@ -104,9 +104,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | Step | Screen | User action | System response | API (TRD §6) |
 |---|---|---|---|---|
 | 1 | SC-03 | Opens the map | Shows the base map with its attribution, all four layers on, and the full date range. Each marker has its sample type's shape and its status colour (SRS §3.1). Sites with no samples in the range are hidden. The side panel lists the places of each layer under one heading per sample type, worst first | Map page `load` |
-| 2 | SC-03 | Turns a layer on or off | Shows or hides that layer's markers and its list heading | Map page `load` (whether this needs the server: OQ-TRD-2) |
-| 3 | SC-03 | Drags the range slider under the monthly bar chart | Applies the range in whole months. Recomputes every village and site status and reorders every list | Map page `load` (where statuses are computed: OQ-TRD-2) |
-| 4 | SC-03 | Turns on "show sites with no results in range" | Shows those sites on the map. How they look is not stated in any source (OQ-APP-8). Whether sites with no samples at all appear: Unknown (OQ-17) | Map page `load` |
+| 2 | SC-03 | Turns a layer on or off | Shows or hides that layer's markers and its list heading | Map page `load` (whether this needs the server: OQ-28) |
+| 3 | SC-03 | Drags the range slider under the monthly bar chart | Applies the range in whole months. Recomputes every village and site status and reorders every list | Map page `load` (where statuses are computed: OQ-28) |
+| 4 | SC-03 | Turns on "show sites with no results in range" | Shows those sites on the map. How they look is not stated in any source (OQ-52). Whether sites with no samples at all appear: Unknown (OQ-17) | Map page `load` |
 | 5 | SC-03 | Collapses or opens a sample type's heading in the side panel | Hides or shows that list | - |
 | 6 | SC-03 | Opens the colour explanation in the legend | Shows each status colour per sample type, the announcement each threshold comes from, that grey (ผลตรวจไม่พบ) counts as not exceeding, and that the sediment threshold protects bottom-living animals, not human health | - |
 
@@ -120,7 +120,7 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | A sediment sample is 33 mg/kg or more | 1, 3 | Whether it has its own colour and status: Unknown (OQ-06) | Stays on SC-03 | FR-15, FR-16 |
 | Markers overlap | 1 | They stay at their real coordinates. No cluster, no spreading, no chosen top marker (X16). The user can pick the place from the side panel instead | Stays on SC-03 | FR-17 |
 | The tile provider blocks the app or is down | 1 | Markers on an empty background. No automatic switch; the operator changes the tile URL and deploys again | Stays on SC-03 | FR-23 |
-| Nothing has been imported yet, or no place has a result in the range | 1, 3 | Unknown (OQ-APP-3) | Stays on SC-03 | FR-17, FR-19 |
+| Nothing has been imported yet, or no place has a result in the range | 1, 3 | Unknown (OQ-47) | Stays on SC-03 | FR-17, FR-19 |
 | Session expired or user removed | Any | The sign-in page. The chosen layers and range are lost (X17) | SC-01 | FR-03 |
 
 ### FL-04: See a place's history
@@ -136,14 +136,14 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 |---|---|---|---|---|
 | 1 | SC-03 | Clicks a marker on the map, or a row in a side-panel list | Marks the place as selected. No popup opens (X18) | - |
 | 2 | SC-04 | None | Shows the place's name, code, sample type and current status, a chart and a table of every result on every date with actual values and units, the results in the chosen range marked, and the threshold's announcement. For a village: the number screened and the number at 100 mcg/L or more for each screening date. For aquatic animals: species, tissue and arsenic form of each sample, as in the prototype | Place history `load` |
-| 3 | SC-03 | Changes the range | Moves the marking in the history to the new range | Place history `load` (or none: OQ-TRD-2) |
+| 3 | SC-03 | Changes the range | Moves the marking in the history to the new range | Place history `load` (or none: OQ-28) |
 
 **Branches and error cases**
 
 | Condition | At step | What the user sees | Goes to | FR |
 |---|---|---|---|---|
 | The latest date in the range has several samples (for example aquatic animal total 2 mg/kg or more and inorganic below 2) | 2 | The site's colour is the worst sample (yellow for ต้องตรวจ inorganic). The table shows each sample with its own judgement | Stays on SC-04 | FR-16 |
-| The selected place's layer is turned off, or the place has no result in the new range | 3 | Unknown (OQ-APP-1). The prototype clears the panel and asks the user to pick a place | - | FR-20 |
+| The selected place's layer is turned off, or the place has no result in the new range | 3 | Unknown (OQ-45). The prototype clears the panel and asks the user to pick a place | - | FR-20 |
 | A result is ตรวจไม่พบ | 2 | The words ตรวจไม่พบ instead of a number, marked apart from measured values | Stays on SC-04 | FR-15 |
 
 ### FL-05: Add an authorized user
@@ -157,7 +157,7 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 
 | Step | Screen | User action | System response | API (TRD §6) |
 |---|---|---|---|---|
-| 1 | SC-05 | Opens Users from the menu | Shows the list of authorized users | Users page `load` (not listed in TRD §6: OQ-APP-6) |
+| 1 | SC-05 | Opens Users from the menu | Shows the list of authorized users | Users page `load` |
 | 2 | SC-05 | Enters email, real name, agency and role, and submits | Creates the user and a link, writes the audit entry | POST Users page: add a user (form action) |
 | 3 | SC-05 | Copies the link | Shows the link once, with its 72-hour lifetime, and a reminder to send it outside the system. The system sends nothing (CI4) | - |
 | 4 | Outside the system | Sends the link to the person | - | - |
@@ -203,7 +203,7 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 
 | Step | Screen | User action | System response | API (TRD §6) |
 |---|---|---|---|---|
-| 1 | SC-05 | Chooses "remove" on one user's row | Whether a confirmation step comes first: Unknown (OQ-APP-2) | - |
+| 1 | SC-05 | Chooses "remove" on one user's row | Whether a confirmation step comes first: Unknown (OQ-46) | - |
 | 2 | SC-05 | Confirms, if step 1 asks | Checks the last-admin rule, removes the user with every link and session, writes the audit entry, and shows the list without that user | POST Users page: remove a user (form action) |
 
 **Branches and error cases**
@@ -224,7 +224,7 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 
 | Step | Screen | User action | System response | API (TRD §6) |
 |---|---|---|---|---|
-| 1 | SC-05 | Chooses the other role, `viewer` or `admin`, on one user's row | Whether a confirmation step comes first: Unknown (OQ-APP-2) | - |
+| 1 | SC-05 | Chooses the other role, `viewer` or `admin`, on one user's row | Whether a confirmation step comes first: Unknown (OQ-46) | - |
 | 2 | SC-05 | Confirms, if step 1 asks | Checks the last-admin rule, stores the role, writes the audit entry, and shows the new role in the list | POST Users page: change a role (form action) |
 
 **Branches and error cases**
@@ -246,7 +246,7 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 
 | Step | Screen | User action | System response | API (TRD §6) |
 |---|---|---|---|---|
-| 1 | SC-06 | Opens Import from the menu | Shows the upload form and a reminder that each sample type in the file replaces all earlier data of that type | Import page `load` (not listed in TRD §6: OQ-APP-6) |
+| 1 | SC-06 | Opens Import from the menu | Shows the upload form and a reminder that each sample type in the file replaces all earlier data of that type | Import page `load` |
 | 2 | SC-06 | Chooses one `.xlsx` file and submits | Finds the sheet pairs, checks every row, then replaces each present type and stores the original in one transaction, and writes the audit entry | POST Import page: upload a `.xlsx` and import it (form action) |
 | 3 | SC-06 | None | Shows that the import succeeded and which sample types were replaced | - |
 
@@ -294,7 +294,7 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 
 | Step | Screen | User action | System response | API (TRD §6) |
 |---|---|---|---|---|
-| 1 | SC-07 | Opens Audit log from the menu | Shows the entries: who acted, what they did (for an import, the file and the replaced types), and when. No edit or delete control (NFR-10). Order, filters and paging: Unknown (OQ-APP-7, OQ-12) | GET Audit log page (`load`) |
+| 1 | SC-07 | Opens Audit log from the menu | Shows the entries: who acted, what they did (for an import, the file and the replaced types), and when. No edit or delete control (NFR-10). Order, filters and paging: Unknown (OQ-51, OQ-12) | GET Audit log page (`load`) |
 
 **Branches and error cases**
 
@@ -330,7 +330,19 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 
 Three entities have states that users change: the password setup link, the authorized user, and the session. The status values of villages and sites are not states with transitions. They are computed again for each date range (FR-14, FR-16), so they are listed in §5.4 instead.
 
-**The state names below are descriptive, taken from the FRs.** The Backend Schema is written at the same time. Whether each state is an enum value or follows from columns (for example a used time or an expiry time) is for Backend Schema §6, and the final pass checks these names against it.
+**The state names below are descriptive, taken from the FRs.** None of them is a stored status: Backend Schema §6 gives these entities no status column, and each state follows from whether a row exists, its times or its password hash. Each state here maps to a derived state in Backend Schema §6:
+
+| Entity | State here | Derived state in Backend Schema §6 |
+|---|---|---|
+| Password setup link | active | Usable |
+| Password setup link | expired | Expired |
+| Password setup link | used, replaced, gone with user | Used, replaced, or its user removed. The schema does not tell these three apart; the audit log records which action happened (FR-24) |
+| Authorized user | no password yet | Has no password yet |
+| Authorized user | password set | Has a password |
+| Authorized user | removed | No row (FR-07). The schema names no state for it |
+| Authorized user | role `viewer`, role `admin` | The stored enum `user_role` |
+| Session | active | Valid |
+| Session | ended | Ended |
 
 ### 5.1 Password setup link
 
@@ -390,7 +402,7 @@ Signing out is not a transition, because no source asks for it (OQ-14).
 | Village | ยังไม่ได้ตรวจ | `not_screened` | FR-14 | Shown or not: OQ-10 |
 | Sample, site | เกินเกณฑ์ | `exceedsLimit` | FR-15, FR-16 | Sediment at 33 mg/kg: OQ-06 |
 | Sample, site | ต้องตรวจ inorganic | `needsInorganicTest` | FR-15, FR-16 | |
-| Sample, site | ไม่เกินเกณฑ์ | None in `GLOSSARY.md` | FR-15, FR-16 | |
+| Sample, site | ไม่เกินเกณฑ์ | None in `GLOSSARY.md` | FR-15, FR-16 | Code name: OQ-44 |
 | Sample | ผลตรวจไม่พบ | `belowDetection` | FR-15 | Site colour: OQ-11 |
 | Site | จุดที่ไม่มีผลในช่วง | `no_samples_in_range` | FR-16, FR-21 | Sites with no samples at all: OQ-17 |
 
@@ -415,27 +427,12 @@ Hiding a menu item is not the protection. The server checks the role on every ad
 
 ## 7. Empty states, loading and notifications
 
-- **Empty state:** What the map, the lists and the bar chart show before the first import, or when no place has a result in the chosen range, is Unknown (OQ-APP-3). The side panel shows a prompt to pick a place on the map or in a list until a place is selected, as in the prototype. What SC-06 shows when no earlier file is stored depends on OQ-24.
-- **Loading:** No source sets a loading indicator or a maximum wait. Response time targets are Unknown (OQ-12). Whether changing the range waits for the server depends on OQ-TRD-2.
+- **Empty state:** What the map, the lists and the bar chart show before the first import, or when no place has a result in the chosen range, is Unknown (OQ-47). The side panel shows a prompt to pick a place on the map or in a list until a place is selected, as in the prototype. What SC-06 shows when no earlier file is stored depends on OQ-24.
+- **Loading:** No source sets a loading indicator or a maximum wait. Response time targets are Unknown (OQ-12). Whether changing the range waits for the server depends on OQ-28.
 - **Notifications:** None outside the app. The system sends no email (CI4), so every link reaches its user through an admin. In the app, an admin action shows its result on the same page (the new link, the replaced sample types, or the errors). No FR asks for any other notification.
 
 ## 8. Change history
 
 | Version | Date | Author | Change |
 |---|---|---|---|
-| 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from PRD v0.1, SRS v0.1, TRD v0.1, issues #1, #4, #6, #7, #8, #10, #12, #14, #15, `GLOSSARY.md` and the two prototypes |
-
-## Open questions raised by this document
-
-Provisional IDs. The final document-set pass moves each into SRS §6.4 with a permanent number and replaces the `OQ-APP-n` references above.
-
-| ID | Question | Affects | Owner |
-|---|---|---|---|
-| OQ-APP-1 | What does the side panel show when the selected place's layer is turned off, or the place has no result in the new range? The prototype clears it. | FL-04, FR-20 | Work owner (unnamed) |
-| OQ-APP-2 | Does removing a user or changing a role ask the admin to confirm first? Does an import ask to confirm before it replaces whole sample types? | FL-07, FL-08, FL-09 | Unnamed |
-| OQ-APP-3 | What do the map, the lists and the bar chart show before the first import, or when no place has a result in the chosen range? | FL-03, §7 | Unnamed |
-| OQ-APP-4 | After a session ends and the user signs in again, do they return to the page they were on, or always to the map (as in the prototype)? | FL-01 | Unnamed |
-| OQ-APP-5 | Does the throttled sign-in message say how long to wait? | FL-01, FR-04 | Unnamed |
-| OQ-APP-6 | TRD §6 has no read (`load`) row for the Users page and the Import page, though both show a list (users; earlier files, by OQ-24). Add them to TRD §6. | FL-05, FL-09, FL-10, TRD §6 | Unknown (OQ-TRD-1) |
-| OQ-APP-7 | In what order are audit log entries shown, and can an admin filter them? | FL-11, FR-25 | Unnamed |
-| OQ-APP-8 | How does a site with no samples in the range (`no_samples_in_range`) look on the map when the user chooses to show it? #8 gives it no colour. | FL-03, FR-21, SRS §3.1 | Work owner (unnamed) |
+| 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from PRD v0.1, SRS v0.1, TRD v0.1, issues #1, #4, #6, #7, #8, #10, #12, #14, #15, `GLOSSARY.md` and the two prototypes. Final consistency pass for the document set: OQ-APP-1 to OQ-APP-8 registered in SRS §6.4 as OQ-45 to OQ-52 and the closing list removed; §5 maps each state to Backend Schema §6; the Users and Import page `load` rows now exist in TRD §6 |

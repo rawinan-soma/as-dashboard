@@ -7,13 +7,13 @@
 | **Date** | 2026-12-08 |
 | **Status** | Draft |
 | **Derived from** | GitHub issues #1 to #16 of `rawinan-soma/as-dashboard` and `GLOSSARY.md` on `main` at commit 193b17b. No upstream document. |
-| **Documents derived from this one** | SRS v0.1 (not yet written) |
+| **Documents derived from this one** | [SRS](srs.en.md) v0.1 and [App Flow](app-flow.en.md) v0.1, both Draft. The TRD and the Backend Schema derive from it through the SRS. |
 
 > **This document answers "what are we building, for whom, why, and how far does the scope go".** Testable requirements (FR, NFR), constraints, assumptions, risks and open questions live in the SRS and are not restated here.
 
 Nothing is built yet. This document describes the product as the issues decided it, and cites the issue for each decision. Terms follow `GLOSSARY.md`. The Thai term comes first where the glossary keeps it, with the code name in parentheses.
 
-The open questions in this document use the numbers OQ-01 to OQ-10. These numbers are reserved for SRS §6.4, which does not exist yet. The SRS keeps the same numbers.
+The open questions in this document use the numbers OQ-01 to OQ-10. They are registered in SRS §6.4 with the same numbers, together with the open questions of the other documents.
 
 ## 1. Summary
 
@@ -25,7 +25,7 @@ The arsenic map dashboard shows arsenic results for villages, water sources, aqu
 2. **Results are easy to misread against Thai standards.** Thai standards differ in the arsenic form they measure and in the weight basis (issue #2):
    - The aquatic animal standard (2 mg/kg) is for inorganic arsenic. A total arsenic result of 2 mg/kg or more cannot be called exceeding.
    - The sediment standard (10 mg/kg, unsafe at 33 mg/kg, dry weight) protects animals that live on the bottom of the water. It is not a human health standard.
-   - Urine total arsenic of 100 µg/L is a screening value, not a diagnosis. Seafood can raise it a lot.
+   - Urine total arsenic of 100 mcg/L is a screening value, not a diagnosis. Seafood can raise it a lot.
 3. **Village screening counts are sensitive.** In a village with few people, the counts can identify individuals, so the data is treated as sensitive and access is limited to authorized users (issue #1).
 
 - **Impact if not solved:** Unknown (OQ-02).
@@ -42,7 +42,7 @@ The arsenic map dashboard shows arsenic results for villages, water sources, aqu
 **Non-goals:**
 
 - Store health data about individuals. The system stores only counts per village (issue #1).
-- Diagnose people. The urine value of 100 µg/L is a screening value (issue #2).
+- Diagnose people. The urine value of 100 mcg/L is a screening value (issue #2).
 - Compare severity across sample types. Each sample type is ranked only against its own threshold (issue #8).
 - Judge general soil. ตะกอนดิน (`sediment`) means sediment on the bottom of surface water only (issue #5, `GLOSSARY.md`).
 
@@ -52,7 +52,7 @@ The arsenic map dashboard shows arsenic results for villages, water sources, aqu
 |---|---|---|---|
 | Viewer (ผู้ดู, `viewer`) | Authorized user who reads all layers, including village screening results (issue #7) | See where results exceed thresholds, and the history behind each status | Reading a status wrongly, for example a total arsenic result in aquatic animals or an untested village (issues #2, #5) |
 | Admin (ผู้ดูแล, `admin`) | Authorized user who can do all a viewer does, imports data, and manages the list of authorized users (issue #7) | Replace data from one Excel file, and grant or remove access without help | A wrong row that corrupts the data; a removed person who keeps access (issues #6, #7) |
-| Operator | The person who installs and runs the system on a private Proxmox server during the pilot (issues #9, #13) | Deploy, back up, restore and delete the data with simple manual steps | Loss of real data, or real data left behind after the pilot (issue #13) |
+| Operator (ผู้ดูแลเซิร์ฟเวอร์ in the Thai documents; `GLOSSARY.md` has no term for it, see OQ-09) | The person who installs and runs the system on a private Proxmox server during the pilot (issues #9, #13) | Deploy, back up, restore and delete the data with simple manual steps | Loss of real data, or real data left behind after the pilot (issue #13) |
 | Work owner (เจ้าของงาน) | Decides the thresholds and accepts the import template (issues #4, #11) | Results judged by thresholds that do not change per user | Waiting on agencies to confirm standards (issue #11) |
 | Data owner (เจ้าของข้อมูล) | Fills the import template with results (issues #4, #12) | One fixed template with fixed units per sheet | Codes or units they cannot supply (issue #12) |
 
@@ -64,32 +64,32 @@ Priority is Unknown (OQ-03) for every story, because no source states a priority
 
 | ID | As a | I want | So that | Priority (MoSCoW) | Lands in FR |
 |---|---|---|---|---|---|
-| US-01 | viewer | to see villages, water sources, aquatic animals and sediment on one map, and turn each layer on or off | I can see all arsenic results of an area in one place | Unknown (OQ-03) | |
-| US-02 | viewer | each village to show whether arsenic was detected (พบ), screened and not detected (ตรวจแล้วไม่พบ), or not screened (ยังไม่ได้ตรวจ) | I do not mistake a village nobody screened for a clean village | Unknown (OQ-03) | |
-| US-03 | viewer | to see the number of people screened and the number at 100 mcg/L or more for a village | I can judge how large the problem is in that village | Unknown (OQ-03) | |
-| US-04 | viewer | each sampling site to show whether it exceeds the threshold for its sample type, and an aquatic animal total arsenic result of 2 mg/kg or more to show as needing an inorganic test (ต้องตรวจ inorganic) | I do not read a total arsenic result as exceeding a standard for inorganic arsenic | Unknown (OQ-03) | |
-| US-05 | viewer | a result the lab reported as not detected (ผลตรวจไม่พบ) to look different from a measured result, while it still counts as not exceeding | I know which results have no number | Unknown (OQ-03) | |
-| US-06 | viewer | to choose a date range by month and see each place's latest result in that range | I can see the situation at a time I care about | Unknown (OQ-03) | |
-| US-07 | viewer | to open a village or a sampling site and see every result it has, with the actual values, and the results in my range marked | I can see how a place changed over time | Unknown (OQ-03) | |
-| US-08 | viewer | a list for each sample type, ordered from the worst result to the best by that type's threshold | I find the places that need attention first | Unknown (OQ-03) | |
-| US-09 | viewer | to know which announcement each threshold comes from, and that the sediment threshold protects bottom-living animals, not people | I explain a status correctly to others | Unknown (OQ-03) | |
-| US-10 | viewer | to choose to show sampling sites that have no samples in my date range (จุดที่ไม่มีผลในช่วง) | I can see where sampling did not happen | Unknown (OQ-03) | |
-| US-11 | viewer or admin | to sign in with my email and a password I set myself through a link an admin gives me | only I can use my access, and no email service is needed | Unknown (OQ-03) | |
-| US-12 | viewer or admin | to get a new password setup link from an admin when I forget my password | I can get back in without a self-service reset | Unknown (OQ-03) | |
-| US-13 | admin | to import one Excel file that replaces all data of each sample type it contains, and leaves the other types alone | the data in the dashboard matches the latest file | Unknown (OQ-03) | |
-| US-14 | admin | to see every error with its sheet, row and column, and have nothing imported when any row is wrong | the data is never half replaced | Unknown (OQ-03) | |
-| US-15 | admin | to import an earlier original file again | I can undo a bad import | Unknown (OQ-03) | |
-| US-16 | admin | to add a person by email with their real name and agency, and get a one-time password setup link to send them myself | I can grant access after I confirm who the person is outside the system | Unknown (OQ-03) | |
-| US-17 | admin | to remove an authorized user and have it take effect at once | a person who leaves or moves job loses access immediately | Unknown (OQ-03) | |
-| US-18 | admin | to change a user's role between viewer and admin, but never remove or demote the last admin | the system always has someone who can manage it | Unknown (OQ-03) | |
-| US-19 | admin | to see who imported data, changed the user list, issued links or changed roles, and when | I can check what happened to the data and to access | Unknown (OQ-03) | |
-| US-20 | operator | to create the first admin, or a new link for an existing admin, with a command on the server | the system can start and recover without sending email | Unknown (OQ-03) | |
-| US-21 | operator | to deploy a new version by hand when I am ready | nothing changes on the server without me | Unknown (OQ-03) | |
-| US-22 | operator | nightly backups that include the original import files, and a restore I have tested before real data goes in | I can recover from a failure | Unknown (OQ-03) | |
-| US-23 | operator | a checklist that removes all real data when the pilot ends or the system moves | no real data is left behind | Unknown (OQ-03) | |
-| US-24 | operator | to change a threshold or the base map provider by changing configuration and deploying again | a new standard or a blocked map service does not need a code change | Unknown (OQ-03) | |
-| US-25 | work owner | each sample type judged by one fixed threshold that users cannot change | everyone reads a result the same way | Unknown (OQ-03) | |
-| US-26 | data owner | one template with two sheets per sample type (a list of places and their results), fixed units per sheet, and a result that is a number or the words "ตรวจไม่พบ" | I can fill it from my lab results without converting formats | Unknown (OQ-03) | |
+| US-01 | viewer | to see villages, water sources, aquatic animals and sediment on one map, and turn each layer on or off | I can see all arsenic results of an area in one place | Unknown (OQ-03) | FR-17 |
+| US-02 | viewer | each village to show whether arsenic was detected (พบ), screened and not detected (ตรวจแล้วไม่พบ), or not screened (ยังไม่ได้ตรวจ) | I do not mistake a village nobody screened for a clean village | Unknown (OQ-03) | FR-14 |
+| US-03 | viewer | to see the number of people screened and the number at 100 mcg/L or more for a village | I can judge how large the problem is in that village | Unknown (OQ-03) | FR-20 |
+| US-04 | viewer | each sampling site to show whether it exceeds the threshold for its sample type, and an aquatic animal total arsenic result of 2 mg/kg or more to show as needing an inorganic test (ต้องตรวจ inorganic) | I do not read a total arsenic result as exceeding a standard for inorganic arsenic | Unknown (OQ-03) | FR-15, FR-16 |
+| US-05 | viewer | a result the lab reported as not detected (ผลตรวจไม่พบ) to look different from a measured result, while it still counts as not exceeding | I know which results have no number | Unknown (OQ-03) | FR-15, FR-16, §3.1 |
+| US-06 | viewer | to choose a date range by month and see each place's latest result in that range | I can see the situation at a time I care about | Unknown (OQ-03) | FR-18, FR-14, FR-16 |
+| US-07 | viewer | to open a village or a sampling site and see every result it has, with the actual values, and the results in my range marked | I can see how a place changed over time | Unknown (OQ-03) | FR-20 |
+| US-08 | viewer | a list for each sample type, ordered from the worst result to the best by that type's threshold | I find the places that need attention first | Unknown (OQ-03) | FR-19 |
+| US-09 | viewer | to know which announcement each threshold comes from, and that the sediment threshold protects bottom-living animals, not people | I explain a status correctly to others | Unknown (OQ-03) | FR-22 |
+| US-10 | viewer | to choose to show sampling sites that have no samples in my date range (จุดที่ไม่มีผลในช่วง) | I can see where sampling did not happen | Unknown (OQ-03) | FR-21 |
+| US-11 | viewer or admin | to sign in with my email and a password I set myself through a link an admin gives me | only I can use my access, and no email service is needed | Unknown (OQ-03) | FR-01, FR-02 |
+| US-12 | viewer or admin | to get a new password setup link from an admin when I forget my password | I can get back in without a self-service reset | Unknown (OQ-03) | FR-02, FR-06 |
+| US-13 | admin | to import one Excel file that replaces all data of each sample type it contains, and leaves the other types alone | the data in the dashboard matches the latest file | Unknown (OQ-03) | FR-10 |
+| US-14 | admin | to see every error with its sheet, row and column, and have nothing imported when any row is wrong | the data is never half replaced | Unknown (OQ-03) | FR-11 |
+| US-15 | admin | to import an earlier original file again | I can undo a bad import | Unknown (OQ-03) | FR-12, FR-13 |
+| US-16 | admin | to add a person by email with their real name and agency, and get a one-time password setup link to send them myself | I can grant access after I confirm who the person is outside the system | Unknown (OQ-03) | FR-05 |
+| US-17 | admin | to remove an authorized user and have it take effect at once | a person who leaves or moves job loses access immediately | Unknown (OQ-03) | FR-03, FR-07 |
+| US-18 | admin | to change a user's role between viewer and admin, but never remove or demote the last admin | the system always has someone who can manage it | Unknown (OQ-03) | FR-07, FR-08 |
+| US-19 | admin | to see who imported data, changed the user list, issued links or changed roles, and when | I can check what happened to the data and to access | Unknown (OQ-03) | FR-24, FR-25 |
+| US-20 | operator | to create the first admin, or a new link for an existing admin, with a command on the server | the system can start and recover without sending email | Unknown (OQ-03) | FR-09 |
+| US-21 | operator | to deploy a new version by hand when I am ready | nothing changes on the server without me | Unknown (OQ-03) | NFR-09 |
+| US-22 | operator | nightly backups that include the original import files, and a restore I have tested before real data goes in | I can recover from a failure | Unknown (OQ-03) | NFR-08 |
+| US-23 | operator | a checklist that removes all real data when the pilot ends or the system moves | no real data is left behind | Unknown (OQ-03) | NFR-07 |
+| US-24 | operator | to change a threshold or the base map provider by changing configuration and deploying again | a new standard or a blocked map service does not need a code change | Unknown (OQ-03) | NFR-12 |
+| US-25 | work owner | each sample type judged by one fixed threshold that users cannot change | everyone reads a result the same way | Unknown (OQ-03) | FR-15, NFR-12 |
+| US-26 | data owner | one template with two sheets per sample type (a list of places and their results), fixed units per sheet, and a result that is a number or the words "ตรวจไม่พบ" | I can fill it from my lab results without converting formats | Unknown (OQ-03) | FR-10, FR-11, NFR-11 |
 
 ## 6. Scope
 
@@ -165,4 +165,4 @@ Named so nobody adds them back without reopening the decision.
 
 | Version | Date | Author | Change | Approver |
 |---|---|---|---|---|
-| 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from issues #1 to #16 and `GLOSSARY.md` | |
+| 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from issues #1 to #16 and `GLOSSARY.md`. Final consistency pass for the document set: "Lands in FR" filled from SRS §6.2.3; urine values written in mcg/L, as `GLOSSARY.md` and the template decision in #4 do; the Thai term for Operator named in §4. | |

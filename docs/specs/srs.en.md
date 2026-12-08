@@ -8,7 +8,7 @@
 | **Date** | 2026-12-08 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
 | **Derived from** | [PRD](prd.en.md) v0.1 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf) |
-| **Feeds** | TRD v0.1, Backend Schema v0.1, App Flow v0.1 (not yet written) |
+| **Feeds** | [TRD](trd.en.md) v0.1, [Backend Schema](backend-schema.en.md) v0.1, [App Flow](app-flow.en.md) v0.1, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n) or a closed issue (#n), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.
@@ -43,8 +43,8 @@ The software does not diagnose people, store data about individuals, compare sev
 | `NFR-nn` | Non-functional requirement (§5) | Stable. |
 | `OQ-nn` | Open question (§6.4), **not** a requirement. Raised from any document in the set. | Closes when decided. |
 | `US-nn`, `S-n`, `X-n` | PRD user story, in-scope item, out-of-scope item | Owned by the PRD; cited here, never redefined. |
-| `TD-nn` | TRD technical decision | Owned by the TRD; cited here when a decision constrains a requirement. The TRD does not exist yet, so no TD-nn is cited in v0.1. |
-| `P-n`, `C-n`, `A-n`, `R-n`, `CI-n` | Premise, constraint, assumption, accepted risk, communication interface | Owned by this SRS. |
+| `TD-nn` | TRD technical decision | Owned by the TRD; cited in §6.2 against each requirement the decision affects. |
+| `P-n`, `C-n`, `A-n`, `R-n`, `CI-n`, `Ref-n` | Premise, constraint, assumption, accepted risk (§6.3), communication interface, reference (§1.5) | Owned by this SRS. |
 
 **Modal verbs.** *Must* / *shall* = mandatory. *Must not* = prohibited. *May* = genuinely optional. **There are no "should"s in §4 and §5**: each was decided, so a soft verb would misrepresent it.
 
@@ -78,12 +78,12 @@ The software does not diagnose people, store data about individuals, compare sev
 
 | Ref | Document |
 |---|---|
-| R1 | [`PRD`](prd.en.md) **v0.1, 2026-12-08**: scope, user stories, goals |
-| R2 | [`GLOSSARY.md`](../../GLOSSARY.md) **on `main` at 193b17b**: canonical domain terms, in Thai with code names |
-| R3 | [Issue #1](https://github.com/rawinan-soma/as-dashboard/issues/1): the map issue, with the destination, notes, decision index and "Not yet specified" list |
-| R4 | Closed issues [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), closed 2026-12-03 to 2026-12-08: the decisions this SRS traces to |
-| R5 | Import template `templates/import-template-draft.xlsx` on branch `wayfinder/import-template`, commit 3d2f9bf, confirmed in #12 |
-| R6 | [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/), as cited in #14 |
+| Ref-1 | [`PRD`](prd.en.md) **v0.1, 2026-12-08**: scope, user stories, goals |
+| Ref-2 | [`GLOSSARY.md`](../../GLOSSARY.md) **on `main` at 193b17b**: canonical domain terms, in Thai with code names |
+| Ref-3 | [Issue #1](https://github.com/rawinan-soma/as-dashboard/issues/1): the map issue, with the destination, notes, decision index and "Not yet specified" list |
+| Ref-4 | Closed issues [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), closed 2026-12-03 to 2026-12-08: the decisions this SRS traces to |
+| Ref-5 | Import template `templates/import-template-draft.xlsx` on branch `wayfinder/import-template`, commit 3d2f9bf, confirmed in #12 |
+| Ref-6 | [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/), as cited in #14 |
 
 ## 2. Overall Description
 
@@ -149,7 +149,7 @@ Every authorized user is treated as allowed to see sensitive village counts. The
 | **Mail** | None. The system sends no email (#9). |
 | **Timezone** | Unknown (OQ-18). |
 
-**Implementation stack is owned by the TRD (§3).** Issue #16 records the stack choices. A library that a requirement depends on is cited from the requirement as TD-nn once the TRD exists, not listed here.
+**Implementation stack is owned by the TRD (§3).** Issue #16 records the stack choices. A library that a requirement depends on is cited as TD-nn in §6.2, not listed here.
 
 ### 2.5 Design and implementation constraints
 
@@ -157,8 +157,8 @@ Every authorized user is treated as allowed to see sensitive village counts. The
 
 | # | Constraint | Consequence |
 |---|---|---|
-| C1 | **OSM tile usage policy** (#14, R6): show "© OpenStreetMap contributors" with a link on the map at all times; the browser must send a Referer header with tile requests; no prefetch and no offline tile storage. | FR-23 and CI2. The app must not set `Referrer-Policy: no-referrer`. `strict-origin-when-cross-origin` is allowed (#14). |
-| C2 | **Thai standards differ in arsenic form and weight basis** (#2): aquatic animals 2 mg/kg is for inorganic arsenic; sediment 10 mg/kg (unsafe at 33) is dry weight and protects bottom-living animals; urine 100 µg/L is a screening value. | FR-15 gives a total arsenic result in aquatic animals its own judgement (`needsInorganicTest`). FR-22 states the sediment caveat. Units are fixed per sheet (FR-11). |
+| C1 | **OSM tile usage policy** (#14, Ref-6): show "© OpenStreetMap contributors" with a link on the map at all times; the browser must send a Referer header with tile requests; no prefetch and no offline tile storage. | FR-23 and CI2. The app must not set `Referrer-Policy: no-referrer`. `strict-origin-when-cross-origin` is allowed (#14). |
+| C2 | **Thai standards differ in arsenic form and weight basis** (#2): aquatic animals 2 mg/kg is for inorganic arsenic; sediment 10 mg/kg (unsafe at 33) is dry weight and protects bottom-living animals; urine 100 mcg/L is a screening value. | FR-15 gives a total arsenic result in aquatic animals its own judgement (`needsInorganicTest`). FR-22 states the sediment caveat. Units are fixed per sheet (FR-11). |
 | C3 | **Cloudflare ends TLS and sets `CF-Connecting-IP`.** Cloudflare edge rejects a request in which the client sets that header itself (measured on the prototype, #15). | The app takes the client IP from `CF-Connecting-IP` (FR-04). This is safe only while the app is reachable through the tunnel alone (NFR-03). |
 
 **Imposed by the environment:**
@@ -195,7 +195,7 @@ Every authorized user is treated as allowed to see sensitive village counts. The
 
 | Artefact | Audience | Nature | Source |
 |---|---|---|---|
-| **Import template (`.xlsx`) with its "อ่านก่อน" sheet** | Data owner, admin | Normative copy: column dictionary, required columns, formats, and the replace-whole-type rule | #6, #12, R5 |
+| **Import template (`.xlsx`) with its "อ่านก่อน" sheet** | Data owner, admin | Normative copy: column dictionary, required columns, formats, and the replace-whole-type rule | #6, #12, Ref-5 |
 | **Map legend** | Viewer, admin | Normative copy: status colours, the meaning of grey (ผลตรวจไม่พบ still counts as not exceeding), the announcement each threshold comes from, and the sediment caveat | #5, #8, FR-22 |
 | **Server command output** | Operator | CLI output: prints the password setup link to the screen | #10, FR-09 |
 | **Data deletion checklist** | Operator | Operations procedure, five steps | #13, NFR-07 |
@@ -635,7 +635,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 4. In one transaction, the system replaces the data of each present type and stores the original file.
 5. The system writes the audit entry.
 
-> ⚠️ **There is no row update and no row edit.** *Do not "fix" this.* A file must hold every screening date of each type it contains, not only new rounds (#6, template R5, X7).
+> ⚠️ **There is no row update and no row edit.** *Do not "fix" this.* A file must hold every screening date of each type it contains, not only new rounds (#6, template Ref-5, X7).
 
 **Source:** US-13, US-26, S5 · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#16](https://github.com/rawinan-soma/as-dashboard/issues/16) · `GLOSSARY.md` `Import`
 
@@ -659,7 +659,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 **Exception conditions:**
 
-- Each failed check below is an error. The checks come from #6 and the template confirmed in #12 (R5):
+- Each failed check below is an error. The checks come from #6 and the template confirmed in #12 (Ref-5):
   - **List sheets** (`village`, `*_site`): required columns filled; `village_code` is 8 digits and unique in `village`; `site_code` is unique in its sheet; `lat` and `lon` are decimal WGS84.
   - **`village_screening`**: `village_code` exists in `village`; `screening_date` is `YYYY-MM-DD` (ค.ศ.); `tested_count` and `high_count` are whole numbers and `high_count` is not more than `tested_count`; no two rows share a village and a screening date.
   - **`water`, `aquatic_animal`, `sediment`**: `site_code` exists in the list sheet of the same type; `sample_date` is `YYYY-MM-DD` (ค.ศ.); `result` is a number or the exact words `ตรวจไม่พบ`.
@@ -1293,61 +1293,61 @@ No source states a response time, a data volume, a user count or a file size lim
 | **การนำเข้า** (`Import`) | An upload that replaces every sample type in the file. | sync, อัปเดตบางแถว |
 | **บันทึกการกระทำของผู้ดูแล** (`AuditLog`) | Append-only record of admin actions. | ประวัติการใช้งาน, access log |
 
-**Terms used here that the glossary does not define:** Operator (the person who runs the server; see OQ-09), work owner (เจ้าของงาน), data owner (เจ้าของข้อมูล). These come from the PRD and the issues.
+**Terms used here that the glossary does not define:** Operator (the person who runs the server, written ผู้ดูแลเซิร์ฟเวอร์ in the Thai documents; see OQ-09), work owner (เจ้าของงาน), data owner (เจ้าของข้อมูล). These come from the PRD and the issues.
 
 **Abbreviations.** CE: Common Era (ค.ศ.). DOPA: Department of Provincial Administration (กรมการปกครอง). GHCR: GitHub Container Registry. LOD: limit of detection. LXC: Linux container. OSM: OpenStreetMap. WGS84: World Geodetic System 1984.
 
 ### 6.2 Traceability matrix
 
-Screens, flows and tables do not exist yet. The App Flow and Backend Schema fill those columns.
+The ADRs / TD columns cite the TRD §4 decisions that affect each requirement. No ADR exists. TD-01 (application shape) and TD-02 (language and runtime) affect every FR and are not repeated on each row. Screens and flows come from App Flow §3 and §4, and tables from Backend Schema §3.
 
 #### 6.2.1 Functional requirements
 
 | ID | Requirement | PRD (US / S) | `GLOSSARY.md` | Issues | ADRs / TD | Screens / Flows | Tables |
 |---|---|---|---|---|---|---|---|
-| FR-01 | Sign in with email and password | US-11, S7 | `AuthorizedUser` | #9, #10, #15 | none | | |
-| FR-02 | Set a password through a password setup link | US-11, US-12, S7 | `PasswordSetupLink` | #9, #10, #15 | none | | |
-| FR-03 | Check the user and the session on every request | US-17, S7, S8 | `AuthorizedUser` | #7, #10, #15 | none | | |
-| FR-04 | Throttle failed sign-ins | S7 | | #10, #15 | none | | |
-| FR-05 | Add an authorized user | US-16, S7, S8 | `AuthorizedUser` | #7, #9 | none | | |
-| FR-06 | Issue a new password setup link | US-12, S7 | `PasswordSetupLink` | #9, #10, #15 | none | | |
-| FR-07 | Remove an authorized user | US-17, US-18, S8 | `admin` | #7, #10, #15 | none | | |
-| FR-08 | Change a user's role | US-18, S8 | `viewer`, `admin` | #7, #10 | none | | |
-| FR-09 | Create the first admin or a new admin link by server command | US-20, S10 | | #10, #15 | none | | |
-| FR-10 | Import an Excel file that replaces whole sample types | US-13, US-26, S5 | `Import` | #6, #12, #16 | none | | |
-| FR-11 | Check every row before importing | US-14, US-26, S5 | `Import` | #4, #6, #12 | none | | |
-| FR-12 | Keep every original import file | US-15, S6 | `Import` | #13, #16 | none | | |
-| FR-13 | Import an earlier original file again | US-15, S6 | `Import` | #13 | none | | |
-| FR-14 | Give each village a status | US-02, S2, S3 | `VillageStatus` | #1, #6, #11 | none | | |
-| FR-15 | Judge each environmental sample against its threshold | US-04, US-05, US-25, S3, S15 | `exceedsLimit`, `belowDetection`, `needsInorganicTest` | #2, #5, #11 | none | | |
-| FR-16 | Give each sampling site a status | US-04, US-05, S3 | `SiteStatus` | #8 | none | | |
-| FR-17 | Show four layers on one map | US-01, S1, S4 | | #1, #8 | none | | |
-| FR-18 | Choose a date range by month | US-06, S4 | | #8 | none | | |
-| FR-19 | List places per sample type, worst first | US-08, S4 | | #8 | none | | |
-| FR-20 | Show a place's history in the side panel | US-03, US-07, S4 | `VillageScreening` | #1, #8 | none | | |
-| FR-21 | Show sampling sites with no samples in the range | US-10 | `no_samples_in_range` | none | none | | |
-| FR-22 | Name each threshold's source in the legend and the detail view | US-09, S15 | `sediment` | #5, #8 | none | | |
-| FR-23 | Show the base map | S14 | | #14 | none | | |
-| FR-24 | Record admin actions in the audit log | US-19, S9 | `AuditLog` | #13 | none | | |
-| FR-25 | Admins read the audit log in the app | US-19, S9 | `AuditLog` | #13 | none | | |
+| FR-01 | Sign in with email and password | US-11, S7 | `AuthorizedUser` | #9, #10, #15 | TD-06 | SC-01; FL-01 | `authorized_users`, `sessions` |
+| FR-02 | Set a password through a password setup link | US-11, US-12, S7 | `PasswordSetupLink` | #9, #10, #15 | TD-06 | SC-02; FL-02 | `authorized_users`, `sessions`, `password_setup_links` |
+| FR-03 | Check the user and the session on every request | US-17, S7, S8 | `AuthorizedUser` | #7, #10, #15 | TD-07 | SC-08; FL-01 | `authorized_users`, `sessions` |
+| FR-04 | Throttle failed sign-ins | S7 | | #10, #15 | TD-01, TD-08 | SC-01; FL-01 | None: counts in memory (TD-08) |
+| FR-05 | Add an authorized user | US-16, S7, S8 | `AuthorizedUser` | #7, #9 | TD-06, TD-10 | SC-05; FL-05 | `authorized_users`, `password_setup_links` |
+| FR-06 | Issue a new password setup link | US-12, S7 | `PasswordSetupLink` | #9, #10, #15 | TD-06 | SC-05; FL-05, FL-06 | `authorized_users`, `password_setup_links` |
+| FR-07 | Remove an authorized user | US-17, US-18, S8 | `admin` | #7, #10, #15 | TD-07 | SC-05; FL-07 | `authorized_users`, `sessions`, `password_setup_links` |
+| FR-08 | Change a user's role | US-18, S8 | `viewer`, `admin` | #7, #10 | none | SC-05; FL-08 | `authorized_users` |
+| FR-09 | Create the first admin or a new admin link by server command | US-20, S10 | | #10, #15 | TD-09 | Server command; FL-12 | `authorized_users`, `password_setup_links` |
+| FR-10 | Import an Excel file that replaces whole sample types | US-13, US-26, S5 | `Import` | #6, #12, #16 | TD-03, TD-04, TD-11, TD-12 | SC-06; FL-09 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples`, `imports` |
+| FR-11 | Check every row before importing | US-14, US-26, S5 | `Import` | #4, #6, #12 | TD-10, TD-11 | SC-06; FL-09 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
+| FR-12 | Keep every original import file | US-15, S6 | `Import` | #13, #16 | TD-03, TD-04, TD-12, TD-19 | SC-06; FL-09, FL-10 | `imports` |
+| FR-13 | Import an earlier original file again | US-15, S6 | `Import` | #13 | TD-12 | SC-06; FL-10 | `imports` |
+| FR-14 | Give each village a status | US-02, S2, S3 | `VillageStatus` | #1, #6, #11 | none | SC-03; FL-03 | `villages`, `village_screenings` |
+| FR-15 | Judge each environmental sample against its threshold | US-04, US-05, US-25, S3, S15 | `exceedsLimit`, `belowDetection`, `needsInorganicTest` | #2, #5, #11 | TD-20 | SC-03; FL-03 | `environmental_samples` |
+| FR-16 | Give each sampling site a status | US-04, US-05, S3 | `SiteStatus` | #8 | none | SC-03; FL-03 | `sampling_sites`, `environmental_samples` |
+| FR-17 | Show four layers on one map | US-01, S1, S4 | | #1, #8 | TD-13 | SC-03; FL-03 | `villages`, `sampling_sites` |
+| FR-18 | Choose a date range by month | US-06, S4 | | #8 | TD-15 | SC-03; FL-03 | `village_screenings`, `environmental_samples` |
+| FR-19 | List places per sample type, worst first | US-08, S4 | | #8 | none | SC-03; FL-03 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
+| FR-20 | Show a place's history in the side panel | US-03, US-07, S4 | `VillageScreening` | #1, #8 | TD-15 | SC-04; FL-04 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
+| FR-21 | Show sampling sites with no samples in the range | US-10 | `no_samples_in_range` | none | none | SC-03; FL-03 | `sampling_sites` |
+| FR-22 | Name each threshold's source in the legend and the detail view | US-09, S15 | `sediment` | #5, #8 | TD-20 | SC-03, SC-04; FL-03, FL-04 | None: configuration (TD-20) |
+| FR-23 | Show the base map | S14 | | #14 | TD-13, TD-20 | SC-03; FL-03 | None: configuration (TD-20) |
+| FR-24 | Record admin actions in the audit log | US-19, S9 | `AuditLog` | #13 | TD-04 | SC-05, SC-06, SC-07; FL-05 to FL-11 | `imports`, `audit_log` |
+| FR-25 | Admins read the audit log in the app | US-19, S9 | `AuditLog` | #13 | none | SC-07, SC-08; FL-11 | `audit_log` |
 
 #### 6.2.2 Non-functional requirements
 
 | ID | Requirement | PRD (US / S) | `GLOSSARY.md` | Issues | ADRs / TD | Met by (TRD §5) |
 |---|---|---|---|---|---|---|
-| NFR-01 | Store no secret in readable form | S7 | | #10 | none | |
-| NFR-02 | Enforce the password policy | S7 | | #10 | none | |
-| NFR-03 | Reach the app only through the tunnel | S7, S11 | | #13, #15 | none | |
-| NFR-04 | Keep real data and secrets out of the repository and the image | S11 | | #1, #13 | none | |
-| NFR-05 | Store no data about individuals | S2 | `VillageScreening` | #1, #6 | none | |
-| NFR-06 | Use made-up data until the pilot | S11, S12 | | #9, #13 | none | |
-| NFR-07 | Delete all real data at the end of the pilot or a move | US-23, S13 | | #13 | none | |
-| NFR-08 | Back up nightly and prove the restore | US-22, S12 | | #13 | none | |
-| NFR-09 | Deploy only by hand | US-21 | | #13, #16 | none | |
-| NFR-10 | Keep the audit log append-only | S9 | `AuditLog` | #13 | none | |
-| NFR-11 | Accept import dates and coordinates in one format | US-26, S5 | | #4, #6, #12 | none | |
-| NFR-12 | Change thresholds and the tile provider by configuration | US-24, US-25, S14, S15 | `exceedsLimit` | #5, #11, #14, #16 | none | |
-| NFR-13 | Target computer screens | S4 | | #1, #8 | none | |
+| NFR-01 | Store no secret in readable form | S7 | | #10 | TD-06, TD-07, TD-16 | TD-06, TD-07 |
+| NFR-02 | Enforce the password policy | S7 | | #10 | TD-06, TD-16 | TD-06 |
+| NFR-03 | Reach the app only through the tunnel | S7, S11 | | #13, #15 | TD-17 | TD-17 |
+| NFR-04 | Keep real data and secrets out of the repository and the image | S11 | | #1, #13 | TD-18 | TD-18 |
+| NFR-05 | Store no data about individuals | S2, X1 | `VillageScreening` | #1, #6 | none | Backend Schema §7 |
+| NFR-06 | Use made-up data until the pilot | S11, S12 | | #9, #13 | none | TRD §9 |
+| NFR-07 | Delete all real data at the end of the pilot or a move | US-23, S13 | | #13 | TD-12 | TD-12 |
+| NFR-08 | Back up nightly and prove the restore | US-22, S12 | | #13 | TD-03, TD-12, TD-19 | TD-19 |
+| NFR-09 | Deploy only by hand | US-21 | | #13, #16 | TD-04, TD-05, TD-16, TD-18 | TD-05, TD-18 |
+| NFR-10 | Keep the audit log append-only | S9 | `AuditLog` | #13 | TD-04, TD-16 | TD-04; triggers in Backend Schema §4 |
+| NFR-11 | Accept import dates and coordinates in one format | US-26, S5 | | #4, #6, #12 | TD-10 | TD-10, TD-11 |
+| NFR-12 | Change thresholds and the tile provider by configuration | US-24, US-25, S14, S15 | `exceedsLimit` | #5, #11, #14, #16 | TD-10, TD-13, TD-16, TD-20 | TD-20 |
+| NFR-13 | Target computer screens | S4 | | #1, #8 | TD-14 | TD-14 |
 
 #### 6.2.3 Coverage the other way: every PRD item and closed issue lands somewhere
 
@@ -1394,13 +1394,14 @@ Screens, flows and tables do not exist yet. The App Flow and Backend Schema fill
 | S13 | Data deletion checklist | NFR-07 |
 | S14 | OSM base map, configurable | FR-23, NFR-12 |
 | S15 | Thresholds in configuration, source named | FR-15, FR-22, NFR-12 |
+| #1 | The map: destination, notes, decision index, "Not yet specified" | FR-14, FR-17, FR-20, NFR-04, NFR-05, NFR-13 (OQ-08) |
 | #2 | Thai thresholds research | FR-15, C2 |
 | #3 | Google login research | Superseded by #9 and #10 (X2, X3, X5). No requirement. |
 | #4 | Data file structure | FR-11, NFR-11 |
 | #5 | Thresholds chosen | FR-15, FR-22, NFR-12 (OQ-06) |
 | #6 | Data structure and import template | FR-10, FR-11, FR-14, NFR-05, NFR-11 (OQ-10) |
 | #7 | Permissions and removal | FR-03, FR-05, FR-07, FR-08 |
-| #8 | Map with four layers | FR-16 to FR-22, §3.1, NFR-13 |
+| #8 | Map with four layers | FR-16 to FR-20, FR-22, §3.1, NFR-13 |
 | #9 | Hosting and data policy | FR-01, FR-02, FR-05, NFR-06, CI4 |
 | #10 | Login and session | FR-01 to FR-09, NFR-01, NFR-02 |
 | #11 | Thresholds kept without asking agencies | FR-14, FR-15, NFR-12 |
@@ -1434,7 +1435,7 @@ Every item here was **put explicitly, weighed, and adopted. None is an oversight
 
 ### 6.4 Open questions
 
-As of 2026-12-08. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. **OQ-06, OQ-07 and OQ-10 are conflicts between the issues and `GLOSSARY.md`**: each blocks the requirement it names (FR-15 and FR-16, FR-24, FR-14 and FR-17). The others do not block building, but each leaves a gap that a developer must not fill by guessing. **This is the single open-question register for the PRD, SRS, TRD, Backend Schema and App Flow.** Other documents cite OQ-nn at the point it affects them.
+As of 2026-12-08. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. OQ-11 to OQ-26 were raised by this SRS, OQ-27 to OQ-36 by the TRD, OQ-37 to OQ-44 by the Backend Schema and OQ-45 to OQ-52 by the App Flow. **OQ-06, OQ-07 and OQ-10 are conflicts between the issues and `GLOSSARY.md`**: each blocks the requirement it names (FR-15 and FR-16, FR-24, FR-14 and FR-17). The others do not block building, but each leaves a gap that a developer must not fill by guessing. **This is the single open-question register for the PRD, SRS, TRD, Backend Schema and App Flow.** Other documents cite OQ-nn at the point it affects them.
 
 | ID | Question | Raised in | Owner | Consequence of the answer | Source |
 |---|---|---|---|---|---|
@@ -1464,6 +1465,32 @@ As of 2026-12-08. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. 
 | **OQ-24** | How does an admin import an earlier file again: choose it in the app, or download it and upload it? | SRS FR-13 | Unnamed | Decides whether FR-13 needs a list of stored files and a download. | #13 |
 | **OQ-25** | Within one sample type's list, how are places with the same status ordered (by value, by date, or by count for villages)? | SRS FR-19 | Work owner (unnamed) | Fixes FR-19's order. | #8 |
 | **OQ-26** | If writing an audit entry fails, is the admin action undone? | SRS FR-24, NFR-10 | Unnamed | Decides whether the action and its entry are one transaction. | #13 |
+| **OQ-27** | Who is the tech lead who owns the TRD and approves the TD-nn, who reviews it, and who owns each component? Does the repo owner's closing of #10, #13 and #16 count as that approval? | TRD header, §2, §4 | Repo owner | Moves TD-nn from Proposed to Decided; fills the Owner column | #10, #13, #16 |
+| **OQ-28** | Where are statuses computed for a date range, on the server or in the browser, and what does the map page load send: every result of every place, or only what the chosen range needs? No source says. | TRD §1, §2, §6; FR-14 to FR-19 | Unnamed | Decides where the Status judge runs, the shape of the map data, and whether moving the slider calls the server. Depends on data volumes (OQ-12) | none |
+| **OQ-29** | What exact versions are used for each library and image (pnpm, Drizzle, ExcelJS, Valibot, d3, Vitest, Playwright, `cloudflared`)? #16 gives major versions only for some, and no lockfile exists. | TRD §3 | Unnamed | Fixed by `pnpm-lock.yaml` and the Compose file when the app is created; §3 then cites them | #16 |
+| **OQ-30** | In what form and where does configuration live (environment variables, a file in the image, a file on the LXC), and where do the database password and any tile API key live? | TRD §4 TD-20, §8 | Unnamed | Fixes how a threshold change is deployed (NFR-12) and the secret handling in §8 | #5, #14, #16 |
+| **OQ-31** | What happens when the tunnel or Cloudflare is down: any health check, restart policy or notice? | TRD §7 | Operator | May add a Compose restart policy or a check in §11 | #9, #13 |
+| **OQ-32** | Which CI platform builds the image, which branches and events trigger it, how images are tagged, and which tag the operator deploys? | TRD §7, §9, §10 | Repo owner | Fixes the pipeline in §10 and how the operator picks a version | #13, #16 |
+| **OQ-33** | At what times do the nightly `pg_dump` and `vzdump` run, how is a failed backup noticed, what access protects the backup storage, and is the database volume encrypted at rest? | TRD §7, §8, §9 | Operator | Completes NFR-08's design and the encryption row in §8 | #13 |
+| **OQ-34** | Where does development run, and is there a staging environment before production? | TRD §9 | Repo owner | Fills §9 | #9 |
+| **OQ-35** | Is any monitoring or alerting needed (app health, backup success, disk space), and how long is the container log kept? | TRD §11 | Operator | May add NFRs and rows in §11 | #13 |
+| **OQ-36** | Is there a test coverage target? | TRD §12 | Unnamed | Sets the Unit pass criterion | #16 |
+| **OQ-37** | Who owns the Backend Schema as backend lead and reviews it? No source names one. | Backend Schema header | Repo owner | Names the reviewer the overview's gate needs | none |
+| **OQ-38** | The server command (FR-09) creates the first admin from an email only (#10), but FR-05 and `GLOSSARY.md` `AuthorizedUser` give every user a real name and an agency. Are `real_name` and `agency` nullable for a command-created admin, does the command also ask for them, or does the admin fill them in later? | Backend Schema §4 `authorized_users`; FR-05, FR-09 | Unnamed | Sets the nullability of two columns and the command's input | #10, `GLOSSARY.md` |
+| **OQ-39** | `imports` and `audit_log` copy the acting admin's email, and `audit_log` copies the target user's email, so the records survive when that user is removed (FR-07). Is keeping a removed user's email until the end of the pilot acceptable, or should the records keep something else (for example the real name as well, or no personal data)? | Backend Schema §1, §4, §7 | Work owner (unnamed) | Changes the personal data kept after removal and the retention row in §7 | #13, `GLOSSARY.md` |
+| **OQ-40** | The template's free-text `note` columns (and therefore the stored files) can hold anything the data owner types, including names, which NFR-05 forbids. Keep the columns, drop them from the template and the schema, or keep them with a warning in the "อ่านก่อน" sheet? | Backend Schema §4 `village_screenings`, `environmental_samples`, `imports`; NFR-05 | Work owner (unnamed) | May remove two columns and change the template confirmed in #12 | #1, #12 |
+| **OQ-41** | When an admin imports an earlier file again (FR-13), does the system store a second copy of the file in a new `imports` row, or record a new import that points to the earlier row without copying it? Should the audit entry say it was a re-import? | Backend Schema §4 `imports`; FR-13, FR-24 | Unnamed | May add a column such as `reimport_of`, and changes how fast the database grows | #13 |
+| **OQ-42** | Are expired sessions and expired links that are never presented again deleted by a cleanup job, and when? Without one, those rows stay until the user is removed or the pilot ends. | Backend Schema §4 `sessions`, `password_setup_links`; §7 Retention | Unnamed | May add a scheduled cleanup and a retention period | #10, #15 |
+| **OQ-43** | Does the app connect to PostgreSQL with its own database role, apart from the role that runs migrations, so that `UPDATE`, `DELETE` and `TRUNCATE` on `audit_log` can also be revoked? The TRD names no database roles. | Backend Schema §4 `audit_log`; NFR-10; TRD §8 | Operator | Adds a grant layer behind the triggers | #13 |
+| **OQ-44** | What is the code name of "not exceeding" (ไม่เกินเกณฑ์) for a sample and for a site? `GLOSSARY.md` names `exceedsLimit`, `needsInorganicTest`, `belowDetection` and `no_samples_in_range`, but gives ไม่เกินเกณฑ์ no code name. | Backend Schema §6; FR-15, FR-16 | Repo owner | Fixes one value of `SiteStatus` and of the sample judgement, used by App Flow §5 and the colour tokens (TD-14) | `GLOSSARY.md` |
+| **OQ-45** | What does the side panel show when the selected place's layer is turned off, or the place has no result in the new range? The prototype clears it. | App Flow FL-04, FR-20 | Work owner (unnamed) | Fixes FL-04's branch and what the side panel does (FR-20). | #8 |
+| **OQ-46** | Does removing a user or changing a role ask the admin to confirm first? Does an import ask to confirm before it replaces whole sample types? | App Flow FL-07, FL-08, FL-09 | Unnamed | Adds or removes a confirmation step in FL-07, FL-08 and FL-09. | none |
+| **OQ-47** | What do the map, the lists and the bar chart show before the first import, or when no place has a result in the chosen range? | App Flow FL-03, §7 | Unnamed | Sets the empty states in App Flow §7. | none |
+| **OQ-48** | After a session ends and the user signs in again, do they return to the page they were on, or always to the map (as in the prototype)? | App Flow FL-01 | Unnamed | Fixes where FL-01 ends after sign-in. | #15 |
+| **OQ-49** | Does the throttled sign-in message say how long to wait? | App Flow FL-01, FR-04 | Unnamed | Fixes the throttled message in FL-01. | #10, #15 |
+| **OQ-50** | TRD §6 has no read (`load`) row for the Users page and the Import page, though both show a list (users; earlier files, by OQ-24). Add them to TRD §6. | App Flow FL-05, FL-09, FL-10, TRD §6 | Tech lead: Unknown (OQ-27) | Answered from the sources in the final pass: TRD §6 now has both `load` rows (Users page from FR-06 to FR-08 and #7; Import page from FR-10 and FR-13). The list of stored files still waits on OQ-24. The tech lead confirms and closes it. | #7 |
+| **OQ-51** | In what order are audit log entries shown, and can an admin filter them? | App Flow FL-11, FR-25 | Unnamed | Fixes FL-11 and the Audit log page `load` in TRD §6. | #13 |
+| **OQ-52** | How does a site with no samples in the range (`no_samples_in_range`) look on the map when the user chooses to show it? #8 gives it no colour. | App Flow FL-03, FR-21, SRS §3.1 | Work owner (unnamed) | Adds a colour or style to SRS §3.1 and FL-03. | #8, `GLOSSARY.md` |
 
 ### 6.5 Dev-cycle asks, restated as a checklist
 
@@ -1486,11 +1513,11 @@ And, at deployment:
 
 - **It does not choose between the issues and the glossary where they disagree.** OQ-06, OQ-07 and OQ-10 hold those choices for a human.
 - **It does not set performance numbers.** No source gives one (OQ-12).
-- **It does not describe the import template column by column.** The template (R5) is the source; FR-11 lists only the checks.
+- **It does not describe the import template column by column.** The template (Ref-5) is the source; FR-11 lists only the checks.
 - **It does not restate scope, architecture, the data model or screen flows.** Each has one owner (see `00-overview.md`).
 
 ### 6.7 Document history
 
 | Version | Date | Change |
 |---|---|---|
-| 0.1 | 2026-12-08 | **First draft, from PRD v0.1 (Draft), `GLOSSARY.md` and issues #1 to #16.** *Why:* the owner's `complete-document as-dashboard` command. *Added:* FR-01 to FR-25, NFR-01 to NFR-13, OQ-11 to OQ-26, R1 to R9, context and use case diagrams. *Corrected:* none. *Declined:* performance NFRs, because no source gives a number (OQ-12). **25 functional requirements, 13 non-functional requirements, 26 open questions, 9 accepted risks, 0 ADRs.** |
+| 0.1 | 2026-12-08 | **First draft, from PRD v0.1 (Draft), `GLOSSARY.md` and issues #1 to #16.** *Why:* the owner's `complete-document as-dashboard` command. *Added:* FR-01 to FR-25, NFR-01 to NFR-13, OQ-11 to OQ-26, R1 to R9, context and use case diagrams. *Final consistency pass for the document set:* registered OQ-27 to OQ-52 from the TRD, Backend Schema and App Flow; filled the TD, screen and flow, table and "Met by" columns of §6.2; renamed the references R1 to R6 to Ref-1 to Ref-6, so R-n means only an accepted risk; added issue #1 to §6.2.3; aligned the traces of NFR-05 and FR-21; wrote urine values in mcg/L, as `GLOSSARY.md` does. *Corrected:* none. *Declined:* performance NFRs, because no source gives a number (OQ-12). **25 functional requirements, 13 non-functional requirements, 52 open questions, 9 accepted risks, 0 ADRs.** |
