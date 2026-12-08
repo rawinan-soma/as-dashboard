@@ -1,0 +1,10 @@
+# PROTOTYPE, wipe me: scratch Postgres + quick tunnel. Fake data only.
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: prototype, POSTGRES_DB: proto_login_wipe_me }
+    ports: ["127.0.0.1:55432:5432"]
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    network_mode: host
+    command: tunnel --no-autoupdate --url http://127.0.0.1:3000
