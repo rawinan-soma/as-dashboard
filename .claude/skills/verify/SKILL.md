@@ -1,0 +1,101 @@
+---
+name: verify
+description: Drive the as-dashboard SvelteKit web app (arsenic map dashboard and its admin pages) in a real headless Chromium through Playwright, and capture screenshots, a trace and asserted facts as proof. Use to prove a change to the map, the admin import, users, setup-link or audit pages, or the admin guard works for a user, not only in unit tests.
+---
+
+# Verify as-dashboard
+
+as-dashboard is one SvelteKit app. Its user surface is the web UI: the map dashboard at `/`, the admin pages under `/admin` (import, users, audit), and the password setup page at `/setup/<token>`. This skill starts the app's own dev server, drives it with Playwright scripts, and keeps the evidence.
+
+All commands run from the repository root. Scripts live in `.claude/skills/verify/scripts/`, journeys in `.claude/skills/verify/journeys/`, and the feature map in `.claude/skills/verify/features/`. Read [features/README.md](features/README.md) before driving a feature.
+
+## Facts that shape every run
+
+- There is no sign-in yet. In dev mode the role comes from `DEV_ROLE`: `admin` opens the admin pages, anything else is a viewer. The admin's email is `admin@dev.local`. A production build (`pnpm build`) always serves a viewer, so admin paths can only be driven on the dev server.
+- Every store (data, users, audit log) lives in the server's memory. A fresh launch starts from the made-up seed data, and a stop throws all changes away. Restarting is the reset.
+- Vite 8 allows one dev server per checkout. Drive one role at a time, or use a second git worktree for a second instance.
+- The browser viewport is 1280 by 800, the narrowest screen the app supports (NFR-13).
+- Map tiles come from openstreetmap.org. The driver aborts those requests, so a run never calls an outside service. The map shows markers on a grey background.
+- Playwright (`playwright` devDependency) needs its headless Chromium once per machine: `pnpm exec playwright install chromium-headless-shell`. It goes to `~/.cache/ms-playwright`.
+
+## Launch
+
+```sh
+pnpm install
+.claude/skills/verify/scripts/launch.sh 5301 admin     # or: viewer
+```
+
+It starts `pnpm exec vite dev --port 5301 --strictPort --host 127.0.0.1` in its own session and waits until `GET /` renders the dashboard. Ready prints `READY http://127.0.0.1:5301 role=admin pid=<session id> log=.verify/run/5301/log`. It refuses when this checkout already runs an instance or the port belongs to someone else. Run state goes to `.verify/run/<port>/` (pid, role, log, the HEAD it started from).
+
+## Doctor
+
+```sh
+.claude/skills/verify/scripts/doctor.sh 5301
+```
+
+Read-only. It checks that the session is alive, that the port's listener is in our session, that `/` renders, and that `GET /admin/users` answers 200 for admin or 403 for viewer. It warns when HEAD moved since launch. Run it first whenever anything looks off. It ends with `HEALTHY` or a `FAIL` line naming the broken check.
+
+## Drive
+
+```sh
+node .claude/skills/verify/scripts/drive.mjs 5301 <journey> [--headed]
+```
+
+Journeys (each refuses an instance of the wrong role):
+
+| Journey       | Role   | Proves                                                                              |
+| ------------- | ------ | ----------------------------------------------------------------------------------- |
+| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers              |
+| `admin-guard` | viewer | every admin page, a form action and an endpoint answer 403, also through `/%61dmin` |
+| `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up     |
+| `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes    |
+| `audit`       | admin  | a role change appears as the newest audit entry and the earlier entries stay        |
+
+A journey is a module in `journeys/` that exports `role` and `run({ page, context, base, evidence, open, step, note })`. Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
+
+Handles to prefer: ARIA roles with Thai accessible names (`getByRole('button', { name: 'เพิ่มผู้ใช้' })`), element ids the page already has (`#add-email`, `#file`, `#password`), and `section[aria-labelledby="<id>-heading"]`. Map markers are `.place-marker`.
+
+`node .claude/skills/verify/scripts/make-workbook.mjs <out.xlsx>` writes the valid import file the unit tests use (`validSheets()` in `src/lib/server/import/test-workbook.ts`). Node runs that TypeScript file directly through type stripping.
+
+## Evidence
+
+Each drive writes `.verify/evidence/<UTC stamp>-<journey>/`: numbered screenshots per step, `trace.zip` (open with `pnpm exec playwright show-trace <path>`), `failure.png` on failure, and `summary.json` with `ok`, the steps, the noted facts and the error. The last line of output is `PASS` or `FAIL` with that path, and the exit code matches.
+
+Proof standards:
+
+- Drive the user's path: the page, the form, the button. Never call a store function or a test-only reset.
+- Capture the action and the state it produced, not only the last screen.
+- Check side effects through a second view: the stored file downloaded again, the users table after the setup page, the audit page after an admin action, the map after an import.
+- Mock nothing. The only request the driver blocks is map tiles.
+
+## Cleanup
+
+```sh
+.claude/skills/verify/scripts/stop.sh 5301
+```
+
+It kills only the session `launch.sh` started, by session id, and removes `.verify/run/5301`. It never touches `.verify/evidence`. Run it after every run, failed ones included. Delete old evidence by hand when it is no longer needed. `.verify/` is git-ignored.
+
+## Typical run
+
+```sh
+S=.claude/skills/verify/scripts
+$S/launch.sh 5301 viewer && $S/doctor.sh 5301 && node $S/drive.mjs 5301 map; $S/stop.sh 5301
+$S/launch.sh 5301 admin && node $S/drive.mjs 5301 users && node $S/drive.mjs 5301 import; $S/stop.sh 5301
+```
+
+## When the app changes
+
+Tickets #25 to #32 change how the app starts, who is signed in, and how it is deployed. Change this skill in the same pull request as the ticket, and update the feature map with it.
+
+- **#25 and #26, the stores move to PostgreSQL.** A restart no longer resets the data. Give each launch its own database. `launch.sh` creates `as_dashboard_verify_<port>` (cloned from the migrated template that #25's test harness builds, or migrated fresh), runs the dev seed, and starts the server with `DATABASE_URL` pointing at it. `stop.sh` drops that database. Never point a run at a shared or development database. `doctor.sh` also checks that the server's `DATABASE_URL` names that database. The journeys need no change, because every launch starts from the seed again.
+- **#27, sign-in.** `DEV_ROLE` goes away. `launch.sh` seeds one admin and one viewer with made-up passwords (the dev seed plus a setup link, or the first-admin command from #29). `drive.mjs` signs in through `/login` once per role and saves the browser state to `.verify/run/<port>/<role>.json`. A journey's `role` then picks that state instead of checking the instance's role, so one instance serves both roles. Add a `sign-in` journey. It checks that the right password lands on `/`, and that a wrong password and an unknown email get the same refusal. Move `login` out of "Not mapped yet".
+- **#28, throttling.** Start the server with `ADDRESS_HEADER=cf-connecting-ip`. Each Playwright context sets `extraHTTPHeaders: { 'cf-connecting-ip': '<made-up IP>' }`, so one journey can act from two IPs. Add a `throttle` journey. Five wrong passwords for one account from IP A give the throttled refusal with the minutes left. The same account from IP B is not blocked. The right password from IP A is still refused. The dev server reads the real clock and a block lasts 15 minutes, so this journey proves the block and its message, not the moment it lifts. #28's faked-clock tests and the `store-schedules` skill prove the lift at 15 minutes. Do not add a test-only clock to the app for this. The counts reset on restart (TD-08), so relaunch before you run the journey again.
+- **#30, the Compose project.** Add a `--compose` mode to `launch.sh`. It runs the production Compose file under its own project name, `as-dashboard-verify-<port>`, without `cloudflared`. An override file publishes the app on `127.0.0.1:<port>`. The production file keeps no `ports:` (NFR-03). Ready means `docker compose -p <project> up -d --wait` returned with the app healthy. Then seed made-up data, and create the first admin with `docker compose -p <project> exec app` and the first-admin command. `stop.sh` runs `docker compose -p <project> down -v`, which removes only that project and its volume. `doctor.sh` checks the project's health and that the port belongs to its app container. To drive a published image from #31, set the app service's `image:` to `ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` in the override. The journeys do not change, because they only know a base URL.
+- **#31, CI.** This skill does not run in CI. It lets an agent prove one change on demand and keep the evidence. CI's browser tests are #32's suite.
+- **#32, the Playwright flows.** #32 keeps its own `@playwright/test` suite, and does not reuse `drive.mjs`. That suite is a test runner's job: browser projects (Chromium and Firefox), retries, a CI reporter, timing budgets (NFR-14, NFR-15), and the built app with PostgreSQL. This skill needs what a runner does not give: a dev server it starts and stops per checkout, one journey at a time, and an evidence folder an agent reads. Share these instead:
+  - **One Playwright version.** #32 adds `@playwright/test` at the version of `playwright` here. In the same change, switch `drive.mjs` and the journeys to import from `@playwright/test`, which exports `chromium` and `expect`, and remove the `playwright` devDependency. Then there is one browser download and one version to update.
+  - **The 1280 px viewport** (NFR-13).
+  - **The handles in the feature map.** #32's sign-in, import and viewer-refused flows can copy their steps from the `admin-guard` and `import` journeys.
+
+`/maintain-verification-skill` audits the map against the app.
