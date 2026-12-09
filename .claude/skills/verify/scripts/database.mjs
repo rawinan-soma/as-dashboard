@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Usage: database.mjs create <port> | drop <port> | url <port>
+// One PostgreSQL database per launch, as_dashboard_verify_<port>, on the server named in .env.
+// `create` makes it fresh, runs the real migration and seed commands on it, and prints the app's
+// DATABASE_URL for it. `drop` removes it. The app's own helpers refuse any server not on this
+// machine.
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+
+const [command, port] = process.argv.slice(2);
+if (!['create', 'drop', 'url'].includes(command) || !/^\d+$/.test(port ?? '')) {
+	console.error('usage: database.mjs create|drop|url <port>');
+	process.exit(2);
+}
+const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+try {
+	process.loadEnvFile(join(root, '.env'));
+} catch {
+	console.error('no .env: copy .env.example to .env and start compose.dev.yaml');
+	process.exit(1);
+}
+const { asOwner, localUrls, withDatabase } = await import(
+	join(root, 'src/lib/server/db/local.ts')
+);
+
+const name = `as_dashboard_verify_${port}`;
+const { owner, app } = localUrls();
+const drop = () => asOwner((sql) => sql.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`));
+
+const run = (script, env) =>
+	execFileSync(process.execPath, [join(root, 'src/lib/server/db/cli', script)], {
+		cwd: root,
+		env: { ...process.env, ...env },
+		stdio: ['ignore', 'ignore', 'inherit']
+	});
+
+if (command === 'create') {
+	await drop();
+	await asOwner((sql) => sql.unsafe(`CREATE DATABASE ${name}`));
+	run('migrate.ts', { MIGRATE_DATABASE_URL: withDatabase(owner, name) });
+	run('seed.ts', { DATABASE_URL: withDatabase(app, name) });
+} else if (command === 'drop') {
+	await drop();
+}
+if (command !== 'drop') console.log(withDatabase(app, name));

@@ -3,8 +3,10 @@ import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { appConfig, assertValidConfig } from '$lib/config';
 import { passesHook } from '$lib/server/admin-guard';
+import { requireDatabaseUrl } from '$lib/server/db/client';
 
 assertValidConfig(appConfig);
+requireDatabaseUrl();
 
 /** Route ids that have a `+server.ts`, such as `/(app)/admin/import/[id=integer]`. */
 const endpointRouteIds = new Set(

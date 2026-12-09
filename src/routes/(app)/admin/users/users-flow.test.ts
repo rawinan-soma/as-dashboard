@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { linkHolder, resetUsers } from '$lib/server/user-store';
 import type { UsersOutcome } from '$lib/users/contract';
 import { actions, load } from './+page.server';
+import { useTestDatabase } from '$lib/server/db/test-database';
 
 type ActionEvent = Parameters<typeof actions.add>[0];
 type Action = keyof typeof actions;
@@ -41,6 +42,8 @@ const newUser = {
 	agency: ' สสอ.ทดสอบ ',
 	role: 'viewer'
 };
+
+useTestDatabase();
 
 beforeEach(() => resetUsers());
 

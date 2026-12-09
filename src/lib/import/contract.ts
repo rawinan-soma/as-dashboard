@@ -51,7 +51,6 @@ export interface IssueGroup {
 export interface ImportPageData {
 	current: CurrentKind[];
 	history: ImportRecord[];
-	source: 'fixture' | 'database';
 }
 
 /** The result of the `check` and `import` form actions. */

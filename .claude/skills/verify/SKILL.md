@@ -12,7 +12,8 @@ All commands run from the repository root. Scripts live in `.claude/skills/verif
 ## Facts that shape every run
 
 - There is no sign-in yet. In dev mode the role comes from `DEV_ROLE`: `admin` opens the admin pages, anything else is a viewer. The admin's email is `admin@dev.local`. A production build (`pnpm build`) always serves a viewer, so admin paths can only be driven on the dev server.
-- Every store (data, users, audit log) lives in the server's memory. A fresh launch starts from the made-up seed data, and a stop throws all changes away. Restarting is the reset.
+- Imports and the audit log live in PostgreSQL; users are still in the server's memory until #26. Each launch gets its own database, `as_dashboard_verify_<port>`, on the development PostgreSQL from `compose.dev.yaml`: `launch.sh` creates it fresh, runs the real migration (`pnpm db:migrate`) and seed (`pnpm db:seed`) commands on it, and starts the server with `DATABASE_URL` pointing at it. `stop.sh` drops it. So a fresh launch starts from the made-up seed data and an empty audit log, and relaunching is the reset. `scripts/database.mjs` does the database work and refuses any server that is not on this machine. Never point a run at a shared database.
+- The development PostgreSQL must be up first: `docker compose -f compose.dev.yaml up -d --wait`, with `.env` copied from `.env.example`.
 - Vite 8 allows one dev server per checkout. Drive one role at a time, or use a second git worktree for a second instance.
 - The browser viewport is 1280 by 800, the narrowest screen the app supports (NFR-13).
 - Map tiles come from openstreetmap.org. The driver aborts those requests, so a run never calls an outside service. The map shows markers on a grey background.
@@ -25,7 +26,7 @@ pnpm install
 .claude/skills/verify/scripts/launch.sh 5301 admin     # or: viewer
 ```
 
-It starts `pnpm exec vite dev --port 5301 --strictPort --host 127.0.0.1` in its own session and waits until `GET /` renders the dashboard. Ready prints `READY http://127.0.0.1:5301 role=admin pid=<session id> log=.verify/run/5301/log`. It refuses when this checkout already runs an instance or the port belongs to someone else. Run state goes to `.verify/run/<port>/` (pid, role, log, the HEAD it started from).
+It creates the launch's database, starts `pnpm exec vite dev --port 5301 --strictPort --host 127.0.0.1` in its own session and waits until `GET /` renders the dashboard. Ready prints `READY http://127.0.0.1:5301 role=admin pid=<session id> log=.verify/run/5301/log`. It refuses when this checkout already runs an instance or the port belongs to someone else. Run state goes to `.verify/run/<port>/` (pid, role, log, database URL, the HEAD it started from).
 
 ## Doctor
 
@@ -33,7 +34,7 @@ It starts `pnpm exec vite dev --port 5301 --strictPort --host 127.0.0.1` in its 
 .claude/skills/verify/scripts/doctor.sh 5301
 ```
 
-Read-only. It checks that the session is alive, that the port's listener is in our session, that `/` renders, and that `GET /admin/users` answers 200 for admin or 403 for viewer. It warns when HEAD moved since launch. Run it first whenever anything looks off. It ends with `HEALTHY` or a `FAIL` line naming the broken check.
+Read-only. It checks that the session is alive, that the server's `DATABASE_URL` names this launch's own database, that the port's listener is in our session, that `/` renders, and that `GET /admin/users` answers 200 for admin or 403 for viewer. It warns when HEAD moved since launch. Run it first whenever anything looks off. It ends with `HEALTHY` or a `FAIL` line naming the broken check.
 
 ## Drive
 
@@ -74,7 +75,7 @@ Proof standards:
 .claude/skills/verify/scripts/stop.sh 5301
 ```
 
-It kills only the session `launch.sh` started, by session id, and removes `.verify/run/5301`. It never touches `.verify/evidence`. Run it after every run, failed ones included. Delete old evidence by hand when it is no longer needed. `.verify/` is git-ignored.
+It kills only the session `launch.sh` started, by session id, drops that launch's database, and removes `.verify/run/5301`. It never touches `.verify/evidence`. Run it after every run, failed ones included. Delete old evidence by hand when it is no longer needed. `.verify/` is git-ignored.
 
 ## Typical run
 
@@ -88,7 +89,7 @@ $S/launch.sh 5301 admin && node $S/drive.mjs 5301 users && node $S/drive.mjs 530
 
 Tickets #25 to #32 change how the app starts, who is signed in, and how it is deployed. Change this skill in the same pull request as the ticket, and update the feature map with it.
 
-- **#25 and #26, the stores move to PostgreSQL.** A restart no longer resets the data. Give each launch its own database. `launch.sh` creates `as_dashboard_verify_<port>` (cloned from the migrated template that #25's test harness builds, or migrated fresh), runs the dev seed, and starts the server with `DATABASE_URL` pointing at it. `stop.sh` drops that database. Never point a run at a shared or development database. `doctor.sh` also checks that the server's `DATABASE_URL` names that database. The journeys need no change, because every launch starts from the seed again.
+- **#26, users move to PostgreSQL.** Each launch already has its own database (#25). Seed the 10 made-up users into it in `database.mjs create`, through #26's seed. The journeys need no change, because every launch starts from the seed again.
 - **#27, sign-in.** `DEV_ROLE` goes away. `launch.sh` seeds one admin and one viewer with made-up passwords (the dev seed plus a setup link, or the first-admin command from #29). `drive.mjs` signs in through `/login` once per role and saves the browser state to `.verify/run/<port>/<role>.json`. A journey's `role` then picks that state instead of checking the instance's role, so one instance serves both roles. Add a `sign-in` journey. It checks that the right password lands on `/`, and that a wrong password and an unknown email get the same refusal. Move `login` out of "Not mapped yet".
 - **#28, throttling.** Start the server with `ADDRESS_HEADER=cf-connecting-ip`. Each Playwright context sets `extraHTTPHeaders: { 'cf-connecting-ip': '<made-up IP>' }`, so one journey can act from two IPs. Add a `throttle` journey. Five wrong passwords for one account from IP A give the throttled refusal with the minutes left. The same account from IP B is not blocked. The right password from IP A is still refused. The dev server reads the real clock and a block lasts 15 minutes, so this journey proves the block and its message, not the moment it lifts. #28's faked-clock tests and the `store-schedules` skill prove the lift at 15 minutes. Do not add a test-only clock to the app for this. The counts reset on restart (TD-08), so relaunch before you run the journey again.
 - **#30, the Compose project.** Add a `--compose` mode to `launch.sh`. It runs the production Compose file under its own project name, `as-dashboard-verify-<port>`, without `cloudflared`. An override file publishes the app on `127.0.0.1:<port>`. The production file keeps no `ports:` (NFR-03). Ready means `docker compose -p <project> up -d --wait` returned with the app healthy. Then seed made-up data, and create the first admin with `docker compose -p <project> exec app` and the first-admin command. `stop.sh` runs `docker compose -p <project> down -v`, which removes only that project and its volume. `doctor.sh` checks the project's health and that the port belongs to its app container. To drive a published image from #31, set the app service's `image:` to `ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` in the override. The journeys do not change, because they only know a base URL.

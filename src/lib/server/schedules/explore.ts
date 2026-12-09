@@ -122,7 +122,7 @@ export interface Scenario<S> {
 	name: string;
 	ops: Op[];
 	/** Puts every store back to its seed. */
-	reset: () => void;
+	reset: () => void | Promise<void>;
 	/** What a reader can see now. */
 	observe: () => Promise<S>;
 }
@@ -194,7 +194,7 @@ async function runFrom<S>(
 	gates: Gates,
 	prefix: Choice[]
 ): Promise<{ run: ScheduleRun<S>; branches: Choice[][] }> {
-	scenario.reset();
+	await scenario.reset();
 	gates.begin();
 	const results = pendingResults(scenario.ops.length);
 	const callOrder: number[] = [];
@@ -258,7 +258,7 @@ export async function straightRun<S>(
 	order: number[],
 	outcomes: ReadonlyMap<number, Outcome>
 ): Promise<StraightRun<S>> {
-	scenario.reset();
+	await scenario.reset();
 	gates.begin(outcomes);
 	const results = pendingResults(scenario.ops.length);
 	const before: S[] = [];

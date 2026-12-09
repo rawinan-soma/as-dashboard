@@ -1,14 +1,15 @@
 /**
- * Authorized users until the database exists. Like the data store, every change builds a whole new
+ * Authorized users, in memory until #26 moves them to PostgreSQL. Every change builds a whole new
  * state and swaps one reference. A link token is kept only as its SHA-256 hash (NFR-01, TD-06), so
  * the token a function returns is the one chance to show it. An admin action's audit entry is
- * appended before its swap, so a failed append leaves the users as they were (FR-24, OQ-26).
+ * inserted into the database before its swap, so a failed insert leaves the users as they were
+ * (FR-24, OQ-26).
  */
 import { createHash, randomBytes } from 'node:crypto';
-import type { AuditEvent } from '$lib/audit/contract';
 import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
-import { appendAudit } from './audit-log';
+import { appendAudit, type AuditWrite, type Context } from './audit-log';
+import { db } from './db/client';
 import { oneAtATime } from './one-at-a-time';
 
 const LINK_LIFETIME_MS = 72 * 60 * 60 * 1000;
@@ -35,11 +36,7 @@ interface State {
 	nextId: number;
 }
 
-/** Who acts and when. The actor is the signed-in admin's email. */
-export interface Context {
-	actor: string;
-	now: Date;
-}
+export type { Context };
 
 export interface IssuedToken {
 	email: string;
@@ -163,8 +160,8 @@ function withUser(id: number, change: (user: StoredUser) => StoredUser | null): 
 	};
 }
 
-async function commit(next: State, { actor, now }: Context, event: AuditEvent): Promise<void> {
-	await appendAudit(actor, now, event);
+async function commit(next: State, context: Context, event: AuditWrite): Promise<void> {
+	await appendAudit(db(), context, event);
 	state = next;
 }
 

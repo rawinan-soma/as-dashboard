@@ -84,11 +84,10 @@ export interface MonthRange {
 	to: YearMonth;
 }
 
-/** What the map page `load` returns; the future database loader returns the same shape. */
+/** What the map page `load` returns. */
 export interface MapData {
 	villages: Village[];
 	sites: SamplingSite[];
-	source: 'fixture' | 'database';
 }
 
 export type UserRole = 'viewer' | 'admin';

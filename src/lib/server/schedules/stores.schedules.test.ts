@@ -1,15 +1,17 @@
 /**
- * Every order in which concurrent admin requests can reach the stores, up to three requests, with
- * every audit append either succeeding or failing. See `.claude/skills/store-schedules/SKILL.md`.
+ * Every order in which concurrent admin requests can reach the in-memory user store, up to three
+ * requests, with every audit append either succeeding or failing. The appends go to this test's
+ * PostgreSQL database. See `.claude/skills/store-schedules/SKILL.md`.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { desc } from 'drizzle-orm';
 import type { AuditAction, AuditEntry } from '$lib/audit/contract';
-import type { DataKind, UserRole } from '$lib/domain/model';
-import type { CurrentKind, ImportRecord } from '$lib/import/contract';
+import type { UserRole } from '$lib/domain/model';
 import type { UserRow } from '$lib/users/contract';
-import { appendAudit, auditPage, resetAuditLog } from '../audit-log';
-import { currentKinds, importHistory, replaceKinds, resetStore } from '../data-store';
-import type { Dataset } from '../rows';
+import { auditPage } from '../audit-log';
+import { db } from '../db/client';
+import { auditLog } from '../db/schema';
+import { useTestDatabase } from '../db/test-database';
 import {
 	addUser,
 	changeRole,
@@ -51,24 +53,41 @@ const as = (actor: string, minutes = 0): Context => ({
 /** Seed ids: 1 admin@dev.local, 2 kanokwan (admin), 3 prasert (viewer), 4 wilaiwan (viewer). */
 const SEED = { me: 1, otherAdmin: 2, prasert: 3, wilaiwan: 4 };
 
-type Store = 'users' | 'data';
+useTestDatabase();
 
 interface StoreOp extends Op {
-	store: Store;
 	/** The audit action a change by this op writes, or null for an action that is never audited. */
 	audits: AuditAction | null;
 }
 
 interface Seen {
 	users: UserRow[];
-	data: { kinds: CurrentKind[]; history: ImportRecord[] };
+	/** This run's entries, oldest first, numbered from 1. */
 	audit: AuditEntry[];
+}
+
+/**
+ * The audit log is append-only even for tests, so a run cannot empty it. `reset` notes the last id
+ * instead, and a run sees only the entries after it.
+ */
+let before = 0;
+
+async function reset(): Promise<void> {
+	resetUsers(NOW);
+	const [last] = await db()
+		.select({ id: auditLog.id })
+		.from(auditLog)
+		.orderBy(desc(auditLog.id))
+		.limit(1);
+	before = last?.id ?? 0;
 }
 
 const observe = async (): Promise<Seen> => ({
 	users: await userRows(ME),
-	data: { kinds: await currentKinds(), history: await importHistory() },
-	audit: (await auditPage(1))!.entries.slice().reverse()
+	audit: (await auditPage(1))!.entries
+		.filter((entry) => entry.id > before)
+		.reverse()
+		.map((entry) => ({ ...entry, id: entry.id - before }))
 });
 
 const userOp = (
@@ -77,29 +96,8 @@ const userOp = (
 	run: () => Promise<unknown>
 ): StoreOp => ({
 	label,
-	store: 'users',
 	audits,
 	run
-});
-
-const emptyKind = { places: [], results: [] };
-
-const importOp = (fileName: string, kinds: DataKind[], minutes: number): StoreOp => ({
-	label: `import ${fileName}`,
-	store: 'data',
-	audits: 'import',
-	run: () => {
-		const now = as(ME, minutes).now;
-		return replaceKinds({
-			fileName,
-			content: new TextEncoder().encode(fileName),
-			data: Object.fromEntries(kinds.map((kind) => [kind, emptyKind])) as Partial<Dataset>,
-			importedBy: ME,
-			now,
-			audit: ({ fileName, kinds }) =>
-				appendAudit(ME, now, { action: 'import', fileName, kinds: [...kinds] })
-		});
-	}
 });
 
 const role = (id: number, to: UserRole, actor = ME) =>
@@ -148,31 +146,13 @@ const SCENARIOS: { name: string; schedules: number; ops: StoreOp[] }[] = [
 			),
 			userOp('remove user 3', 'remove_user', () => removeUser(as(ME), SEED.prasert))
 		]
-	},
-	{
-		name: 'three imports with overlapping kinds',
-		schedules: 240,
-		ops: [
-			importOp('a.xlsx', ['water'], 1),
-			importOp('b.xlsx', ['water', 'sediment'], 2),
-			importOp('c.xlsx', ['village'], 3)
-		]
-	},
-	{
-		name: 'an import and user changes share the audit log',
-		schedules: 480,
-		ops: [importOp('a.xlsx', ['water'], 1), addMalee, role(SEED.wilaiwan, 'admin')]
 	}
 ];
 
 const scenarioOf = ({ name, ops }: { name: string; ops: Op[] }): Scenario<Seen> => ({
 	name,
 	ops,
-	reset: () => {
-		resetUsers(NOW);
-		resetStore();
-		resetAuditLog();
-	},
+	reset,
 	observe
 });
 
@@ -181,14 +161,6 @@ const comparable = (settled: Settled): unknown =>
 	JSON.parse(JSON.stringify(settled, (key, value) => (key === 'token' ? '<token>' : value)));
 
 const adminCount = (seen: Seen) => seen.users.filter((u) => u.role === 'admin').length;
-
-/** The audit entries a store wrote, without their position in the shared log. */
-const auditOf = (seen: Seen, store: Store) =>
-	seen.audit
-		.filter((e) => (e.action === 'import') === (store === 'data'))
-		.map((entry) => ({ ...entry, id: 0 }));
-
-const view = (seen: Seen, store: Store) => (store === 'users' ? seen.users : seen.data);
 
 const explain = (ops: StoreOp[], run: ScheduleRun<Seen>) =>
 	run.schedule
@@ -225,8 +197,7 @@ function checkStraight(
 			expect(after, `"${label}" failed, so nothing changed`).toEqual(before);
 			return;
 		}
-		const changed =
-			JSON.stringify(view(after, ops[op].store)) !== JSON.stringify(view(before, ops[op].store));
+		const changed = JSON.stringify(after.users) !== JSON.stringify(before.users);
 		const audits = ops[op].audits;
 		if (audits && changed) {
 			expect(
@@ -245,16 +216,12 @@ function checkSchedule(ops: StoreOp[], run: ScheduleRun<Seen>, straight: Straigh
 	run.quiets.forEach(({ seen, held }, step) => {
 		const at = `after step ${step + 1} of: ${where}`;
 		expect(adminCount(seen), `an admin remains ${at}`).toBeGreaterThan(0);
-		for (const store of ['users', 'data'] as const) {
-			const appending = held.filter((op) => ops[op].store === store);
-			expect(appending.length, `one ${store} change at a time ${at}`).toBeLessThanOrEqual(1);
-			for (const op of appending) {
-				const before = straight.before[straight.order.indexOf(op)];
-				expect(
-					view(seen, store),
-					`"${ops[op].label}" invisible until its audit append ends ${at}`
-				).toEqual(view(before, store));
-			}
+		expect(held.length, `one change at a time ${at}`).toBeLessThanOrEqual(1);
+		for (const op of held) {
+			const before = straight.before[straight.order.indexOf(op)];
+			expect(seen.users, `"${ops[op].label}" invisible until its audit append ends ${at}`).toEqual(
+				before.users
+			);
 		}
 	});
 
@@ -266,18 +233,10 @@ function checkSchedule(ops: StoreOp[], run: ScheduleRun<Seen>, straight: Straigh
 	).toEqual(straight.results.map(comparable));
 	const end = run.quiets.at(-1)!.seen;
 	const straightEnd = straight.after.at(-1)!;
-	for (const store of ['users', 'data'] as const) {
-		expect(view(end, store), `${store} end as in call order, in: ${where}`).toEqual(
-			view(straightEnd, store)
-		);
-		expect(auditOf(end, store), `${store} audit as in call order, in: ${where}`).toEqual(
-			auditOf(straightEnd, store)
-		);
-	}
-	expect(
-		end.audit.map((e) => e.id),
-		`audit ids count up from 1, in: ${where}`
-	).toEqual(end.audit.map((_, i) => i + 1));
+	expect(end.users, `users end as in call order, in: ${where}`).toEqual(straightEnd.users);
+	expect(end.audit, `audit as in call order, ids counting up from 1, in: ${where}`).toEqual(
+		straightEnd.audit
+	);
 }
 
 describe('store changes under every schedule (OQ-26)', () => {

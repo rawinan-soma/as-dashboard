@@ -1,6 +1,8 @@
 import { isHttpError } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { appendAudit, resetAuditLog } from '$lib/server/audit-log';
+import { appendAudit } from '$lib/server/audit-log';
+import { db } from '$lib/server/db/client';
+import { useTestDatabase } from '$lib/server/db/test-database';
 import { load } from './+page.server';
 
 type LoadEvent = Parameters<typeof load>[0];
@@ -18,13 +20,18 @@ async function statusOf(search: string): Promise<number> {
 	return 200;
 }
 
+useTestDatabase();
+
 beforeEach(async () => {
-	resetAuditLog();
 	for (let i = 1; i <= 51; i++) {
-		await appendAudit('admin@dev.local', new Date(), {
-			action: 'issue_link',
-			targetEmail: `u${i}@x.example`
-		});
+		await appendAudit(
+			db(),
+			{ actor: 'admin@dev.local', now: new Date() },
+			{
+				action: 'issue_link',
+				targetEmail: `u${i}@x.example`
+			}
+		);
 	}
 });
 
