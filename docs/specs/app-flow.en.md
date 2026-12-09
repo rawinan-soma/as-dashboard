@@ -4,8 +4,8 @@
 |---|---|
 | **Document owner** | Unknown (OQ-05) |
 | **Platform** | Web, desktop browser on a computer screen (NFR-13) |
-| **Version** | 0.1 |
-| **Date** | 2026-12-08 |
+| **Version** | 0.2 |
+| **Date** | 2026-12-09 |
 | **Status** | Draft |
 | **Derived from** | [PRD](prd.en.md) v0.1, [SRS](srs.en.md) v0.1, [TRD](trd.en.md) v0.1, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). [Backend Schema](backend-schema.en.md) v0.1 (Draft) was written at the same time; the final pass checked the states and status values in §5 against its §6. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
 
@@ -42,7 +42,7 @@ A **Viewer** signs in and works on one page, the map (SC-03). They switch the fo
 
 ## 4. User flows
 
-The API column cites the TRD §6 rows by method and description, because TRD §6 leaves the paths to this document. "Map page `load`" means the TRD §6 row "GET (`load`) Map page"; its data shape is OQ-28.
+Each flow is one draw.io diagram. Blue boxes are screens (SC-nn) with the user action and the API, white boxes are system responses, yellow diamonds are decisions, red boxes are what the user sees on an exception path, purple dashed boxes are open questions (OQ-nn), grey dashed boxes happen outside the app, and notes hold cases that are not a step. Each branch names its FR. API labels cite the TRD §6 rows by method and description, because TRD §6 leaves the paths to this document. "Map page load" means the TRD §6 row "GET (`load`) Map page"; its data shape is OQ-28.
 
 ### FL-01: Sign in
 
@@ -53,20 +53,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | SC-01. The user has set a password through a link (FL-02). They arrive by opening the app with no valid session (FR-03) or after FL-02. |
 | **Result on success** | The user has a session (FR-01) and sees the map, SC-03 |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-01 | Opens the app | Shows the sign-in form | GET `/login` |
-| 2 | SC-01 | Enters email and password and submits | Checks the throttles, then the password; creates the session | POST `/login` (form action) |
-| 3 | SC-03 | None | Goes to the map, as in the prototype | Map page `load` |
+![FL-01 flow](diagrams/flow-sign-in.png)
 
-**Branches and error cases** (what the user sees; the rules the system must enforce are in the Exception conditions of the FR)
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| Wrong email or wrong password | 2 | A message that sign-in failed. Whether it says which one was wrong: Unknown (OQ-22) | Stays on SC-01 | FR-01 |
-| The (account, IP) pair or the IP is throttled | 2 | A message that sign-in is refused for now. Whether it says how long to wait: Unknown (OQ-49) | Stays on SC-01 | FR-04 |
-| The user has forgotten the password | 2 | No "forgot password" button (X12). The user asks an admin for a new link outside the system | FL-06, then FL-02 | FR-01, FR-06 |
-| Session expired or user removed, on any later request | Any | The sign-in page | SC-01. After sign-in, the user lands on the map, as in the prototype. Whether they return to the page they were on: Unknown (OQ-48) | FR-03 |
+*Source: [`diagrams/flow-sign-in.drawio`](diagrams/flow-sign-in.drawio). Main path, plus branches for sign-in throttled (FR-04), wrong email or password (FR-01), forgotten password (FR-01, FR-06), session expired on a later request (FR-03).*
 
 ### FL-02: Set a password through a link
 
@@ -77,20 +66,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | The person received a link from an admin outside the system (FL-05, FL-06) or from the operator's server command (FL-12) |
 | **Result on success** | The new password is set, the link is used up, the person's other sessions have ended, and they are on SC-01 to sign in |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-02 | Opens the link | Checks the link and shows the password form with the email the link belongs to | GET `/setup/[token]` |
-| 2 | SC-02 | Enters a new password and submits | Checks the password policy; stores the password, uses up the link, ends the user's other sessions | POST `/setup/[token]` (form action) |
-| 3 | SC-01 | None | Goes to sign-in, as in the prototype | GET `/login` |
-| 4 | SC-01 | Signs in | As FL-01 | As FL-01 |
+![FL-02 flow](diagrams/flow-set-password.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The link is used, expired, replaced by a newer link, or belongs to a removed user | 1 or 2 | A page that says this link can no longer be used, and to ask an admin for a new one. No password form | Ends. The person asks an admin (FL-06) | FR-02 |
-| The password has fewer than 12 characters, or is on the built-in list of common passwords | 2 | A message under the password field that says which rule failed. The link stays valid | Stays on SC-02 | FR-02, NFR-02 |
-| The person already had a password | Any | Nothing different. The old password keeps working until the new one is set | Continues | FR-02 |
+*Source: [`diagrams/flow-set-password.drawio`](diagrams/flow-set-password.drawio). Main path, plus branches for link no longer usable when opened or when submitted (FR-02), password fails the policy (FR-02, NFR-02), person already had a password (FR-02).*
 
 ### FL-03: Read the map
 
@@ -101,27 +79,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | Signed in, on SC-03 |
 | **Result on success** | The user sees each place's status for the layers and months they chose |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-03 | Opens the map | Shows the base map with its attribution, all four layers on, and the full date range. Each marker has its sample type's shape and its status colour (SRS §3.1). Sites with no samples in the range are hidden. The side panel lists the places of each layer under one heading per sample type, worst first | Map page `load` |
-| 2 | SC-03 | Turns a layer on or off | Shows or hides that layer's markers and its list heading | Map page `load` (whether this needs the server: OQ-28) |
-| 3 | SC-03 | Drags the range slider under the monthly bar chart | Applies the range in whole months. Recomputes every village and site status and reorders every list | Map page `load` (where statuses are computed: OQ-28) |
-| 4 | SC-03 | Turns on "show sites with no results in range" | Shows those sites on the map. How they look is not stated in any source (OQ-52). Whether sites with no samples at all appear: Unknown (OQ-17) | Map page `load` |
-| 5 | SC-03 | Collapses or opens a sample type's heading in the side panel | Hides or shows that list | - |
-| 6 | SC-03 | Opens the colour explanation in the legend | Shows each status colour per sample type, the announcement each threshold comes from, that grey (ผลตรวจไม่พบ) counts as not exceeding, and that the sediment threshold protects bottom-living animals, not human health | - |
+![FL-03 flow](diagrams/flow-read-map.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| All layers are off | 2 | An empty map with no markers and no lists. The lists need at least one layer on | Stays on SC-03 | FR-19 |
-| A village has no screening in the range (`not_screened`) | 1, 3 | Whether it shows, and in what colour: Unknown (OQ-10) | Stays on SC-03 | FR-14, FR-17 |
-| A site's latest samples in the range are partly or wholly ผลตรวจไม่พบ | 1, 3 | Green or grey: Unknown (OQ-11) | Stays on SC-03 | FR-16 |
-| A sediment sample is 33 mg/kg or more | 1, 3 | Whether it has its own colour and status: Unknown (OQ-06) | Stays on SC-03 | FR-15, FR-16 |
-| Markers overlap | 1 | They stay at their real coordinates. No cluster, no spreading, no chosen top marker (X16). The user can pick the place from the side panel instead | Stays on SC-03 | FR-17 |
-| The tile provider blocks the app or is down | 1 | Markers on an empty background. No automatic switch; the operator changes the tile URL and deploys again | Stays on SC-03 | FR-23 |
-| Nothing has been imported yet, or no place has a result in the range | 1, 3 | Unknown (OQ-47) | Stays on SC-03 | FR-17, FR-19 |
-| Session expired or user removed | Any | The sign-in page. The chosen layers and range are lost (X17) | SC-01 | FR-03 |
+*Source: [`diagrams/flow-read-map.drawio`](diagrams/flow-read-map.drawio). Main path, plus branches for all layers off (FR-19), display cases with open questions (FR-14, FR-16, FR-17), overlapping markers (FR-17), nothing imported (FR-17, FR-19), tile provider down (FR-23), session expired (FR-03).*
 
 ### FL-04: See a place's history
 
@@ -132,19 +92,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-03 with at least one layer on |
 | **Result on success** | The side panel shows every result of the place, with the ones in the chosen range marked |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-03 | Clicks a marker on the map, or a row in a side-panel list | Marks the place as selected. No popup opens (X18) | - |
-| 2 | SC-04 | None | Shows the place's name, code, sample type and current status, a chart and a table of every result on every date with actual values and units, the results in the chosen range marked, and the threshold's announcement. For a village: the number screened and the number at 100 mcg/L or more for each screening date. For aquatic animals: species, tissue and arsenic form of each sample, as in the prototype | Place history `load` |
-| 3 | SC-03 | Changes the range | Moves the marking in the history to the new range | Place history `load` (or none: OQ-28) |
+![FL-04 flow](diagrams/flow-place-history.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The latest date in the range has several samples (for example aquatic animal total 2 mg/kg or more and inorganic below 2) | 2 | The site's colour is the worst sample (yellow for ต้องตรวจ inorganic). The table shows each sample with its own judgement | Stays on SC-04 | FR-16 |
-| The selected place's layer is turned off, or the place has no result in the new range | 3 | Unknown (OQ-45). The prototype clears the panel and asks the user to pick a place | - | FR-20 |
-| A result is ตรวจไม่พบ | 2 | The words ตรวจไม่พบ instead of a number, marked apart from measured values | Stays on SC-04 | FR-15 |
+*Source: [`diagrams/flow-place-history.drawio`](diagrams/flow-place-history.drawio). Main path, plus branches for several samples on the latest date (FR-16), a result of ตรวจไม่พบ (FR-15), the place drops out of the new range or layer (FR-20).*
 
 ### FL-05: Add an authorized user
 
@@ -155,21 +105,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-05. The admin received the person's email directly from that person or their supervisor, outside the system (#7) |
 | **Result on success** | The person is an authorized user with no password yet, and the admin has a link to send them outside the system |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-05 | Opens Users from the menu | Shows the list of authorized users | Users page `load` |
-| 2 | SC-05 | Enters email, real name, agency and role, and submits | Creates the user and a link, writes the audit entry | POST Users page: add a user (form action) |
-| 3 | SC-05 | Copies the link | Shows the link once, with its 72-hour lifetime, and a reminder to send it outside the system. The system sends nothing (CI4) | - |
-| 4 | Outside the system | Sends the link to the person | - | - |
+![FL-05 flow](diagrams/flow-add-user.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The email is already an authorized user | 2 | A message under the email field. Nothing is created | Stays on SC-05 | FR-05 |
-| Email, real name or agency is missing | 2 | A message under each missing field. Other format rules: Unknown (OQ-20) | Stays on SC-05 | FR-05 |
-| The admin leaves the page without copying the link | 3 | The link cannot be shown again (TD-06) | FL-06 to issue a new one | FR-06 |
-| A viewer sends the action | 2 | Refused | SC-08 | FR-03 |
+*Source: [`diagrams/flow-add-user.drawio`](diagrams/flow-add-user.drawio). Main path, plus branches for a viewer sends the action (FR-03), missing fields (FR-05), email already a user (FR-05), link not copied (FR-06).*
 
 ### FL-06: Issue a new password setup link
 
@@ -180,17 +118,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-05. A user forgot the password, or never used the first link |
 | **Result on success** | That user has exactly one valid link, the new one, and the admin has it to send outside the system |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-05 | Chooses "issue a new link" on one user's row | Makes every earlier link of that user unusable, creates the new one, writes the audit entry | POST Users page: issue a new link (form action) |
-| 2 | SC-05 | Copies the link | Shows it once, as in FL-05 step 3 | - |
+![FL-06 flow](diagrams/flow-issue-link.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The user was removed in the meantime | 1 | A message that the user no longer exists | Stays on SC-05 | FR-06 |
-| The user still has a working password | 1 | A note that the old password keeps working until the new link is used, and that removing the user cuts access at once | Stays on SC-05 | FR-06 |
+*Source: [`diagrams/flow-issue-link.drawio`](diagrams/flow-issue-link.drawio). Main path, plus branches for user removed in the meantime (FR-06), user still has a working password (FR-06).*
 
 ### FL-07: Remove an authorized user
 
@@ -201,17 +131,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-05 |
 | **Result on success** | The user is gone from the list. Their sessions and links no longer work, and their next request gets the sign-in page |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-05 | Chooses "remove" on one user's row | Whether a confirmation step comes first: Unknown (OQ-46) | - |
-| 2 | SC-05 | Confirms, if step 1 asks | Checks the last-admin rule, removes the user with every link and session, writes the audit entry, and shows the list without that user | POST Users page: remove a user (form action) |
+![FL-07 flow](diagrams/flow-remove-user.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The user is the last admin | 2 | A message that the last admin cannot be removed. Nothing changes | Stays on SC-05 | FR-07 |
-| The admin removes their own account while another admin exists | 2 | Unknown (OQ-19) | - | FR-07 |
+*Source: [`diagrams/flow-remove-user.drawio`](diagrams/flow-remove-user.drawio). Main path, plus branches for confirmation step (OQ-46), last admin (FR-07), removing one's own account (FR-07, OQ-19).*
 
 ### FL-08: Change a user's role
 
@@ -222,18 +144,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-05 |
 | **Result on success** | The user's role is the new role |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-05 | Chooses the other role, `viewer` or `admin`, on one user's row | Whether a confirmation step comes first: Unknown (OQ-46) | - |
-| 2 | SC-05 | Confirms, if step 1 asks | Checks the last-admin rule, stores the role, writes the audit entry, and shows the new role in the list | POST Users page: change a role (form action) |
+![FL-08 flow](diagrams/flow-change-role.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The change would demote the last admin | 2 | A message that the last admin cannot be demoted. Nothing changes | Stays on SC-05 | FR-08 |
-| The admin demotes themselves while another admin exists | 2 | Unknown (OQ-19) | - | FR-08 |
-| The target user is signed in now | Any | When the target sees the new menus (next request or next sign-in): Unknown (OQ-15) | - | FR-03, FR-08 |
+*Source: [`diagrams/flow-change-role.drawio`](diagrams/flow-change-role.drawio). Main path, plus branches for confirmation step (OQ-46), last admin (FR-08), demoting oneself (FR-08, OQ-19), target signed in now (FR-03, FR-08, OQ-15).*
 
 ### FL-09: Import an Excel file
 
@@ -244,22 +157,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-06, with a file filled from the import template (SRS §2.7) |
 | **Result on success** | Every sample type whose sheet pair is in the file is replaced. Other types are untouched. The original file is stored with who imported it and when |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-06 | Opens Import from the menu | Shows the upload form and a reminder that each sample type in the file replaces all earlier data of that type | Import page `load` |
-| 2 | SC-06 | Chooses one `.xlsx` file and submits | Finds the sheet pairs, checks every row, then replaces each present type and stores the original in one transaction, and writes the audit entry | POST Import page: upload a `.xlsx` and import it (form action) |
-| 3 | SC-06 | None | Shows that the import succeeded and which sample types were replaced | - |
+![FL-09 flow](diagrams/flow-import-file.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The file is not `.xlsx` (for example CSV) | 2 | A message that only `.xlsx` is accepted. Nothing is imported | Stays on SC-06 | FR-10 |
-| A sample type has only one sheet of its pair | 2 | A message that names the missing sheet. Nothing is imported | Stays on SC-06 | FR-10 |
-| Any row fails a check | 2 | Every error at once, each with its sheet, row and column. Nothing is imported | Stays on SC-06 to fix the file and upload again | FR-11 |
-| Storing the file or the data fails | 2 | A message that the import failed. No data changed | Stays on SC-06 | FR-10, FR-12 |
-| Writing the audit entry fails | 2 | Unknown (OQ-26) | - | FR-24 |
-| Session expires before submit | 2 | The sign-in page. The upload is not done | SC-01, then FL-09 again | FR-03 |
+*Source: [`diagrams/flow-import-file.drawio`](diagrams/flow-import-file.drawio). Main path, plus branches for session expired (FR-03), not `.xlsx` (FR-10), missing sheet of a pair (FR-10), row errors (FR-11), storing fails (FR-10, FR-12), audit entry fails (FR-24, OQ-26).*
 
 ### FL-10: Import an earlier file again
 
@@ -270,18 +170,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | On SC-06. At least one earlier original file is stored (FR-12) |
 | **Result on success** | The same as a successful FL-09 with that file |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-06 | Picks an earlier file | How the admin picks it (a list in the app, or download and upload again): Unknown (OQ-24) | Import page `load` |
-| 2 | SC-06 | Starts the import | Imports it exactly as FL-09 step 2 | POST Import page: import an earlier stored file again (form action) |
-| 3 | SC-06 | None | As FL-09 step 3 | - |
+![FL-10 flow](diagrams/flow-reimport-file.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| The earlier file fails today's checks | 2 | Every error, as in FL-09. Nothing is imported | Stays on SC-06 | FR-13, FR-11 |
-| Any other FL-09 error | 2 | As in FL-09 | As in FL-09 | FR-10 |
+*Source: [`diagrams/flow-reimport-file.drawio`](diagrams/flow-reimport-file.drawio). Main path, plus branches for how the file is picked (OQ-24), the earlier file fails today's checks (FR-13, FR-11), other FL-09 errors (FR-10).*
 
 ### FL-11: Read the audit log
 
@@ -292,16 +183,9 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | Signed in as an admin |
 | **Result on success** | The admin sees who did which admin action and when |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | SC-07 | Opens Audit log from the menu | Shows the entries: who acted, what they did (for an import, the file and the replaced types), and when. No edit or delete control (NFR-10). Order, filters and paging: Unknown (OQ-51, OQ-12) | GET Audit log page (`load`) |
+![FL-11 flow](diagrams/flow-audit-log.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| A viewer opens the path | 1 | Access denied | SC-08, then the map | FR-25, FR-03 |
-| Entries made by the server command | 1 | Whether they exist: Unknown (OQ-07) | - | FR-24 |
+*Source: [`diagrams/flow-audit-log.drawio`](diagrams/flow-audit-log.drawio). Main path, plus branches for a viewer opens the path (FR-25, FR-03), order, filters and paging (OQ-51, OQ-12), entries from the server command (FR-24, OQ-07).*
 
 ### FL-12: Create the first admin or a new admin link by server command
 
@@ -312,37 +196,16 @@ The API column cites the TRD §6 rows by method and description, because TRD §6
 | **Starting point** | A shell inside the app container on the server. Not a screen of the app |
 | **Result on success** | An admin exists with a link printed to the screen, for the operator to hand over outside the system |
 
-| Step | Screen | User action | System response | API (TRD §6) |
-|---|---|---|---|---|
-| 1 | Server terminal | Runs the command with one email | Decides which case applies: no admin yet, so create the admin and a link; or the email is already an admin, so issue a new link and end the old ones | CLI: Admin CLI command |
-| 2 | Server terminal | Copies the printed link | Prints the link to the screen only, never to a log | CLI: Admin CLI command |
-| 3 | SC-02 | The admin opens the link | As FL-02 | As FL-02 |
+![FL-12 flow](diagrams/flow-admin-command.png)
 
-**Branches and error cases**
-
-| Condition | At step | What the user sees | Goes to | FR |
-|---|---|---|---|---|
-| An admin exists and the email is not an admin | 1 | The command refuses and prints no link | Ends | FR-09 |
+*Source: [`diagrams/flow-admin-command.drawio`](diagrams/flow-admin-command.drawio). Main path, plus branches for no admin yet, email already an admin, or an admin exists and the email is not one (FR-09).*
 
 **User stories with no flow in the app.** US-21 to US-24 (operator: deploy, back up and restore, delete data, change configuration) happen on the server, not in the app; they are in TRD §9 and NFR-07 to NFR-09 and NFR-12. US-25 (work owner) is met by FR-15 and has no user action. US-26 (data owner) fills the template outside the system; the admin's side is FL-09.
 
+
 ## 5. State transitions
 
-Three entities have states that users change: the password setup link, the authorized user, and the session. The status values of villages and sites are not states with transitions. They are computed again for each date range (FR-14, FR-16), so they are listed in §5.4 instead.
-
-**The state names below are descriptive, taken from the FRs.** None of them is a stored status: Backend Schema §6 gives these entities no status column, and each state follows from whether a row exists, its times or its password hash. Each state here maps to a derived state in Backend Schema §6:
-
-| Entity | State here | Derived state in Backend Schema §6 |
-|---|---|---|
-| Password setup link | active | Usable |
-| Password setup link | expired | Expired |
-| Password setup link | used, replaced, gone with user | Used, replaced, or its user removed. The schema does not tell these three apart; the audit log records which action happened (FR-24) |
-| Authorized user | no password yet | Has no password yet |
-| Authorized user | password set | Has a password |
-| Authorized user | removed | No row (FR-07). The schema names no state for it |
-| Authorized user | role `viewer`, role `admin` | The stored enum `user_role` |
-| Session | active | Valid |
-| Session | ended | Ended |
+Three entities have states that users change: the password setup link, the authorized user, and the session. Each transition reads `event · user class · FR`. The state names are descriptive, taken from the FRs. None of them is a stored status: Backend Schema §6 gives these entities no status column, so each state shows the derived state from Backend Schema §6 in brackets, `[schema: ...]`.
 
 ### 5.1 Password setup link
 
@@ -350,32 +213,11 @@ Three entities have states that users change: the password setup link, the autho
 
 *Source: [`diagrams/state-password-setup-link.drawio`](diagrams/state-password-setup-link.drawio).*
 
-| Current state | Event | Who can do it | Next state | Enforced by FR |
-|---|---|---|---|---|
-| (none) | Admin adds a user, admin issues a new link, or operator runs the server command | Admin; Operator | active | FR-05, FR-06, FR-09 |
-| active | Sets a password that passes the policy | Holder of a password setup link | used (final) | FR-02 |
-| active | 72 hours pass | System | expired (final) | FR-02 |
-| active | A new link is issued for the same user | Admin; Operator | replaced (final) | FR-06, FR-09 |
-| active | The user is removed | Admin | gone with user (final) | FR-07 |
-
-A password that fails the policy leaves the link active (FR-02).
-
 ### 5.2 Authorized user
 
 ![State diagram: authorized user](diagrams/state-authorized-user.png)
 
 *Source: [`diagrams/state-authorized-user.drawio`](diagrams/state-authorized-user.drawio).*
-
-| Current state | Event | Who can do it | Next state | Enforced by FR |
-|---|---|---|---|---|
-| (none) | Admin adds the person, or operator creates the first admin | Admin; Operator | no password yet | FR-05, FR-09 |
-| no password yet | Sets a password through the link | Holder of a password setup link | password set | FR-02 |
-| password set | Sets a new password through a new link | Holder of a password setup link | password set | FR-02, FR-06 |
-| no password yet, password set | Removed, when not the last admin | Admin | removed (final) | FR-07 |
-| role `viewer` | Role changed to admin | Admin | role `admin` | FR-08 |
-| role `admin` | Role changed to viewer, when not the last admin | Admin | role `viewer` | FR-08 |
-
-The role is a second dimension of every state except removed. Self-removal and self-demotion while another admin exists: Unknown (OQ-19).
 
 ### 5.3 Session
 
@@ -383,28 +225,13 @@ The role is a second dimension of every state except removed. Self-removal and s
 
 *Source: [`diagrams/state-session.drawio`](diagrams/state-session.drawio).*
 
-| Current state | Event | Who can do it | Next state | Enforced by FR |
-|---|---|---|---|---|
-| (none) | Sign-in succeeds | Viewer, Admin | active | FR-01 |
-| active | A request inside the limits | Viewer, Admin | active | FR-03 |
-| active | 8 hours without activity, or 7 days after sign-in | System | ended (final) | FR-03 |
-| active | The user sets a password through a link | Holder of a password setup link | ended (final) | FR-02 |
-| active | The user is removed | Admin | ended (final) | FR-07 |
-
-Signing out is not a transition, because no source asks for it (OQ-14).
-
 ### 5.4 Status values shown on screen (no transitions)
 
-| Applies to | Value | Code name | FR | Open point |
-|---|---|---|---|---|
-| Village | พบ | `detected` | FR-14 | |
-| Village | ตรวจแล้วไม่พบ | `not_detected` | FR-14 | |
-| Village | ยังไม่ได้ตรวจ | `not_screened` | FR-14 | Shown or not: OQ-10 |
-| Sample, site | เกินเกณฑ์ | `exceedsLimit` | FR-15, FR-16 | Sediment at 33 mg/kg: OQ-06 |
-| Sample, site | ต้องตรวจ inorganic | `needsInorganicTest` | FR-15, FR-16 | |
-| Sample, site | ไม่เกินเกณฑ์ | None in `GLOSSARY.md` | FR-15, FR-16 | Code name: OQ-44 |
-| Sample | ผลตรวจไม่พบ | `belowDetection` | FR-15 | Site colour: OQ-11 |
-| Site | จุดที่ไม่มีผลในช่วง | `no_samples_in_range` | FR-16, FR-21 | Sites with no samples at all: OQ-17 |
+The status values of villages, samples and sites are not states with transitions. They are computed again for each date range (FR-14, FR-16). Each box gives the value, its code name, and any open question (purple).
+
+![Status values shown on screen](diagrams/status-values.png)
+
+*Source: [`diagrams/status-values.drawio`](diagrams/status-values.drawio).*
 
 ## 6. Menus and actions by user class
 
@@ -436,3 +263,4 @@ Hiding a menu item is not the protection. The server checks the role on every ad
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from PRD v0.1, SRS v0.1, TRD v0.1, issues #1, #4, #6, #7, #8, #10, #12, #14, #15, `GLOSSARY.md` and the two prototypes. Final consistency pass for the document set: OQ-APP-1 to OQ-APP-8 registered in SRS §6.4 as OQ-45 to OQ-52 and the closing list removed; §5 maps each state to Backend Schema §6; the Users and Import page `load` rows now exist in TRD §6 |
+| 0.2 | 2026-12-09 | Document-writer (AI agent) | Diagrams first, at the owner's request and per the updated template: one draw.io flow diagram per FL-nn replaces the step and branches tables; the state diagrams now carry `event · user class · FR` and the Backend Schema §6 derived state on each state, replacing the transition and mapping tables; the §5.4 status table became a diagram; the sitemap carries routes and flow IDs. No ID, rule or open question changed |
