@@ -15,7 +15,7 @@ export interface ThrottleRule {
 	blockMs: number;
 }
 
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 
 /** 5 failures in 15 minutes block one (account, IP) pair for 15 minutes (FR-04). */
 export const PAIR_RULE: ThrottleRule = {
@@ -38,14 +38,14 @@ export interface Count {
 
 /** Failure counts for one kind of key under one rule. */
 class Counter {
-	readonly counts = new Map<string, Count>();
+	private readonly counts = new Map<string, Count>();
 
 	constructor(private readonly rule: ThrottleRule) {}
 
-	/** The end of the key's block in ms, or null when it is not blocked at `now`. */
-	blockedUntil(key: string, now: number): number | null {
+	/** The end of the key's block in ms, or 0 when it is not blocked at `now`. */
+	blockEnd(key: string, now: number): number {
 		const until = this.counts.get(key)?.blockedUntil ?? 0;
-		return until > now ? until : null;
+		return until > now ? until : 0;
 	}
 
 	/** Records a failure. The failure that reaches the limit starts a block and clears the count. */
@@ -67,7 +67,15 @@ class Counter {
 			}
 		}
 	}
+
+	/** A copy of every key's count. */
+	snapshot(): Record<string, Count> {
+		return structuredClone(Object.fromEntries(this.counts));
+	}
 }
+
+/** The key of one (account, IP) pair: the lower-cased email and the IP. */
+export const pairKey = (email: string, ip: string) => `${email.trim().toLowerCase()} ${ip}`;
 
 export type ThrottledAnswer<T> =
 	| { kind: 'signed-in'; value: T }
@@ -95,7 +103,7 @@ export class SignInThrottle {
 		signIn: () => Promise<T | null>
 	): Promise<ThrottledAnswer<T>> {
 		const run = (this.queues.get(ip) ?? Promise.resolve()).then(() =>
-			this.decide(`${email.trim().toLowerCase()} ${ip}`, ip, now.getTime(), signIn)
+			this.decide(pairKey(email, ip), ip, now.getTime(), signIn)
 		);
 		const tail = run.then(
 			() => {},
@@ -116,29 +124,27 @@ export class SignInThrottle {
 	): Promise<ThrottledAnswer<T>> {
 		this.pairs.prune(now);
 		this.ips.prune(now);
-		const blocked = this.blockedUntil(pair, ip, now);
+		const blocked = this.blockEnd(pair, ip, now);
 		if (blocked) return { kind: 'throttled', waitMinutes: waitMinutes(blocked, now) };
 
 		const value = await signIn();
 		if (value !== null) return { kind: 'signed-in', value };
 		this.pairs.fail(pair, now);
 		this.ips.fail(ip, now);
-		const started = this.blockedUntil(pair, ip, now);
+		const started = this.blockEnd(pair, ip, now);
 		return started
 			? { kind: 'throttled', waitMinutes: waitMinutes(started, now) }
 			: { kind: 'refused' };
 	}
 
-	private blockedUntil(pair: string, ip: string, now: number): number | null {
-		const ends = [this.pairs.blockedUntil(pair, now), this.ips.blockedUntil(ip, now)];
-		const until = Math.max(...ends.map((end) => end ?? 0));
-		return until > 0 ? until : null;
+	/** The later end of the pair's and the IP's blocks, or 0 when neither is blocked at `now`. */
+	private blockEnd(pair: string, ip: string, now: number): number {
+		return Math.max(this.pairs.blockEnd(pair, now), this.ips.blockEnd(ip, now));
 	}
 
-	/** A copy of every pair's and IP's count, keyed `<email> <ip>` and `<ip>`, for the schedule check. */
+	/** A copy of every pair's and IP's count, keyed by `pairKey` and by IP, for the schedule check. */
 	counts(): { pairs: Record<string, Count>; ips: Record<string, Count> } {
-		const copy = (counter: Counter) => structuredClone(Object.fromEntries(counter.counts));
-		return { pairs: copy(this.pairs), ips: copy(this.ips) };
+		return { pairs: this.pairs.snapshot(), ips: this.ips.snapshot() };
 	}
 }
 

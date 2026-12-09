@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SignInThrottle } from './sign-in-throttle';
+import { MINUTE_MS, pairKey, SignInThrottle } from './sign-in-throttle';
 
-const MINUTE = 60_000;
 const T = new Date('2026-03-01T02:00:00.000Z').getTime();
 const at = (ms: number) => new Date(T + ms);
 const wrong = async () => null;
@@ -13,25 +12,29 @@ describe('SignInThrottle', () => {
 		for (let i = 0; i < 5; i += 1) await throttle.attempt('b@x.example', '192.0.2.2', at(0), wrong);
 		expect(Object.keys(throttle.counts().pairs)).toHaveLength(2);
 
-		await throttle.attempt('c@x.example', '192.0.2.3', at(15 * MINUTE), wrong);
+		await throttle.attempt('c@x.example', '192.0.2.3', at(15 * MINUTE_MS), wrong);
 		expect(throttle.counts()).toEqual({
-			pairs: { 'c@x.example 192.0.2.3': { failures: [T + 15 * MINUTE], blockedUntil: 0 } },
-			ips: { '192.0.2.3': { failures: [T + 15 * MINUTE], blockedUntil: 0 } }
+			pairs: {
+				[pairKey('c@x.example', '192.0.2.3')]: { failures: [T + 15 * MINUTE_MS], blockedUntil: 0 }
+			},
+			ips: { '192.0.2.3': { failures: [T + 15 * MINUTE_MS], blockedUntil: 0 } }
 		});
 	});
 
 	it('gives the longer wait when both the pair and the IP are blocked', async () => {
 		const throttle = new SignInThrottle();
 		for (let i = 0; i < 5; i += 1) {
-			await throttle.attempt('a@x.example', '192.0.2.1', at(10 * MINUTE), wrong);
+			await throttle.attempt('a@x.example', '192.0.2.1', at(10 * MINUTE_MS), wrong);
 		}
 		for (let i = 0; i < 15; i += 1) {
-			await throttle.attempt(`g${i}@x.example`, '192.0.2.1', at(12 * MINUTE), wrong);
+			await throttle.attempt(`g${i}@x.example`, '192.0.2.1', at(12 * MINUTE_MS), wrong);
 		}
 		const blocked = throttle.counts();
-		expect(blocked.pairs['a@x.example 192.0.2.1'].blockedUntil).toBe(T + 25 * MINUTE);
-		expect(blocked.ips['192.0.2.1'].blockedUntil).toBe(T + 27 * MINUTE);
-		expect(await throttle.attempt('A@x.example', '192.0.2.1', at(13 * MINUTE), wrong)).toEqual({
+		expect(blocked.pairs[pairKey('a@x.example', '192.0.2.1')].blockedUntil).toBe(
+			T + 25 * MINUTE_MS
+		);
+		expect(blocked.ips['192.0.2.1'].blockedUntil).toBe(T + 27 * MINUTE_MS);
+		expect(await throttle.attempt('A@x.example', '192.0.2.1', at(13 * MINUTE_MS), wrong)).toEqual({
 			kind: 'throttled',
 			waitMinutes: 14
 		});
@@ -44,6 +47,6 @@ describe('SignInThrottle', () => {
 		expect(await throttle.attempt('a@x.example', '192.0.2.1', at(0), wrong)).toEqual({
 			kind: 'refused'
 		});
-		expect(throttle.counts().pairs['a@x.example 192.0.2.1'].failures).toHaveLength(1);
+		expect(throttle.counts().pairs[pairKey('a@x.example', '192.0.2.1')].failures).toHaveLength(1);
 	});
 });

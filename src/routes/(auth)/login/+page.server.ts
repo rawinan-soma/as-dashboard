@@ -35,8 +35,8 @@ export const actions = {
 			return fail(400, { reason: 'credentials', email } satisfies SignInRefusal);
 		}
 		if (answer.kind === 'throttled') {
-			const refusal = { reason: 'throttled', email, waitMinutes: answer.waitMinutes } as const;
-			return fail(429, refusal satisfies SignInRefusal);
+			const { waitMinutes } = answer;
+			return fail(429, { reason: 'throttled', email, waitMinutes } satisfies SignInRefusal);
 		}
 		const session = answer.value;
 		console.info(`sign-in: ${session.user.email}`);

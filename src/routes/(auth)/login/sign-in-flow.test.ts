@@ -2,6 +2,7 @@ import { isActionFailure, isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dev } from '$app/environment';
 import { useTestDatabase } from '$lib/server/db/test-database';
+import { MINUTE_MS } from '$lib/server/sign-in-throttle';
 import { addUser, useLink } from '$lib/server/user-store';
 import { actions } from './+page.server';
 
@@ -107,7 +108,6 @@ describe('sign-in (FR-01)', () => {
 });
 
 describe('sign-in throttling (FR-04)', () => {
-	const MINUTE = 60_000;
 	const throttled = (email: string, waitMinutes: number) => ({
 		code: 429,
 		data: { reason: 'throttled', email, waitMinutes },
@@ -127,10 +127,10 @@ describe('sign-in throttling (FR-04)', () => {
 		await userWithPassword();
 		for (let i = 0; i < 4; i += 1) {
 			expect(await wrong()).toMatchObject({ code: 400, data: { reason: 'credentials' } });
-			later(MINUTE);
+			later(MINUTE_MS);
 		}
 		expect(await wrong()).toEqual(throttled(EMAIL, 15));
-		later(4 * MINUTE + 1);
+		later(4 * MINUTE_MS + 1);
 		expect(await wrong(EMAIL.toUpperCase())).toEqual(throttled(EMAIL.toUpperCase(), 11));
 	});
 
@@ -158,7 +158,7 @@ describe('sign-in throttling (FR-04)', () => {
 		await userWithPassword();
 		for (let i = 0; i < 5; i += 1) await wrong();
 		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 15));
-		later(15 * MINUTE - 1);
+		later(15 * MINUTE_MS - 1);
 		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 1));
 		later(1);
 		expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 303, location: '/' });

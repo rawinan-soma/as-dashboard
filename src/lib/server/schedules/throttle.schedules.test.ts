@@ -7,6 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	IP_RULE,
+	MINUTE_MS,
+	pairKey,
 	PAIR_RULE,
 	SignInThrottle,
 	type Count,
@@ -26,7 +28,6 @@ import {
 
 const gates = new Gates();
 
-const MINUTE = 60_000;
 const T = new Date('2026-03-01T02:00:00.000Z').getTime();
 const at = (ms: number) => new Date(T + ms);
 const RIGHT = 'kp4-ralu-9xw';
@@ -83,14 +84,14 @@ const wrongs = (count: number, attempt: (i: number) => Omit<Attempt, 'password'>
 const SPECS: Spec[] = [
 	{
 		name: 'three wrong passwords for a pair with three failures',
-		earlier: wrongs(3, (i) => ({ email: MALEE, ip: A, now: at((i - 3) * MINUTE) })),
+		earlier: wrongs(3, (i) => ({ email: MALEE, ip: A, now: at((i - 3) * MINUTE_MS) })),
 		ops: wrongs(3, () => ({ email: MALEE, ip: A, now: at(0) })),
 		inOrder: ['refused', 'throttled 15', 'throttled 15'],
 		schedules: 210
 	},
 	{
 		name: 'the fifth failure from IP A while the same account signs in from IP B',
-		earlier: wrongs(4, (i) => ({ email: MALEE, ip: A, now: at((i - 4) * MINUTE) })),
+		earlier: wrongs(4, (i) => ({ email: MALEE, ip: A, now: at((i - 4) * MINUTE_MS) })),
 		ops: [
 			{ email: MALEE, password: WRONG, ip: A, now: at(0) },
 			{ email: MALEE.toUpperCase(), password: RIGHT, ip: B, now: at(0) },
@@ -101,7 +102,11 @@ const SPECS: Spec[] = [
 	},
 	{
 		name: 'one IP crosses 20 failures across accounts',
-		earlier: wrongs(18, (i) => ({ email: `guess${i}@sso-test.example`, ip: A, now: at(-MINUTE) })),
+		earlier: wrongs(18, (i) => ({
+			email: `guess${i}@sso-test.example`,
+			ip: A,
+			now: at(-MINUTE_MS)
+		})),
 		ops: [
 			{ email: 'x@sso-test.example', password: WRONG, ip: A, now: at(0) },
 			{ email: 'y@sso-test.example', password: WRONG, ip: A, now: at(0) },
@@ -112,7 +117,7 @@ const SPECS: Spec[] = [
 	},
 	{
 		name: 'the right password just before and at the end of a block',
-		earlier: wrongs(5, () => ({ email: MALEE, ip: A, now: at(-15 * MINUTE) })),
+		earlier: wrongs(5, () => ({ email: MALEE, ip: A, now: at(-15 * MINUTE_MS) })),
 		ops: [
 			{ email: MALEE, password: RIGHT, ip: A, now: at(-1) },
 			{ email: MALEE, password: RIGHT, ip: A, now: at(0) },
@@ -177,9 +182,7 @@ const live = ({ counts }: Seen, now: Date) => {
 
 const isBlocked = (seen: Seen, { email, ip, now }: Attempt) => {
 	const { pairs, ips } = live(seen, now);
-	return [pairs[`${email.trim().toLowerCase()} ${ip}`], ips[ip]].some(
-		(count) => count?.blockedUntil
-	);
+	return [pairs[pairKey(email, ip)], ips[ip]].some((count) => count?.blockedUntil);
 };
 
 /** What must hold when the ops run one at a time. */
