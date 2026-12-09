@@ -20,6 +20,8 @@
 	const faulty = $derived<PasswordField | null>(refusal && faultyField(refusal));
 
 	let pending = $state(false);
+	// A field typed in since the refusal drops its red border; the message stays until the next submit.
+	let edited = $state<Partial<Record<PasswordField, boolean>>>({});
 	let password = $state<HTMLInputElement>();
 	let confirm = $state<HTMLInputElement>();
 
@@ -54,7 +56,7 @@
 
 <div class="w-full max-w-[380px] rounded-[10px] border border-line bg-surface">
 	{#if usable}
-		<form method="POST" class="px-6 pt-6 pb-6" use:enhance={submit}>
+		<form method="POST" class="px-6 pt-6 pb-6" use:enhance={submit} onsubmit={() => (edited = {})}>
 			<h1 class="text-lg font-semibold tracking-[-0.005em]">ตั้งรหัสผ่าน</h1>
 			<p class="mt-0.5 text-sm text-ink-muted">
 				สำหรับ <span class="tabular font-medium [overflow-wrap:anywhere] text-ink">
@@ -81,7 +83,8 @@
 						type="password"
 						autocomplete="new-password"
 						required
-						aria-invalid={faulty === 'password' ? 'true' : undefined}
+						aria-invalid={faulty === 'password' && !edited.password ? 'true' : undefined}
+						oninput={() => (edited.password = true)}
 						aria-describedby={describedBy('password', 'password-hint')}
 						class={field}
 						{@attach faulty === 'confirm' ? undefined : focus}
@@ -97,7 +100,8 @@
 						type="password"
 						autocomplete="new-password"
 						required
-						aria-invalid={faulty === 'confirm' ? 'true' : undefined}
+						aria-invalid={faulty === 'confirm' && !edited.confirm ? 'true' : undefined}
+						oninput={() => (edited.confirm = true)}
 						aria-describedby={describedBy('confirm')}
 						class={field}
 						{@attach faulty === 'confirm' ? focus : undefined}

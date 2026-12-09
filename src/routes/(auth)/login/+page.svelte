@@ -17,6 +17,8 @@
 	// Back from setting a password (SC-02), the email is known, so the password is what to type.
 	const focusPassword = $derived(form !== null || data.passwordSet !== null);
 	let pending = $state(false);
+	// A field typed in since the refusal drops its red border; the message stays until the next submit.
+	let edited = $state<{ email?: boolean; password?: boolean }>({});
 	let password: HTMLInputElement;
 
 	const focus: Attachment<HTMLElement> = (element) => element.focus();
@@ -46,7 +48,7 @@
 {/if}
 
 <div class="w-full max-w-[380px] rounded-[10px] border border-line bg-surface">
-	<form method="POST" class="px-6 pt-6 pb-6" use:enhance={submit}>
+	<form method="POST" class="px-6 pt-6 pb-6" use:enhance={submit} onsubmit={() => (edited = {})}>
 		<h1 class="text-lg font-semibold tracking-[-0.005em]">Dashboard แผนที่สารหนู</h1>
 		<p class="mt-0.5 text-sm text-ink-muted">เข้าระบบด้วยอีเมลและรหัสผ่านของคุณ</p>
 
@@ -60,7 +62,8 @@
 					autocomplete="username"
 					spellcheck="false"
 					required
-					aria-invalid={form ? 'true' : undefined}
+					aria-invalid={form && !edited.email ? 'true' : undefined}
+					oninput={() => (edited.email = true)}
 					aria-describedby={form ? 'refusal' : undefined}
 					bind:value={email}
 					class={field}
@@ -76,7 +79,8 @@
 					type="password"
 					autocomplete="current-password"
 					required
-					aria-invalid={form ? 'true' : undefined}
+					aria-invalid={form && !edited.password ? 'true' : undefined}
+					oninput={() => (edited.password = true)}
 					aria-describedby={form ? 'refusal' : undefined}
 					class={field}
 					{@attach focusPassword ? focus : undefined}

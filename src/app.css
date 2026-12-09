@@ -98,6 +98,12 @@
 		outline-offset: 2px;
 	}
 
+	/* A blue ring around a red border reads as two rings that disagree, so the error carries focus. */
+	[aria-invalid='true']:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 1px var(--color-error);
+	}
+
 	* {
 		scrollbar-width: thin;
 		scrollbar-color: var(--color-line-strong) transparent;

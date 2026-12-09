@@ -35,6 +35,8 @@
 	let now = $state(new Date());
 	let adding = $state(false);
 	let addRefusal = $state<AddRefusal | null>(null);
+	// A field typed in since the refusal drops its red border; its message stays until the next submit.
+	let addEdited = $state<Partial<Record<string, boolean>>>({});
 	let addError = $state<string | null>(null);
 	let editing = $state<{ userId: number; realName: string; agency: string } | null>(null);
 	let confirm = $state<Confirm | null>(null);
@@ -179,7 +181,13 @@
 			class="mt-6 rounded-[10px] border border-line"
 			aria-labelledby="add-heading"
 		>
-			<form method="POST" action="?/add" novalidate use:enhance={submitter({ action: 'add' })}>
+			<form
+				method="POST"
+				action="?/add"
+				novalidate
+				use:enhance={submitter({ action: 'add' })}
+				onsubmit={() => (addEdited = {})}
+			>
 				<div class="px-4 pt-3.5 pb-4">
 					<h2 id="add-heading" class="text-sm font-semibold">เพิ่มผู้ใช้</h2>
 					<p class="mt-0.5 text-sm text-ink-muted">
@@ -196,7 +204,8 @@
 									type={field === 'email' ? 'email' : 'text'}
 									autocomplete="off"
 									value={values?.[field] ?? ''}
-									aria-invalid={problem ? 'true' : undefined}
+									aria-invalid={problem && !addEdited[field] ? 'true' : undefined}
+									oninput={() => (addEdited[field] = true)}
 									aria-describedby={problem ? `add-${field}-problem` : undefined}
 									class="mt-1 h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm focus-visible:border-accent aria-[invalid=true]:border-error"
 									{@attach field === 'email' ? focusOnMount : undefined}

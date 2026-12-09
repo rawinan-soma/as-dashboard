@@ -322,7 +322,7 @@ Markers are drawn as inline SVG on a 24-unit viewBox: a circular pin with a luci
 - **Quiet:** no fill, Slate 14px/500 text, 6px × 12px padding; hover gives Panel Grey fill and Ink text. Cancel and close, always beside a primary.
 - **Text button:** Deep Survey Blue text on no fill, Blue Wash fill on hover (ดูทั้งหมด, ทั้งหมด, แสดงทั้งหมด).
 - **Icon button:** 32px square, Fog Slate icon, Panel Grey fill and Ink icon on hover (clear selection; edit, save, cancel and the row-menu trigger on admin tables). A save icon button uses Deep Survey Blue on Blue Wash. Every icon button carries an aria-label and a matching title.
-- **Focus:** every focusable element gets a 2px Survey Blue outline at 2px offset.
+- **Focus:** every focusable element gets a 2px Survey Blue outline at 2px offset. The one exception is an invalid field: it drops the outline and its red border thickens to 2px, so focus never shows two rings that disagree.
 - **Transition:** colour changes run 180ms.
 - **Panel slide:** folding or opening the side panel slides it, and moves the range card to its new centre, over 200ms on transform only with the out-quint ease; instant under prefers-reduced-motion.
 
@@ -340,7 +340,7 @@ Markers are drawn as inline SVG on a 24-unit viewBox: a circular pin with a luci
 Four lines of 13px Slate text, each led by a 16 × 8px full pill: red, yellow and green pills filled with a 70% Marker Edge border; the no-samples pill unfilled with a 2px Hollow Grey border. The pill carries no icon on purpose, since the key covers every sample type.
 
 ### Inputs / Fields
-- **Text field and select:** 36px tall, Paper fill, 1px Strong Hairline border, 6px corners, 14px text, 12px side padding (10px on selects). A 12px Slate label sits 4px above, always visible; no placeholder stands in for a label. Focus keeps the global 2px Survey Blue outline and turns the border Survey Blue.
+- **Text field and select:** 36px tall, Paper fill, 1px Strong Hairline border, 6px corners, 14px text, 12px side padding (10px on selects). A 12px Slate label sits 4px above, always visible; no placeholder stands in for a label. Focus keeps the global 2px Survey Blue outline and turns the border Survey Blue. An invalid field (red border) shows a 2px red ring on focus instead, and drops it once the person types in it; the message stays until the next submit.
 - **Cell field:** the same field at 32px with 8px padding, used for inline edits inside a table row and the per-row role select. A disabled select drops to a Hairline border on Panel Grey with Slate text.
 - **Invalid:** the border turns Exceeds Red, and below the field a 14px red line led by a 14px lucide CircleAlert says what is wrong, linked by aria-describedby.
 - **Read-only value:** a field on Panel Grey that selects its whole value on focus, beside the button that copies it (the issued password setup link).
