@@ -20,3 +20,28 @@ export function refusalMessage(refusal: SignInRefusal): string {
 			return `เข้าระบบไม่สำเร็จหลายครั้งเกินไป รอ ${refusal.waitMinutes} นาทีแล้วลองใหม่`;
 	}
 }
+
+/** Why a new password was refused (NFR-02). The link stays usable after each of these (FR-02). */
+export type PasswordRefusal =
+	{ reason: 'too-short' } | { reason: 'common' } | { reason: 'mismatch' };
+
+/** Why the set-password page (SC-02) refused: a password reason, or a link that no longer works. */
+export type SetupRefusal = PasswordRefusal | { reason: 'link' };
+
+/** The password field a refusal points at, so the page marks and focuses only that one. */
+export type PasswordField = 'password' | 'confirm';
+
+export function faultyField(refusal: PasswordRefusal): PasswordField {
+	return refusal.reason === 'mismatch' ? 'confirm' : 'password';
+}
+
+export function setupRefusalMessage(refusal: PasswordRefusal): string {
+	switch (refusal.reason) {
+		case 'too-short':
+			return 'รหัสผ่านต้องมีอย่างน้อย 12 ตัวอักษร';
+		case 'common':
+			return 'รหัสผ่านนี้ใช้กันทั่วไปและเดาง่าย เลือกรหัสผ่านอื่น';
+		case 'mismatch':
+			return 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+	}
+}
