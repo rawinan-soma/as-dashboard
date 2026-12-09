@@ -1,8 +1,9 @@
 # The production Compose project (TD-05, TD-17, TD-18). On the LXC: copy .env.example to .env, fill
-# in the production section, `chmod 600 .env` (it holds the secrets), then
-# `docker compose pull && docker compose up -d`. app and migrate run the image CI published to GHCR
-# for the commit named by APP_IMAGE_TAG; to deploy another version, change that tag and run the same
-# two commands. Nothing is built on the server.
+# in the production section, `chmod 600 .env` (it holds the secrets), write the image tag below, then
+# run `docker compose pull && docker compose up -d`. Nothing is built on the server.
+# The version to run is the image tag in x-app-image below, which app and migrate share. CI publishes
+# one image per green commit on main as ghcr.io/rawinan-soma/as-dashboard:sha-<first 7 characters of
+# the commit>. To deploy a version, write its full tag there, then run the same two commands.
 # Once, after CI first publishes the image: GHCR makes a new package private, so `docker compose pull`
 # needs a login until the owner opens the as-dashboard package on GitHub and sets Package settings,
 # Change visibility, Public.
@@ -18,8 +19,9 @@ x-logging: &logging
     max-size: 10m
     max-file: '5'
 
+# sha-0000000 is a placeholder that matches no image: replace it with a published tag before `pull`.
 x-app-image: &app-image
-  image: ghcr.io/rawinan-soma/as-dashboard:${APP_IMAGE_TAG:?set APP_IMAGE_TAG in .env to the sha-<short commit> tag to run}
+  image: ghcr.io/rawinan-soma/as-dashboard:sha-0000000
 
 services:
   db:

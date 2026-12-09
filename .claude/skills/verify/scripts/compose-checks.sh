@@ -2,7 +2,7 @@
 # Usage: compose-checks.sh <port>. Needs a seeded `launch.sh <port> --compose` launch.
 # Proves what no browser journey can about the production Compose project and its image (#30):
 # the session cookie and ORIGIN on the launched app, the server's body limit, what the image layers
-# hold (NFR-04), that `docker compose up` with compose.yaml alone and no tunnel token brings up a
+# hold (NFR-04), that `docker compose up` with compose.yaml (only its image tag swapped for the launch's image) and no tunnel token brings up a
 # healthy app with no published port (NFR-03), and that a failing migration keeps the app from
 # starting (NFR-09). The last two run their own throwaway projects, which it always takes down.
 set -euo pipefail
@@ -55,19 +55,21 @@ found=$(.claude/skills/verify/scripts/scan-image.sh "$image" "$run/image" \
 ok "the image layers hold no .env file, key, data file, run state or database password ($found)"
 
 # A throwaway project named <launch project>-<name>, from compose.yaml plus any -f files given.
+# image.yaml swaps only the published tag compose.yaml names for the launch's image built here.
 throwaway_project() { echo "$(verify_project "$port")-$1"; }
+printf 'services:\n  migrate:\n    image: %s\n  app:\n    image: %s\n' "$image" "$image" >"$run/image.yaml"
 throwaway() {
 	local name=$1
 	shift
-	[[ -f $run/$name.env ]] || write_compose_env "$run/$name.env" https://as.example.org "${image#*:}"
-	docker compose -p "$(throwaway_project "$name")" -f compose.yaml --env-file "$run/$name.env" "$@"
+	[[ -f $run/$name.env ]] || write_compose_env "$run/$name.env" https://as.example.org
+	docker compose -p "$(throwaway_project "$name")" -f compose.yaml -f "$run/image.yaml" --env-file "$run/$name.env" "$@"
 }
 cleanup() {
 	for name in full broken; do
 		docker compose -p "$(throwaway_project "$name")" down -v --remove-orphans >/dev/null 2>&1 || true
 		rm -f "$run/$name.env"
 	done
-	rm -rf "$run/slow-init" "$run/slow.yaml" "$run/broken-drizzle" "$run/broken.yaml"
+	rm -rf "$run/image.yaml" "$run/slow-init" "$run/slow.yaml" "$run/broken-drizzle" "$run/broken.yaml"
 }
 trap cleanup EXIT
 
@@ -85,7 +87,7 @@ for _ in $(seq 1 90); do [[ $(full app) == 'running healthy '* ]] && break; slee
 [[ $(full app) == 'running healthy '* ]] || fail "full up: app is '$(full app)', expected running and healthy"
 published=$(docker ps -a --filter "label=com.docker.compose.project=$(throwaway_project full)" --format '{{.Names}} {{.Ports}}' | grep -e '->' || true)
 [[ -z $published ]] || fail "full up: published ports: $published"
-ok "docker compose up with compose.yaml alone, on a clean volume with a 10 s init step: db healthy, migrate exited 0, app healthy, no published port; cloudflared without a token is '$(full cloudflared)'"
+ok "docker compose up with compose.yaml and only its image swapped, on a clean volume with a 10 s init step: db healthy, migrate exited 0, app healthy, no published port; cloudflared without a token is '$(full cloudflared)'"
 
 cp -r drizzle "$run/broken-drizzle"
 printf 'SELECT no_such_column FROM no_such_table;\n' >"$run/broken-drizzle/9999_broken.sql"
