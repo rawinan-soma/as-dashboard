@@ -105,9 +105,15 @@ const importOp = (fileName: string, kinds: DataKind[], minutes: number): StoreOp
 const role = (id: number, to: UserRole, actor = ME) =>
 	userOp(`${actor} sets user ${id} to ${to}`, 'change_role', () => changeRole(as(actor), id, to));
 
-const SCENARIOS: { name: string; ops: StoreOp[] }[] = [
+const addMalee = userOp('add malee', 'add_user', () =>
+	addUser(as(ME), { email: 'malee@test.example', realName: 'มาลี', agency: 'ก', role: 'viewer' })
+);
+
+/** `schedules` is how many complete schedules the explorer must find; a change means it explores differently. */
+const SCENARIOS: { name: string; schedules: number; ops: StoreOp[] }[] = [
 	{
 		name: 'three admin actions on one user',
+		schedules: 80,
 		ops: [
 			userOp('issue a link for user 3', 'issue_link', () => issueLink(as(ME, 1), SEED.prasert)),
 			userOp('edit user 3', null, () =>
@@ -118,6 +124,7 @@ const SCENARIOS: { name: string; ops: StoreOp[] }[] = [
 	},
 	{
 		name: 'the two admins demote and remove each other',
+		schedules: 192,
 		ops: [
 			userOp('admin@dev.local removes kanokwan', 'remove_user', () =>
 				removeUser(as(ME), SEED.otherAdmin)
@@ -128,15 +135,9 @@ const SCENARIOS: { name: string; ops: StoreOp[] }[] = [
 	},
 	{
 		name: 'the same email added twice',
+		schedules: 172,
 		ops: [
-			userOp('add malee', 'add_user', () =>
-				addUser(as(ME), {
-					email: 'malee@test.example',
-					realName: 'มาลี',
-					agency: 'ก',
-					role: 'viewer'
-				})
-			),
+			addMalee,
 			userOp('add MALEE', 'add_user', () =>
 				addUser(as(ME), {
 					email: ' MALEE@test.example ',
@@ -150,6 +151,7 @@ const SCENARIOS: { name: string; ops: StoreOp[] }[] = [
 	},
 	{
 		name: 'three imports with overlapping kinds',
+		schedules: 240,
 		ops: [
 			importOp('a.xlsx', ['water'], 1),
 			importOp('b.xlsx', ['water', 'sediment'], 2),
@@ -158,22 +160,12 @@ const SCENARIOS: { name: string; ops: StoreOp[] }[] = [
 	},
 	{
 		name: 'an import and user changes share the audit log',
-		ops: [
-			importOp('a.xlsx', ['water'], 1),
-			userOp('add malee', 'add_user', () =>
-				addUser(as(ME), {
-					email: 'malee@test.example',
-					realName: 'มาลี',
-					agency: 'ก',
-					role: 'viewer'
-				})
-			),
-			role(SEED.wilaiwan, 'admin')
-		]
+		schedules: 480,
+		ops: [importOp('a.xlsx', ['water'], 1), addMalee, role(SEED.wilaiwan, 'admin')]
 	}
 ];
 
-const scenarioOf = ({ name, ops }: { name: string; ops: StoreOp[] }): Scenario<Seen> => ({
+const scenarioOf = ({ name, ops }: { name: string; ops: Op[] }): Scenario<Seen> => ({
 	name,
 	ops,
 	reset: () => {
@@ -217,6 +209,12 @@ function checkStraight(
 		const { before, after } = { before: straight.before[i], after: straight.after[i] };
 		const label = ops[op].label;
 		const newEntries = after.audit.slice(before.audit.length);
+		if (outcomes.get(op) !== 'fail') {
+			expect(
+				straight.results[op],
+				`"${label}" is not refused by an earlier failed append`
+			).not.toEqual({ status: 'error', message: 'append failed' });
+		}
 		if (outcomes.get(op) === 'fail') {
 			expect(straight.results[op], `"${label}" rejects when its append fails`).toEqual({
 				status: 'error',
@@ -244,6 +242,22 @@ function checkStraight(
 
 function checkSchedule(ops: StoreOp[], run: ScheduleRun<Seen>, straight: StraightRun<Seen>) {
 	const where = explain(ops, run);
+	run.quiets.forEach(({ seen, held }, step) => {
+		const at = `after step ${step + 1} of: ${where}`;
+		expect(adminCount(seen), `an admin remains ${at}`).toBeGreaterThan(0);
+		for (const store of ['users', 'data'] as const) {
+			const appending = held.filter((op) => ops[op].store === store);
+			expect(appending.length, `one ${store} change at a time ${at}`).toBeLessThanOrEqual(1);
+			for (const op of appending) {
+				const before = straight.before[straight.order.indexOf(op)];
+				expect(
+					view(seen, store),
+					`"${ops[op].label}" invisible until its audit append ends ${at}`
+				).toEqual(view(before, store));
+			}
+		}
+	});
+
 	const pending = run.results.flatMap((r, op) => (r.status === 'pending' ? [ops[op].label] : []));
 	expect(pending, `every request finished in: ${where}`).toEqual([]);
 	expect(
@@ -264,22 +278,6 @@ function checkSchedule(ops: StoreOp[], run: ScheduleRun<Seen>, straight: Straigh
 		end.audit.map((e) => e.id),
 		`audit ids count up from 1, in: ${where}`
 	).toEqual(end.audit.map((_, i) => i + 1));
-
-	run.quiets.forEach(({ seen, held }, step) => {
-		const at = `after step ${step + 1} of: ${where}`;
-		expect(adminCount(seen), `an admin remains ${at}`).toBeGreaterThan(0);
-		for (const store of ['users', 'data'] as const) {
-			const appending = held.filter((op) => ops[op].store === store);
-			expect(appending.length, `one ${store} change at a time ${at}`).toBeLessThanOrEqual(1);
-			for (const op of appending) {
-				const before = straight.before[straight.order.indexOf(op)];
-				expect(
-					view(seen, store),
-					`"${ops[op].label}" invisible until its audit append ends ${at}`
-				).toEqual(view(before, store));
-			}
-		}
-	});
 }
 
 describe('store changes under every schedule (OQ-26)', () => {
@@ -297,8 +295,25 @@ describe('store changes under every schedule (OQ-26)', () => {
 				}
 				checkSchedule(spec.ops, run, straight);
 			});
-			expect(count).toBeGreaterThan(0);
 			console.log(`${spec.name}: ${count} schedules, ${straights.size} call orders and outcomes`);
+			expect(count, 'schedules explored').toBe(spec.schedules);
 		});
 	}
+});
+
+describe('the explorer refuses a run it cannot order', () => {
+	it('fails on async work outside a gate', async () => {
+		const timer: Op = {
+			label: 'wait on a timer',
+			run: () => new Promise((resolve) => setTimeout(resolve, 1))
+		};
+		await expect(
+			exploreSchedules(scenarioOf({ name: 'ungated', ops: [timer] }), gates, async () => {})
+		).rejects.toThrow(/ungated async work: "wait on a timer" \(Timeout\)/);
+	});
+
+	it('fails when a replay settles a call that is not held', () => {
+		gates.begin();
+		expect(() => gates.settle(0, 'ok')).toThrow(/replay diverged/);
+	});
 });

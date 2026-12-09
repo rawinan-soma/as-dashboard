@@ -36,9 +36,10 @@ const evidence = join(root, '.verify', 'evidence', `${stamp}-${name}`);
 await mkdir(evidence, { recursive: true });
 
 const browser = await chromium.launch({ headless: !headed });
+// 1280 px is the narrowest screen the app supports (NFR-13), so a journey proves the tightest layout.
 const context = await browser.newContext({
 	locale: 'th-TH',
-	viewport: { width: 1440, height: 900 }
+	viewport: { width: 1280, height: 800 }
 });
 // Map tiles come from openstreetmap.org; a verification run never calls outside services.
 await context.route(/tile\.openstreetmap\.org/, (route) => route.abort());

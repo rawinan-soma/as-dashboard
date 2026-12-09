@@ -5,7 +5,7 @@
  * call that goes through `gate`, then tries every order of calls and settlements, replaying each
  * schedule from a fresh store. Everything else runs to quiet between two events.
  */
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { AsyncLocalStorage, createHook } from 'node:async_hooks';
 
 export type Outcome = 'ok' | 'fail';
 
@@ -27,12 +27,40 @@ interface Held {
 	reject: (error: Error) => void;
 }
 
+/** Async work that runs to completion inside one quiet point, so it is no scheduling choice. */
+const DETERMINISTIC = new Set(['PROMISE', 'TickObject', 'Microtask']);
+/**
+ * Resources a synchronous call also creates, such as `randomBytes(32)` in `createLink`. Only a
+ * callback on one of them (its async form) counts as ungated work.
+ */
+const SYNC_CAPABLE = new Set(['RANDOMBYTESREQUEST']);
+
 /** Owns the outside calls of one exploration. */
 export class Gates {
 	private readonly current = new AsyncLocalStorage<number>();
-	held: Held[] = [];
-	/** Set for a straight run: settle every outside call at once with these outcomes. */
-	auto: ReadonlyMap<number, Outcome> | null = null;
+	/** Set while a released outside call runs, whose own I/O is part of that call. */
+	private readonly released = new AsyncLocalStorage<true>();
+	private held: Held[] = [];
+	private auto: ReadonlyMap<number, Outcome> | null = null;
+	private readonly inflight = new Set<Promise<unknown>>();
+	/** Async work an op started outside any gate, which the explorer cannot order. */
+	readonly ungated: { op: number; type: string }[] = [];
+
+	constructor() {
+		const syncCapable = new Map<number, { op: number; type: string }>();
+		createHook({
+			init: (id, type) => {
+				const op = this.current.getStore();
+				if (op === undefined || this.released.getStore() || DETERMINISTIC.has(type)) return;
+				if (SYNC_CAPABLE.has(type)) syncCapable.set(id, { op, type });
+				else this.ungated.push({ op, type });
+			},
+			before: (id) => {
+				const found = syncCapable.get(id);
+				if (found) this.ungated.push(found);
+			}
+		}).enable();
+	}
 
 	/** Wraps an outside call so the explorer decides when it finishes and whether it fails. */
 	gate<A extends unknown[], R>(call: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
@@ -44,7 +72,11 @@ export class Gates {
 			} else {
 				await new Promise<void>((resolve, reject) => this.held.push({ op, resolve, reject }));
 			}
-			return call(...args);
+			const running = this.released.run(true, () => call(...args));
+			const done = () => this.inflight.delete(running);
+			this.inflight.add(running);
+			running.then(done, done);
+			return running;
 		};
 	}
 
@@ -52,9 +84,32 @@ export class Gates {
 		return this.current.run(op, run);
 	}
 
-	clear(): void {
+	heldOps(): number[] {
+		return this.held.map((h) => h.op);
+	}
+
+	/** Lets the held outside call of `op` finish or fail. */
+	settle(op: number, outcome: Outcome): void {
+		const index = this.held.findIndex((h) => h.op === op);
+		if (index === -1) throw new Error(`replay diverged: op ${op} holds no outside call`);
+		const [held] = this.held.splice(index, 1);
+		if (outcome === 'ok') held.resolve();
+		else held.reject(new AppendFailed());
+	}
+
+	/** Waits until released outside calls are done and all promise work has run. */
+	async quiet(): Promise<void> {
+		do {
+			await Promise.allSettled([...this.inflight]);
+			await new Promise<void>((resolve) => setImmediate(resolve));
+		} while (this.inflight.size > 0);
+	}
+
+	/** Starts a run: held calls wait for `settle`, or with `outcomes` settle at once. */
+	begin(outcomes: ReadonlyMap<number, Outcome> | null = null): void {
 		this.held = [];
-		this.auto = null;
+		this.auto = outcomes;
+		this.ungated.length = 0;
 	}
 }
 
@@ -95,7 +150,8 @@ export interface StraightRun<S> {
 	after: S[];
 }
 
-const quiet = () => new Promise<void>((resolve) => setImmediate(resolve));
+const pendingResults = (count: number): Settled[] =>
+	Array.from({ length: count }, () => ({ status: 'pending' }));
 
 const settle = (promise: Promise<unknown>, results: Settled[], op: number) =>
 	promise.then(
@@ -107,14 +163,26 @@ const settle = (promise: Promise<unknown>, results: Settled[], op: number) =>
 			})
 	);
 
-const enabled = (ops: number, callOrder: number[], held: Held[]): Choice[] => [
+const enabled = (ops: number, callOrder: number[], held: number[]): Choice[] => [
 	...Array.from({ length: ops }, (_, op) => op)
 		.filter((op) => !callOrder.includes(op))
 		.map((op) => ({ kind: 'call' as const, op })),
-	...held.flatMap(({ op }) =>
+	...held.flatMap((op) =>
 		(['ok', 'fail'] as const).map((outcome) => ({ kind: 'settle' as const, op, outcome }))
 	)
 ];
+
+/**
+ * An op that awaits I/O, a timer or anything else outside a gate can finish in an order the
+ * explorer never chose, so a pass would skip schedules. Refuse the run instead.
+ */
+function refuseUngated<S>(scenario: Scenario<S>, gates: Gates): void {
+	if (gates.ungated.length === 0) return;
+	const found = gates.ungated.map(({ op, type }) => `"${scenario.ops[op].label}" (${type})`);
+	throw new Error(
+		`ungated async work: ${[...new Set(found)].join(', ')}. Wrap that outside call in gates.gate.`
+	);
+}
 
 /**
  * Replays `prefix` on fresh stores, then takes the first enabled choice until none is left. Each
@@ -127,8 +195,8 @@ async function runFrom<S>(
 	prefix: Choice[]
 ): Promise<{ run: ScheduleRun<S>; branches: Choice[][] }> {
 	scenario.reset();
-	gates.clear();
-	const results: Settled[] = scenario.ops.map(() => ({ status: 'pending' }));
+	gates.begin();
+	const results = pendingResults(scenario.ops.length);
 	const callOrder: number[] = [];
 	const outcomes = new Map<number, Outcome>();
 	const quiets: Quiet<S>[] = [];
@@ -138,7 +206,7 @@ async function runFrom<S>(
 	for (;;) {
 		let choice = prefix[schedule.length];
 		if (!choice) {
-			const next = enabled(scenario.ops.length, callOrder, gates.held);
+			const next = enabled(scenario.ops.length, callOrder, gates.heldOps());
 			if (next.length === 0) break;
 			branches.push(next);
 			choice = next[0];
@@ -148,15 +216,13 @@ async function runFrom<S>(
 			callOrder.push(choice.op);
 			void settle(gates.start(choice.op, scenario.ops[choice.op].run), results, choice.op);
 		} else {
-			const index = gates.held.findIndex((h) => h.op === choice.op);
-			const [held] = gates.held.splice(index, 1);
+			gates.settle(choice.op, choice.outcome);
 			outcomes.set(choice.op, choice.outcome);
-			if (choice.outcome === 'ok') held.resolve();
-			else held.reject(new AppendFailed());
 		}
-		await quiet();
-		quiets.push({ seen: await scenario.observe(), held: gates.held.map((h) => h.op) });
+		await gates.quiet();
+		quiets.push({ seen: await scenario.observe(), held: gates.heldOps() });
 	}
+	refuseUngated(scenario, gates);
 	return {
 		run: { schedule, callOrder, outcomes, results, quiets },
 		branches
@@ -193,9 +259,8 @@ export async function straightRun<S>(
 	outcomes: ReadonlyMap<number, Outcome>
 ): Promise<StraightRun<S>> {
 	scenario.reset();
-	gates.clear();
-	gates.auto = outcomes;
-	const results: Settled[] = scenario.ops.map(() => ({ status: 'pending' }));
+	gates.begin(outcomes);
+	const results = pendingResults(scenario.ops.length);
 	const before: S[] = [];
 	const after: S[] = [];
 	for (const op of order) {
@@ -203,6 +268,7 @@ export async function straightRun<S>(
 		await settle(gates.start(op, scenario.ops[op].run), results, op);
 		after.push(await scenario.observe());
 	}
-	gates.clear();
+	refuseUngated(scenario, gates);
+	gates.begin();
 	return { order, results, before, after };
 }
