@@ -1,7 +1,8 @@
 import { isActionFailure, isRedirect } from '@sveltejs/kit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dev } from '$app/environment';
 import { useTestDatabase } from '$lib/server/db/test-database';
+import { MINUTE_MS } from '$lib/server/sign-in-throttle';
 import { addUser, useLink } from '$lib/server/user-store';
 import { actions } from './+page.server';
 
@@ -21,7 +22,16 @@ async function userWithPassword(email = EMAIL, password = PASSWORD) {
 	await useLink(added.issued.token, password, new Date());
 }
 
-async function signIn(email: string, password: string) {
+/** The throttle lives for the whole file (TD-08), so each test signs in from IPs of its own. */
+let ips = 0;
+let ipA: string;
+let ipB: string;
+beforeEach(() => {
+	ipA = `198.51.100.${++ips}`;
+	ipB = `203.0.113.${ips}`;
+});
+
+async function signIn(email: string, password: string, ip = ipA) {
 	const form = new FormData();
 	form.set('email', email);
 	form.set('password', password);
@@ -31,7 +41,8 @@ async function signIn(email: string, password: string) {
 	};
 	const request = new Request('https://map.example.org/login', { method: 'POST', body: form });
 	try {
-		const result: unknown = await actions.default({ request, cookies } as unknown as ActionEvent);
+		const event = { request, cookies, getClientAddress: () => ip };
+		const result: unknown = await actions.default(event as unknown as ActionEvent);
 		if (isActionFailure(result)) return { code: result.status, data: result.data, cookies: set };
 		throw new Error(`Expected a failure or a redirect, got ${JSON.stringify(result)}`);
 	} catch (thrown) {
@@ -93,5 +104,82 @@ describe('sign-in (FR-01)', () => {
 		expect(dump).toHaveLength(1);
 		expect(JSON.stringify(dump)).not.toContain(token);
 		expect(JSON.stringify(dump)).not.toContain(PASSWORD);
+	});
+});
+
+describe('sign-in throttling (FR-04)', () => {
+	const throttled = (email: string, waitMinutes: number) => ({
+		code: 429,
+		data: { reason: 'throttled', email, waitMinutes },
+		cookies: {}
+	});
+	const wrong = (email = EMAIL, ip = ipA) => signIn(email, `${PASSWORD}x`, ip);
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-03-01T02:00:00.000Z'));
+	});
+	afterEach(() => vi.useRealTimers());
+
+	const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+	it('blocks the pair at the 5th failure and says how many minutes to wait', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 4; i += 1) {
+			expect(await wrong()).toMatchObject({ code: 400, data: { reason: 'credentials' } });
+			later(MINUTE_MS);
+		}
+		expect(await wrong()).toEqual(throttled(EMAIL, 15));
+		later(4 * MINUTE_MS + 1);
+		expect(await wrong(EMAIL.toUpperCase())).toEqual(throttled(EMAIL.toUpperCase(), 11));
+	});
+
+	it('does not block the same account from a different IP', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 5; i += 1) await wrong();
+		expect(await wrong(EMAIL, ipB)).toMatchObject({ code: 400, data: { reason: 'credentials' } });
+		expect(await signIn(EMAIL, PASSWORD, ipB)).toMatchObject({ code: 303, location: '/' });
+	});
+
+	it('blocks an IP after 20 failures across different accounts', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 19; i += 1) {
+			const outcome = await wrong(`guess${i}@sso-test.example`);
+			expect(outcome).toMatchObject({ code: 400, data: { reason: 'credentials' } });
+		}
+		expect(await wrong('guess19@sso-test.example')).toEqual(
+			throttled('guess19@sso-test.example', 15)
+		);
+		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 15));
+		expect(await signIn(EMAIL, PASSWORD, ipB)).toMatchObject({ code: 303 });
+	});
+
+	it('refuses the right password while blocked and lets it in at exactly 15 minutes', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 5; i += 1) await wrong();
+		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 15));
+		later(15 * MINUTE_MS - 1);
+		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 1));
+		later(1);
+		expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 303, location: '/' });
+	});
+
+	it('logs nothing typed into a refused or throttled sign-in', async () => {
+		await userWithPassword();
+		const log = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
+			vi.spyOn(console, level).mockImplementation(() => {})
+		);
+		for (let i = 0; i < 6; i += 1) await wrong();
+		expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 429 });
+		expect(log.flatMap((spy) => spy.mock.calls)).toEqual([]);
+		log.forEach((spy) => spy.mockRestore());
+	});
+
+	it('counts only failures', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 4; i += 1) await wrong();
+		for (let i = 0; i < 3; i += 1)
+			expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 303 });
+		expect(await wrong()).toEqual(throttled(EMAIL, 15));
 	});
 });

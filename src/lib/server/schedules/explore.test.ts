@@ -1,7 +1,6 @@
 /**
- * The explorer in `explore.ts` refuses runs it cannot order. No store goes through it since #26
- * moved the users to PostgreSQL; #28's in-memory throttle will. See
- * `.claude/skills/store-schedules/SKILL.md`.
+ * The explorer in `explore.ts` refuses runs it cannot order. The in-memory sign-in throttle goes
+ * through it (`throttle.schedules.test.ts`). See `.claude/skills/store-schedules/SKILL.md`.
  */
 import { describe, expect, it } from 'vitest';
 import { exploreSchedules, Gates, type Op } from './explore';
