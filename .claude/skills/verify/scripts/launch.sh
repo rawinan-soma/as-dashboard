@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Usage: launch.sh <port> [admin|viewer]
+# Usage: launch.sh <port> [admin|viewer] [--keep-database]
+# --keep-database starts on the launch's existing database instead of a fresh one (restart.sh).
 set -euo pipefail
-port=${1:?usage: launch.sh <port> [admin|viewer]}
+port=${1:?usage: launch.sh <port> [admin|viewer] [--keep-database]}
 role=${2:-admin}
+keep=${3:-}
 case $role in admin | viewer) ;; *) echo "role must be admin or viewer" >&2; exit 2 ;; esac
 root=$(git rev-parse --show-toplevel)
 run=$root/.verify/run/$port
@@ -21,12 +23,16 @@ fi
 mkdir -p "$run"
 cd "$root"
 # Its own database, migrated and seeded fresh, so every launch starts from the seed data.
-database_url=$(node "$root/.claude/skills/verify/scripts/database.mjs" create "$port") || {
-	rm -rf "$run"
-	echo "could not create the database for port $port; is compose.dev.yaml up?" >&2
-	exit 1
-}
-echo "$database_url" >"$run/database"
+if [[ $keep == --keep-database ]]; then
+	database_url=$(cat "$run/database")
+else
+	database_url=$(node "$root/.claude/skills/verify/scripts/database.mjs" create "$port") || {
+		rm -rf "$run"
+		echo "could not create the database for port $port; is compose.dev.yaml up?" >&2
+		exit 1
+	}
+	echo "$database_url" >"$run/database"
+fi
 dev_role=""
 [[ $role == admin ]] && dev_role=admin
 # setsid -f gives the server its own session; stop.sh kills that session, which also holds the

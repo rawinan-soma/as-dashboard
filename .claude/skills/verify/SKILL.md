@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive the as-dashboard SvelteKit web app (arsenic map dashboard and its admin pages) in a real headless Chromium through Playwright, and capture screenshots, a trace and asserted facts as proof. Use to prove a change to the map, the admin import, users, setup-link or audit pages, or the admin guard works for a user, not only in unit tests.
+description: Drive the as-dashboard SvelteKit web app (arsenic map dashboard and its admin pages) in a real headless Chromium through Playwright, and capture screenshots, a trace and asserted facts as proof. Use to prove a change to the map, the admin import, users, setup-link or audit pages, or the admin guard works for a user, not only in unit tests, or that a change survives a server restart.
 ---
 
 # Verify as-dashboard
@@ -12,7 +12,7 @@ All commands run from the repository root. Scripts live in `.claude/skills/verif
 ## Facts that shape every run
 
 - There is no sign-in yet. In dev mode the role comes from `DEV_ROLE`: `admin` opens the admin pages, anything else is a viewer. The admin's email is `admin@dev.local`. A production build (`pnpm build`) always serves a viewer, so admin paths can only be driven on the dev server.
-- Imports and the audit log live in PostgreSQL; users are still in the server's memory until #26. Each launch gets its own database, `as_dashboard_verify_<port>`, on the development PostgreSQL from `compose.dev.yaml`: `launch.sh` creates it fresh, runs the real migration (`pnpm db:migrate`) and seed (`pnpm db:seed`) commands on it, and starts the server with `DATABASE_URL` pointing at it. `stop.sh` drops it. So a fresh launch starts from the made-up seed data and an empty audit log, and relaunching is the reset. `scripts/database.mjs` does the database work and refuses any server that is not on this machine. Never point a run at a shared database.
+- Imports, the audit log, the users and their setup links live in PostgreSQL. Each launch gets its own database, `as_dashboard_verify_<port>`, on the development PostgreSQL from `compose.dev.yaml`: `launch.sh` creates it fresh, runs the real migration (`pnpm db:migrate`) and seed (`pnpm db:seed`) commands on it, and starts the server with `DATABASE_URL` pointing at it. `stop.sh` drops it. So a fresh launch starts from the made-up seed data (the district and the 10 users) and an empty audit log, and relaunching is the reset. `restart.sh` restarts the server on the same database, which is how a journey proves a change survives a restart. `scripts/database.mjs` does the database work and refuses any server that is not on this machine. Never point a run at a shared database.
 - The development PostgreSQL must be up first: `docker compose -f compose.dev.yaml up -d --wait`, with `.env` copied from `.env.example`.
 - Vite 8 allows one dev server per checkout. Drive one role at a time, or use a second git worktree for a second instance.
 - The browser viewport is 1280 by 800, the narrowest screen the app supports (NFR-13).
@@ -27,6 +27,14 @@ pnpm install
 ```
 
 It creates the launch's database, starts `pnpm exec vite dev --port 5301 --strictPort --host 127.0.0.1` in its own session and waits until `GET /` renders the dashboard. Ready prints `READY http://127.0.0.1:5301 role=admin pid=<session id> log=.verify/run/5301/log`. It refuses when this checkout already runs an instance or the port belongs to someone else. Run state goes to `.verify/run/<port>/` (pid, role, log, database URL, the HEAD it started from).
+
+## Restart
+
+```sh
+.claude/skills/verify/scripts/restart.sh 5301
+```
+
+It kills the server session `launch.sh` started, waits for the port to close, and runs `launch.sh <port> <role> --keep-database`, which starts the server again on the launch's existing database instead of a fresh one. It prints the new `READY` line with a new session id.
 
 ## Doctor
 
@@ -51,6 +59,8 @@ Journeys (each refuses an instance of the wrong role):
 | `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up     |
 | `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes    |
 | `audit`       | admin  | a role change appears as the newest audit entry and the earlier entries stay        |
+| `users-changes` | admin | add a user, issue a link, remove a user, change a role, edit a name and agency (fresh launch) |
+| `users-kept`  | admin  | after `users-changes` and `restart.sh`: every change is still there, with one audit entry each and none for the edit |
 
 A journey is a module in `journeys/` that exports `role` and `run({ page, context, base, evidence, open, step, note })`. Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
 
@@ -83,13 +93,13 @@ It kills only the session `launch.sh` started, by session id, drops that launch'
 S=.claude/skills/verify/scripts
 $S/launch.sh 5301 viewer && $S/doctor.sh 5301 && node $S/drive.mjs 5301 map; $S/stop.sh 5301
 $S/launch.sh 5301 admin && node $S/drive.mjs 5301 users && node $S/drive.mjs 5301 import; $S/stop.sh 5301
+$S/launch.sh 5301 admin && node $S/drive.mjs 5301 users-changes && $S/restart.sh 5301 && node $S/drive.mjs 5301 users-kept; $S/stop.sh 5301
 ```
 
 ## When the app changes
 
 Tickets #25 to #32 change how the app starts, who is signed in, and how it is deployed. Change this skill in the same pull request as the ticket, and update the feature map with it.
 
-- **#26, users move to PostgreSQL.** Each launch already has its own database (#25). Seed the 10 made-up users into it in `database.mjs create`, through #26's seed. The journeys need no change, because every launch starts from the seed again.
 - **#27, sign-in.** `DEV_ROLE` goes away. `launch.sh` seeds one admin and one viewer with made-up passwords (the dev seed plus a setup link, or the first-admin command from #29). `drive.mjs` signs in through `/login` once per role and saves the browser state to `.verify/run/<port>/<role>.json`. A journey's `role` then picks that state instead of checking the instance's role, so one instance serves both roles. Add a `sign-in` journey. It checks that the right password lands on `/`, and that a wrong password and an unknown email get the same refusal. Move `login` out of "Not mapped yet".
 - **#28, throttling.** Start the server with `ADDRESS_HEADER=cf-connecting-ip`. Each Playwright context sets `extraHTTPHeaders: { 'cf-connecting-ip': '<made-up IP>' }`, so one journey can act from two IPs. Add a `throttle` journey. Five wrong passwords for one account from IP A give the throttled refusal with the minutes left. The same account from IP B is not blocked. The right password from IP A is still refused. The dev server reads the real clock and a block lasts 15 minutes, so this journey proves the block and its message, not the moment it lifts. #28's faked-clock tests and the `store-schedules` skill prove the lift at 15 minutes. Do not add a test-only clock to the app for this. The counts reset on restart (TD-08), so relaunch before you run the journey again.
 - **#30, the Compose project.** Add a `--compose` mode to `launch.sh`. It runs the production Compose file under its own project name, `as-dashboard-verify-<port>`, without `cloudflared`. An override file publishes the app on `127.0.0.1:<port>`. The production file keeps no `ports:` (NFR-03). Ready means `docker compose -p <project> up -d --wait` returned with the app healthy. Then seed made-up data, and create the first admin with `docker compose -p <project> exec app` and the first-admin command. `stop.sh` runs `docker compose -p <project> down -v`, which removes only that project and its volume. `doctor.sh` checks the project's health and that the port belongs to its app container. To drive a published image from #31, set the app service's `image:` to `ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` in the override. The journeys do not change, because they only know a base URL.

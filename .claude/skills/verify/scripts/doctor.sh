@@ -35,6 +35,6 @@ want=200
 echo "ok   role $role (GET /admin/users -> $status)"
 
 if [[ $(git rev-parse HEAD) != "$(cat "$run/head")" ]]; then
-	echo "warn HEAD moved since launch; vite reloads source, but the user store is from the old start"
+	echo "warn HEAD moved since launch; vite reloads source, but server start-up code (hooks.server.ts) ran at the old HEAD"
 fi
 echo "HEALTHY $base role=$role"

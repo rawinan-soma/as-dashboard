@@ -1,30 +1,28 @@
 ---
 name: store-schedules
-description: Exhaustive schedule check of as-dashboard's in-memory user store and its one-at-a-time queue, whose audit entries go to PostgreSQL. It runs the real store code under every order of concurrent admin requests and every audit-append success or failure, up to three requests. Use when a change touches src/lib/server/one-at-a-time.ts, user-store.ts or the audit writer in audit-log.ts, adds a store change or an await inside one, or when asked whether concurrent admin actions can lose a change or show an unaudited one.
+description: Concurrency check of as-dashboard's user store in PostgreSQL (authorized users and password setup links). It runs the real store code against a real database with every start order of up to three concurrent admin requests or setup-link uses, holds each at its audit insert so they overlap, and compares each run with the same requests one at a time. Use when a change touches src/lib/server/user-store.ts, its locks or transactions, the audit writer in audit-log.ts, or the schema of authorized_users or password_setup_links, or when asked whether concurrent admin actions can lose a change, show an unaudited one, or remove the last admin.
 ---
 
 # Store schedules
 
 ## What it promises
 
-The in-memory user store changes state one request at a time, in call order. A change reads the state, awaits its audit insert into PostgreSQL, then swaps the state in one assignment (OQ-26, FR-24).
+The user store keeps authorized users and their setup links in PostgreSQL (#26). Each admin action and its audit entry are one transaction (OQ-26, FR-24). The rows a change decides on are locked first, always in ascending user id: removing or demoting locks the user and every admin row with `SELECT … FOR UPDATE` and reads them again once it holds them (FR-07, FR-08); issuing a link or editing locks the user's row; using a link locks the user's row, then deletes the link by its token hash (FR-02). Adding a user lets a concurrent add of the same email win and refuses the second as a duplicate (FR-05).
 
-Imports and the audit log live in PostgreSQL since #25. An import is one transaction that takes `pg_advisory_xact_lock`, so imports run one after another inside the database, which this in-process explorer cannot see. `src/lib/server/data-store.test.ts` covers them against a real database: two concurrent imports of the same sites, a constraint failure and a forced audit insert failure.
+Imports run one after another through `pg_advisory_xact_lock`. `src/lib/server/data-store.test.ts` covers them against a real database: two concurrent imports of the same sites, a constraint failure and a forced audit insert failure.
 
-The harm if that breaks: two admins acting at once lose one admin's change while both audit entries stay, an admin sees a change whose audit append then fails, or the last admin is removed.
+The harm if that breaks: two admins acting at once both pass the last-admin check and no admin remains, a check reads a stale admin list and refuses a change it should allow, two links issued at once collide or both survive, a duplicate email surfaces as a server error, or a change shows before its audit entry commits.
 
 ## What the check proves
 
-For each scenario below, for every schedule up to its bound, the real code satisfies all of these:
+For each scenario below, for every start order of its requests, the real code against PostgreSQL satisfies all of these:
 
-1. **Every request finishes.** No request is left waiting, and a failed append refuses only its own request, never a later one.
-2. **Same answers as one at a time.** Each request returns what it returns when the requests run one after another in call order, with the same append outcomes. This rules out lost updates and stale reads.
-3. **Same end state.** The users and the run's audit entries equal that one-at-a-time run. Audit ids, counted from the run's start, go up from 1 with no gap.
-4. **One change at a time.** At no point are two audit appends in flight.
-5. **Nothing shows before its audit.** While a change's audit append is in flight, readers see the state from before that change.
-6. **A failed append changes nothing.** In the one-at-a-time run, a request whose append fails rejects and leaves the users and the audit log as they were.
-7. **Audited changes write one entry.** A change by an audited action (`add_user`, `remove_user`, `issue_link`, `change_role`) writes exactly one entry of that action. A request that changes nothing, or `editUser`, writes none.
-8. **An admin always remains.** Every state a reader can see has at least one admin.
+1. **Every request finishes.** No request deadlocks or waits forever. A request that throws counts as an answer and must match.
+2. **Same answers as one at a time.** Each request returns what it returns when the requests run one after another in that start order. This rules out lost updates, stale reads, and a duplicate email or a second link turning into an error.
+3. **Same end state.** The users table (as the Users page reads it) and the run's audit entries equal that one-at-a-time run. Audit entries are compared without ids and times, because two inserts released together may take ids in either order.
+4. **Nothing shows before its audit.** While the requests are held at their audit inserts, a reader sees exactly the state the requests that already finished leave when run one at a time: no held change shows, and no audit entry yet.
+5. **An admin always remains.** Both while held and at the end.
+6. **The requests overlap.** In at least one order of each scenario, two or more requests are held at once. Otherwise the scenario would test nothing concurrent.
 
 ## Run it
 
@@ -32,7 +30,7 @@ For each scenario below, for every schedule up to its bound, the real code satis
 pnpm vitest --run src/lib/server/schedules --reporter=verbose
 ```
 
-It is part of `pnpm test` too, and like the rest of the suite it needs the development PostgreSQL (`docker compose -f compose.dev.yaml up -d --wait` and a `.env` copied from `.env.example`). It takes about seven seconds. Each scenario prints how many schedules it covered, for example `the two admins demote and remove each other: 192 schedules, 40 call orders and outcomes`, and the test asserts that exact count. A different count means the explorer or a store's awaits changed. Find out why before you update the number.
+It is part of `pnpm test` too, and like the rest of the suite it needs the development PostgreSQL (`docker compose -f compose.dev.yaml up -d --wait` and a `.env` copied from `.env.example`). It takes about six seconds. Each scenario prints how many orders it ran and how many requests were held at once, for example `the two admins demote and remove each other: 6 orders, up to 3 requests held at once`.
 
 To show the check can still fail, run the mutants after any change to the check or to the covered code:
 
@@ -40,7 +38,7 @@ To show the check can still fail, run the mutants after any change to the check 
 node .claude/skills/store-schedules/scripts/mutants.mjs
 ```
 
-It breaks the real code one way at a time, runs the check, and restores the file. The four mutants are: the user store skips the queue, swaps before its audit append, or awaits a timer outside the gate, and a rejected change blocks the queue. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
+It breaks the real code one way at a time, runs the check, and restores the file. The five mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, and a new user commits before its audit insert. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
 
 - `WRONG` means the check failed for another reason.
 - `SURVIVED` means the check no longer catches that break.
@@ -49,85 +47,87 @@ It breaks the real code one way at a time, runs the check, and restores the file
 
 The script refuses to start when a covered file has uncommitted changes. It restores the file on Ctrl-C or SIGTERM. At the end it fails if a covered file still differs from HEAD. Only a SIGKILL can leave a mutant behind; `git diff src/lib/server` shows it.
 
+The first mutant (no row locks) fails on property 2, not 5: each scenario's third request keeps an admin, so the end state still has one. The case with no admin left is `src/lib/server/user-store.test.ts` ("refuses exactly one of two admins removing or demoting each other at once"), which fails with `[true, true]` under the same mutant.
+
 ## How it works
 
-The check is a stateless model checker over the real code, not a model of it. JavaScript runs one thing at a time, so the only freedom in ordering is when each request calls a store and when each awaited outside call finishes and whether it fails. The only outside call is the audit append, which inserts into PostgreSQL.
+The check runs the real store against a real database. The ordering it controls is when each request starts and when the held audit inserts may go on.
 
-- `src/lib/server/schedules/explore.ts` holds each `appendAudit` call until the explorer settles it (`Gates.gate`), tags each call with its request through `AsyncLocalStorage`, and walks every schedule depth first. It replays each schedule on fresh stores and runs it to the end, so no store queue is left waiting on a held call. `Gates.settle` releases a held call, and throws `replay diverged` when a replay asks for a call that is not held. Between two events, `Gates.quiet` waits for released calls to finish, their database round trip included, and then for all promise work (`setImmediate`). A released call's own socket I/O is part of that call, so it is not counted as ungated.
-- An `async_hooks` hook refuses any run in which a request starts async work outside a gate, such as a timer, a socket or file I/O. Such work could finish in an order the explorer never chose, so a pass would skip schedules. The error names the request and the resource type: `ungated async work: "<request>" (Timeout). Wrap that outside call in gates.gate.` A synchronous `randomBytes` call is allowed. Its async form is refused.
-- `src/lib/server/schedules/stores.schedules.test.ts` mocks `appendAudit` through the gate, defines the scenarios, and checks properties 1 to 8. Two more tests show the explorer refusing an ungated timer and a diverged replay.
-- Each scenario runs on its own database from the test harness (`useTestDatabase` in `src/lib/server/db/test-database.ts`). The audit log is append-only even for tests, so `reset` cannot empty it. It records the last audit id instead, and `observe` reads only the entries after it, numbered from 1.
-- A failed append throws `AppendFailed` (`append failed`) where the real insert would throw, without reaching the database, so no identity value is used up.
+- `holdAuditInserts` in `src/lib/server/db/test-database.ts` takes `audit_log` in EXCLUSIVE mode on a connection of its own. A request then stops at its audit insert with its row locks held, and a request that needs one of those rows waits for that lock. SELECT still reads the audit log, so readers are not held.
+- `src/lib/server/schedules/users.schedules.test.ts` starts the requests in one order. After each start it polls `pg_locks` until every request that has not finished waits for a lock, so the next request starts against a known state. It then reads the users and the audit log (property 4), releases the hold, and awaits every request.
+- For the same order it runs the requests one at a time on a fresh seed, and the finished-before-release subset one at a time, and compares (properties 2 to 4).
+- `reset` reseeds the users with `TRUNCATE … RESTART IDENTITY` as the owner, so ids are 1 to 10 again, and gives user 3 a link with a known token. The audit log is append-only even for tests, so `reset` notes its last id and a run reads only the entries after it.
+- Each scenario runs on its own database from the test harness (`useTestDatabase`).
 
 Scenarios (seed users: 1 `admin@dev.local` and 2 `kanokwan.s@ssj-cr.example` are admins, 3 and 4 are viewers):
 
-| Scenario                                       | Requests                                                                                |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------- |
-| three admin actions on one user                | issue a link for user 3, edit user 3, set user 3 to admin                               |
-| the two admins demote and remove each other    | admin@dev.local removes kanokwan, kanokwan demotes admin@dev.local, set user 4 to admin |
-| the same email added twice                     | add `malee@test.example`, add `MALEE@test.example`, remove user 3                       |
+| Scenario                                    | Requests                                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| three admin actions on one user             | issue a link for user 3, edit user 3, set user 3 to admin                                     |
+| the two admins demote and remove each other | admin@dev.local removes kanokwan, kanokwan demotes admin@dev.local, set user 4 to admin       |
+| the same email added twice                  | add `malee@test.example`, add ` MALEE@test.example `, remove user 3                           |
+| a link used while two admins replace it     | set a password through user 3's link, admin@dev.local issues user 3 a link, kanokwan does too |
 
-#25 removed the two scenarios that held an import: an import no longer runs through the in-memory queue.
+`src/lib/server/schedules/explore.ts` is the in-memory explorer the user store used before #26. No store goes through it now. `explore.test.ts` keeps its two self-checks (an ungated timer and a diverged replay are refused) until #28 uses it.
 
 ## Bounds and what it does not cover
 
-- Up to three requests per scenario, only the five scenarios above. A bug that needs four requests or another mix of actions is not covered.
-- It covers one server process. Two processes, or concurrency inside the database, are a different system. Imports are such a case: see "What it promises".
-- `useLink` (setting a password through a setup link) and the readers (`userRows`, `auditPage`) take part only as observers, not as requests.
-- The audit append is the only awaited outside call. If a change adds another await on outside work (a database call, a file write), the check refuses the run until you gate that call too.
-- Ids and dates are fixed by the scenario input. Setup-link tokens are random and are compared as `<token>`.
+- Up to three requests per scenario, only the four scenarios above, and only start orders. A bug that needs four requests, another mix of actions, or an interleaving inside one request's queries before its first lock is not covered.
+- A request is held only at its audit insert or at a lock. Two requests that touch no common row and are not audited run to the end without overlapping. That is correct, and property 6 makes sure each scenario still overlaps somewhere.
+- A failing audit insert is not a scenario here. `src/lib/server/user-store-audit.test.ts` makes every audit insert fail inside PostgreSQL and checks that each audited action leaves the users as they were.
+- One server process with one pool. Two app processes behave the same at the database, but nothing here runs two.
+- Times are fixed by the scenario. Setup-link tokens are random and are compared as `<token>`.
 
 ## Reading a failure
 
-The message names the property and the schedule as steps in the code's words, for example:
+The message names the property and the start order in the code's words, for example:
 
 ```
-"issue a link for user 3" invisible until its audit append ends after step 1 of: call "issue a link for user 3" -> call "edit user 3" -> ... -> audit append of "issue a link for user 3" succeeds
+each request got the answer it gets one at a time, in: "admin@dev.local sets user 4 to admin" -> "kanokwan.s@ssj-cr.example sets user 1 to viewer" -> "admin@dev.local removes kanokwan"
 ```
 
-Below it, vitest prints the expected and actual state as a diff. Read it as: after those steps, a reader saw this; one at a time, they would have seen that.
+Below it, vitest prints the expected and actual values as a diff. Read it as: started in that order and overlapped, a request got this answer; one at a time, it got that one. A `neither finished nor waits` error means a request stayed busy for five seconds without waiting for a lock: look for a hang or a lock this check does not know about.
 
 Decide whether it is a bug or drift:
 
-- **A bug in the code.** The schedule is one real requests can produce, and the property is one the code promises (the doc comments in `one-at-a-time.ts`, `user-store.ts` and `data-store.ts` state them). Report it with the schedule. Do not weaken the property or remove the scenario to make it pass.
-- **Drift in the check.** An intended behavior change makes a property wrong (for example, a new action that is audited, or a new outside call). Update the property or the gate in the same change as the code, say why in the commit, rerun the check and the mutants.
+- **A bug in the code.** The order is one real requests can produce, and the property is one the code promises (the doc comments in `user-store.ts` state them). Report it with the order. Do not weaken the property or remove the scenario to make it pass.
+- **Drift in the check.** An intended behavior change makes a property wrong (for example, a new audited action, or an action that may now commit before its audit). Update the property in the same change as the code, say why in the commit, rerun the check and the mutants.
 
 ## Coverage record
 
-| Code                              | What the check covers                                                                                    |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/lib/server/one-at-a-time.ts` | `oneAtATime`: call order, a rejection does not block the queue                                           |
-| `src/lib/server/user-store.ts`    | `addUser`, `issueLink`, `removeUser`, `changeRole`, `editUser`, `commit`, the last-admin and self checks |
-| `src/lib/server/audit-log.ts`     | `appendAudit` into PostgreSQL, as the gated outside call                                                 |
+| Code                              | What the check covers                                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/server/user-store.ts`    | `addUser`, `issueLink`, `removeUser`, `changeRole`, `editUser`, `useLink`, the row locks, the last-admin and self checks |
+| `src/lib/server/audit-log.ts`     | `appendAudit` inside the caller's transaction                                                                           |
+| `src/lib/server/db/schema.ts`     | the unique email and one-link-per-user indexes the store relies on                                                     |
 
-Synced at commit `24e4da95cd9de342ab7291d07303098317cdca38`: the check describes the covered code as it is at that commit.
+Synced at commit `2e8206ea1adb80a28aa814314951ec0c02f453ec`: the check describes the covered code as it is at that commit.
 
 To see whether the check needs another look:
 
 ```sh
-git log --oneline 24e4da95cd9de342ab7291d07303098317cdca38..HEAD -- src/lib/server/one-at-a-time.ts src/lib/server/user-store.ts src/lib/server/audit-log.ts
+git log --oneline 2e8206ea1adb80a28aa814314951ec0c02f453ec..HEAD -- src/lib/server/user-store.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts
 ```
 
-Move the sync commit forward only after you read those commits, confirm the gate and the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
+Move the sync commit forward only after you read those commits, confirm the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
 
 ## Extending it
 
-- **A new store action.** Add it to a scenario with the actions it can conflict with. Give it its audit action, or `null` when it is never audited. Update the scenario's `schedules` count after you check why it changed.
-- **A new store.** Add its readable state to `Seen` and `observe`, its tag to `Store`, and a mutant for it in `scripts/mutants.mjs`.
-- **A new awaited outside call.** Mock it through `gates.gate`, as `appendAudit` is. The explorer then also tries its success and its failure.
+- **A new store action.** Add it to a scenario with the actions it can conflict with: the same user, or the admins for anything that can change the admin count. Add a mutant that removes the lock or the transaction it relies on.
+- **A new table a request changes.** Read it in `observe`, so properties 3 and 4 cover it, and reset it in `reset`.
+- **A new await outside the database** (a mail, a file) inside a change. This check holds requests only at database locks. Hold the new call too, or test its ordering elsewhere, and say so here.
 
-### When tickets #26 to #31 land
+### When tickets #27 to #31 land
 
 Change this skill in the same pull request as the ticket. Never leave it passing against code that no longer runs.
 
-- **#26, users and links move to PostgreSQL.** Transactions and `SELECT … FOR UPDATE` replace the user store's queue, so nothing in memory is left for these scenarios. Delete them and their mutants, and delete `one-at-a-time.ts` if nothing imports it. The properties move to #26's database tests. "Two admins removing or demoting the last two admins at the same moment: exactly one is refused" is scenario 2 here. Keep `explore.ts` for #28. If #28 is not ready, mark this skill retired in its description.
-- **#27, sign-in sessions.** Sessions live in PostgreSQL. Their races (expiry, a removed user, a password set through a link) are database tests in #27, not scenarios here. Sign-in adds in-memory state only with #28.
-- **#28, throttling.** The counters are in memory (TD-08). A sign-in awaits password verification between reading the counters and recording a failure, which is the kind of interleaving this explorer checks. Add:
-  - **A `throttle` store** in `Seen`. Observe each (lower-cased email, IP) pair's and each IP's failures and the time its block ends, through what #28 exports. Reset it in `reset`.
+- **#27, sign-in sessions.** Sessions live in PostgreSQL. Add a `sessions` read to `observe` and `reset`, and scenarios here: a password set through a link while that user signs in (FR-02 ends every session of the user), and an admin removing a user while that user signs in (FR-07). Add a mutant that sets the password without deleting the sessions.
+- **#28, throttling.** The counters are in memory (TD-08). A sign-in awaits password verification between reading the counters and recording a failure, which is the kind of interleaving `explore.ts` checks. Write `src/lib/server/schedules/throttle.schedules.test.ts` on `explore.ts`, as `stores.schedules.test.ts` did for the in-memory user store before #26 (`git show b1d0cb8:src/lib/server/schedules/stores.schedules.test.ts`). Add:
+  - **A `throttle` store** in its `Seen`. Observe each (lower-cased email, IP) pair's and each IP's failures and the time its block ends, through what #28 exports. Reset it in `reset`.
   - **Gates on the sign-in's awaited outside calls**, through `vi.mock` as for `appendAudit`: the user lookup, the argon2 verification and the session insert.
   - **Ops**: sign-in attempts, each with a fixed `now`, email, password and IP.
   - **Scenarios**: three concurrent wrong passwords for one pair that already has two failures. The fifth failure blocks the pair and no failure is lost. The same email from another IP is not blocked. One IP with 18 earlier failures across accounts, and three attempts that cross 20, blocks the IP. The right password while blocked is refused. For the clock, give one attempt `now` at the block's start plus 15 minutes and one at just under, so the scenario shows the block lifting at exactly 15 minutes.
   - **Properties**: the counters and answers equal one attempt at a time in call order, and an attempt refused for a block does not reach password verification, if #28 decides that.
   - **Mutants**: record the failure before verification ends, and skip the per-IP counter.
-- **#29, the first-admin command.** It runs in its own process against PostgreSQL. Its race, two commands at once creating two first admins, or the command racing an admin action, needs two database connections. That is a test in #29, not here.
-- **#31, CI.** The schedule test is part of `pnpm test`, so CI's Vitest step runs it, with the PostgreSQL service the rest of the suite needs. It still checks only the in-memory user store. It is not a database concurrency test. `mutants.mjs` does not run in CI. It edits source files and runs the suite six times. Run it on your machine when the check or the covered code changes, and give its result in the pull request.
+- **#29, the first-admin command.** It runs in its own process, but its store function can run here as a request. Add a scenario of two first-admin commands at once and one racing an admin action, so exactly one first admin is created.
+- **#31, CI.** The schedule test is part of `pnpm test`, so CI's Vitest step runs it, with the PostgreSQL service the rest of the suite needs. The hold reads `pg_locks` and `pg_stat_activity`, which every role may read. `mutants.mjs` does not run in CI. It edits source files and runs the check five times. Run it on your machine when the check or the covered code changes, and give its result in the pull request.

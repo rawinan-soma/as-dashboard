@@ -9,34 +9,42 @@ import { join } from 'node:path';
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
+const STORE = 'src/lib/server/user-store.ts';
 const MUTANTS = [
 	{
-		name: 'user store skips the queue',
-		file: 'src/lib/server/user-store.ts',
-		from: 'const changes = oneAtATime();',
-		to: 'const changes = <T>(change: () => Promise<T>) => change();',
-		breaks: /one change at a time/
+		name: 'the last-admin check takes no row locks',
+		file: STORE,
+		from: "\t\t\t.orderBy(asc(users.id))\n\t\t\t.for('update');",
+		to: '\t\t\t.orderBy(asc(users.id));',
+		breaks: /the answer it gets one at a time/
 	},
 	{
-		name: 'user store swaps before its audit append',
-		file: 'src/lib/server/user-store.ts',
-		from: '\tawait appendAudit(db(), context, event);\n\tstate = next;',
-		to: '\tstate = next;\n\tawait appendAudit(db(), context, event);',
-		breaks: /invisible until its audit append ends/
+		name: 'the last-admin check reads the admins once',
+		file: STORE,
+		from: '\tawait lock();\n\tconst rows = await lock();',
+		to: '\tconst rows = await lock();',
+		breaks: /the answer it gets one at a time/
 	},
 	{
-		name: 'user store awaits work outside the gate',
-		file: 'src/lib/server/user-store.ts',
-		from: '\tawait appendAudit(db(), context, event);\n\tstate = next;',
-		to: '\tawait new Promise((resolve) => setTimeout(resolve, 0));\n\tawait appendAudit(db(), context, event);\n\tstate = next;',
-		breaks: /ungated async work/
+		name: 'issuing a link takes no lock on the user',
+		file: STORE,
+		from: '\t\tconst user = await lockUser(tx, userId);\n\t\tif (!user) return NOT_FOUND;\n\t\tconst { token, expiresAt } = await replaceLink(',
+		to: '\t\tconst [user] = await tx.select(lockedColumns).from(users).where(eq(users.id, userId));\n\t\tif (!user) return NOT_FOUND;\n\t\tconst { token, expiresAt } = await replaceLink(',
+		breaks: /the answer it gets one at a time/
 	},
 	{
-		name: 'a rejected change blocks the queue',
-		file: 'src/lib/server/one-at-a-time.ts',
-		from: 'last = run.catch(() => undefined);',
-		to: 'last = run;',
-		breaks: /is not refused by an earlier failed append/
+		name: 'adding a user ignores a concurrent add of the same email',
+		file: STORE,
+		from: '\t\t\t.onConflictDoNothing({ target: users.email })\n',
+		to: '',
+		breaks: /the answer it gets one at a time/
+	},
+	{
+		name: 'a new user commits before its audit insert',
+		file: STORE,
+		from: '\t\tconst [user] = await tx\n\t\t\t.insert(users)',
+		to: '\t\tconst [user] = await db()\n\t\t\t.insert(users)',
+		breaks: /invisible until its audit insert commits/
 	}
 ];
 
