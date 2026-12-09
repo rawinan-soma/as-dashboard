@@ -63,7 +63,7 @@ describe('users page list', () => {
 });
 
 describe('add a user (FR-05)', () => {
-	it('trims the fields, keeps the email’s case, and returns a 72-hour link at /setup', async () => {
+	it('trims the fields, lower-cases the email, and returns a 72-hour link at /setup', async () => {
 		const before = Date.now();
 		const outcome = await post('add', newUser);
 		const after = Date.now();
@@ -72,7 +72,7 @@ describe('add a user (FR-05)', () => {
 			code: 200,
 			action: 'add',
 			status: 'done',
-			link: { email: 'Malee.R@SSO-Test.example' }
+			link: { email: 'malee.r@sso-test.example' }
 		});
 		const link = (outcome as Extract<UsersOutcome, { action: 'add'; status: 'done' }>).link;
 		expect(link.url).toMatch(/^https:\/\/map\.example\.org\/setup\/[A-Za-z0-9_-]{43}$/);
@@ -80,7 +80,7 @@ describe('add a user (FR-05)', () => {
 		expect(expires).toBeGreaterThanOrEqual(before + HOURS_72);
 		expect(expires).toBeLessThanOrEqual(after + HOURS_72);
 
-		expect(row('Malee.R@SSO-Test.example')).toMatchObject({
+		expect(row('malee.r@sso-test.example')).toMatchObject({
 			realName: 'มาลี รักษ์ดี',
 			agency: 'สสอ.ทดสอบ',
 			role: 'viewer',
@@ -88,7 +88,7 @@ describe('add a user (FR-05)', () => {
 			linkExpiresAt: link.expiresAt,
 			isSelf: false
 		});
-		expect(linkHolder(tokenOf(outcome), new Date())).toBe('Malee.R@SSO-Test.example');
+		expect(linkHolder(tokenOf(outcome), new Date())).toBe('malee.r@sso-test.example');
 	});
 
 	it('refuses an email already in the list in any letter case, and keeps what was typed', async () => {
@@ -132,12 +132,12 @@ describe('add a user (FR-05)', () => {
 describe('issue a new link (FR-06)', () => {
 	it('leaves only the newest link working', async () => {
 		const first = tokenOf(await post('add', newUser));
-		const id = idOf('Malee.R@SSO-Test.example');
+		const id = idOf('malee.r@sso-test.example');
 		const second = await post('link', { userId: id });
 
 		expect(second).toMatchObject({ code: 200, action: 'link', status: 'done', userId: id });
 		expect(linkHolder(first, new Date())).toBeNull();
-		expect(linkHolder(tokenOf(second), new Date())).toBe('Malee.R@SSO-Test.example');
+		expect(linkHolder(tokenOf(second), new Date())).toBe('malee.r@sso-test.example');
 	});
 
 	it('keeps a set password working beside the new link', async () => {
@@ -166,14 +166,14 @@ describe('issue a new link (FR-06)', () => {
 describe('remove a user (FR-07)', () => {
 	it('removes the user and their link', async () => {
 		const token = tokenOf(await post('add', newUser));
-		const id = idOf('Malee.R@SSO-Test.example');
+		const id = idOf('malee.r@sso-test.example');
 		expect(await post('remove', { userId: id })).toEqual({
 			code: 200,
 			action: 'remove',
 			status: 'done',
 			userId: id
 		});
-		expect(row('Malee.R@SSO-Test.example')).toBeUndefined();
+		expect(row('malee.r@sso-test.example')).toBeUndefined();
 		expect(linkHolder(token, new Date())).toBeNull();
 	});
 

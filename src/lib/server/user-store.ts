@@ -16,7 +16,7 @@ interface SetupLink {
 
 interface StoredUser {
 	id: number;
-	/** Trimmed, in the case the admin typed it; compared without regard to case (OQ-20). */
+	/** Trimmed and lower-cased, so uniqueness ignores letter case (OQ-20, Backend Schema). */
 	email: string;
 	realName: string;
 	agency: string;
@@ -159,7 +159,7 @@ export function addUser(
 	| { ok: true; issued: IssuedToken }
 	| { ok: false; fieldErrors: Partial<Record<NewUserField, string>> } {
 	const values = {
-		email: input.email.trim(),
+		email: input.email.trim().toLowerCase(),
 		realName: input.realName.trim(),
 		agency: input.agency.trim()
 	};
