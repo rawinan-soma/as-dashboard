@@ -198,13 +198,13 @@
 									value={values?.[field] ?? ''}
 									aria-invalid={problem ? 'true' : undefined}
 									aria-describedby={problem ? `add-${field}-problem` : undefined}
-									class="mt-1 h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm focus-visible:border-accent aria-[invalid=true]:border-ink"
+									class="mt-1 h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm focus-visible:border-accent aria-[invalid=true]:border-error"
 									{@attach field === 'email' ? focusOnMount : undefined}
 								/>
 								{#if problem}
 									<p
 										id="add-{field}-problem"
-										class="mt-1 flex items-center gap-1.5 text-sm text-ink"
+										class="mt-1 flex items-center gap-1.5 text-sm text-error"
 									>
 										<Icon icon={CircleAlert} size={14} class="shrink-0" />
 										{problem}
@@ -246,7 +246,7 @@
 						ยกเลิก
 					</button>
 					{#if addError}
-						<p class="ml-2 flex items-center gap-1.5 text-sm text-ink" role="status">
+						<p class="ml-2 flex items-center gap-1.5 text-sm text-error" role="status">
 							<Icon icon={CircleAlert} size={14} class="shrink-0" />
 							{addError}
 						</p>
@@ -446,7 +446,7 @@
 						{#if refusal}
 							<tr class={edit ? 'bg-accent-tint/40' : ''}>
 								<td colspan="6" class="px-4 pb-2.5">
-									<p class="flex items-start gap-1.5 text-sm text-ink" role="status">
+									<p class="flex items-start gap-1.5 text-sm text-error" role="status">
 										<Icon icon={CircleAlert} size={14} class="mt-[3px] shrink-0" />
 										{refusal.message}
 									</p>

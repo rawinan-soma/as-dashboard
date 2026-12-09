@@ -217,7 +217,7 @@ Colour is rationed. One blue does every interactive job (selection, focus, the p
 
 Density is moderate and desk-first: 14px body text, 12px card gutters, hairline borders and soft 10px corners. The surface is flat; the only shadows sit where one layer overlaps another: the two floaters over the map (the side panel and the range card), the empty-map note, a faint upward shadow where the history dock meets the lists, and on admin pages the modal dialog and the row menu.
 
-The admin pages (users, import) carry the same material onto a white page: a centred column under the header, a page title and one line of plain explanation, then hairline-bordered tables and form cards with a Panel Grey footer for their actions. A failed check or a refused action is said in Ink beside a neutral alert icon, never in red, because red belongs to status.
+The admin pages (users, import) carry the same material onto a white page: a centred column under the header, a page title and one line of plain explanation, then hairline-bordered tables and form cards with a Panel Grey footer for their actions. A failed check or a refused action is said in red beside an alert icon, right where it happened. Red is the one status colour that also carries a second meaning, and only for errors; nothing decorative or merely important may borrow it.
 
 **Key Characteristics:**
 - Flat white cards on a cool grey panel, separated by 1px hairlines, not by shadow.
@@ -225,7 +225,7 @@ The admin pages (users, import) carry the same material onto a white page: a cen
 - Icon = sample type (house village, droplet water, fish aquatic animal, layers sediment) inside every status pin and chip; colour = status.
 - One Thai sans family (Anuphan) at three weights, tabular figures wherever numbers or dates align.
 - Desktop only, at least 1280px: fixed 56px header, the map full-bleed below it, a 380px side panel floating at its left that folds away to a tab.
-- Admin pages: a centred white column, hairline tables with a Panel Grey header row, and refusals in Ink with a neutral alert icon.
+- Admin pages: a centred white column, hairline tables with a Panel Grey header row, and errors in red with an alert icon.
 
 ## Colors
 
@@ -237,14 +237,14 @@ A cool, near-neutral grey scale carrying one saturated blue and a fixed traffic-
 - **Blue Wash** (accent-tint): hover fill of text buttons, the current menu item, the selected list row, in-range table rows (at 70%), text selection. On admin pages: the row being edited (at 40%), import rows about to be replaced (at 60%), and the drop zone while a file is dragged over it.
 
 ### Status (reserved)
-- **Exceeds Red** (status-red): exceeds limit, or detected in a village screening.
+- **Exceeds Red** (status-red): exceeds limit, or detected in a village screening. Also every error: a validation or refusal message with its icon, an invalid field's border, and the headline and icon of a rejected or failed import, through daisyUI's `error` colour, which resolves to this value (4.9:1 on Paper).
 - **Inorganic Yellow** (status-yellow): needs an inorganic test (aquatic animals only).
 - **Within Green** (status-green): within limit, including lab "not detected"; screened and not detected.
 - **Hollow Grey** (status-grey): the 2px outline and the icon of a site with no samples in the range, never a fill.
 - **Marker Edge** (marker-edge): the 1.25px outline around every filled status pin and chart dot, so yellow and green hold against the basemap; also the icon on yellow pins, where white falls to 1.7:1.
 
 ### Neutral
-- **Ink** (ink): body text, headings, the threshold line on history charts, every validation and refusal message with its alert icon, the border of an invalid field, and the modal backdrop (at 25%).
+- **Ink** (ink): body text, headings, the threshold line on history charts, and the modal backdrop (at 25%).
 - **Slate** (ink-muted): secondary text, legend labels, the bare type icons beside layer switches and list headings, and the dashed outline and icon of unscreened villages.
 - **Fog Slate** (ink-subtle): tertiary text, counts beside headings, axis labels, the history polyline, the sediment note line.
 - **Paper** (surface): header, cards, the range card, the map's empty-state pill.
@@ -254,7 +254,7 @@ A cool, near-neutral grey scale carrying one saturated blue and a fixed traffic-
 - **Bar Grey** (bar): monthly result bars outside the chosen range.
 
 ### Named Rules
-**The Status Is Reserved Rule.** Red, yellow, green and the grey outline mean status and nothing else. No error banner, success toast, warning chip or decoration may use them. daisyUI's `error`, `warning` and `success` theme colours are wired to these exact values, so those daisyUI variants are off-limits for anything that is not a status.
+**The Status Is Reserved Rule.** Red, yellow, green and the grey outline mean status, with one exception: red also marks an error (a validation or refusal message, its icon, an invalid field's border). No success toast, warning chip, highlight or decoration may use any of them. daisyUI's `error`, `warning` and `success` theme colours are wired to these exact values; use `error` for errors only, and never `warning` or `success` outside a status.
 
 **The One Blue Rule.** Every interactive state uses the accent family. There is no second accent: daisyUI's primary, secondary, accent and info all resolve to the same blue.
 
@@ -342,13 +342,13 @@ Four lines of 13px Slate text, each led by a 16 × 8px full pill: red, yellow an
 ### Inputs / Fields
 - **Text field and select:** 36px tall, Paper fill, 1px Strong Hairline border, 6px corners, 14px text, 12px side padding (10px on selects). A 12px Slate label sits 4px above, always visible; no placeholder stands in for a label. Focus keeps the global 2px Survey Blue outline and turns the border Survey Blue.
 - **Cell field:** the same field at 32px with 8px padding, used for inline edits inside a table row and the per-row role select. A disabled select drops to a Hairline border on Panel Grey with Slate text.
-- **Invalid:** the border turns Ink, and below the field a 14px Ink line led by a 14px lucide CircleAlert says what is wrong, linked by aria-describedby. Never red.
+- **Invalid:** the border turns Exceeds Red, and below the field a 14px red line led by a 14px lucide CircleAlert says what is wrong, linked by aria-describedby.
 - **Read-only value:** a field on Panel Grey that selects its whole value on focus, beside the button that copies it (the issued password setup link).
 - **Layer switches:** daisyUI small checkboxes in Survey Blue, each paired with the bare Slate icon of its sample type, in a two-column grid with 36px rows.
 - **Empty-sites switch:** daisyUI small toggle in Survey Blue.
 
 ### Refusal message
-A failed check or a refused action is a 14px Ink line led by a 14px lucide CircleAlert, placed where the action happened: under the field, beside the form's buttons, or in a full-width row under the table row it refers to. It is announced (role="status" or aria-live) and never coloured.
+A failed check or a refused action is a 14px Exceeds Red line led by a 14px lucide CircleAlert, placed where the action happened: under the field, beside the form's buttons, or in a full-width row under the table row it refers to. It is announced (role="status" or aria-live). A long list of problems (import errors by sheet) stays Ink under a red headline, so the page does not turn red.
 
 ### Table
 White table inside a 10px Hairline-bordered box that clips its corners. Header row on Panel Grey, 12px/500 Slate labels, left-aligned except numbers. Rows split by Hairline rules; cells padded 10px top and bottom and 12px at the sides, 16px at the outer edges; 13 to 14px text with tabular figures for dates and counts. The row's first cell is its row header. An empty value reads "ยังไม่ได้กรอก" in Fog Slate rather than a dash. A row in focus of an action takes Blue Wash; a row action column holds icon buttons right-aligned.
@@ -389,11 +389,11 @@ The history dock's card: status pin and place name, a status line, a Panel Grey 
 - **Do** set tabular figures on any count, value, date or code, and show years in the Buddhist era.
 - **Do** keep the basemap muted (saturate 0.4) so water stays pale blue and status owns the colour.
 - **Do** draw any place- or result-level mark as a pin holding its sample type's icon; use an icon-free pill for a key that spans types.
-- **Do** say a validation error or refusal in Ink with a lucide CircleAlert, next to the thing it refers to.
+- **Do** say a validation error or refusal in Exceeds Red (daisyUI `text-error`) with a lucide CircleAlert, next to the thing it refers to.
 - **Do** give every form field a visible label above it, and every view at most one Survey Blue primary button.
 
 ### Don't:
-- **Don't** use red, yellow, green or Hollow Grey for anything but status, including daisyUI `error`, `warning`, `success` variants, alerts and validation messages.
+- **Don't** use red, yellow, green or Hollow Grey for anything but status, except red for an error; no `warning` or `success` variants, toasts, highlights or decoration.
 - **Don't** introduce a second accent colour.
 - **Don't** give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.
 - **Don't** add a second font family.

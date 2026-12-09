@@ -30,7 +30,7 @@
 	};
 
 	const field =
-		'mt-1 h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm focus-visible:border-accent';
+		'mt-1 h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm focus-visible:border-accent aria-[invalid=true]:border-error';
 </script>
 
 <svelte:head>
@@ -52,6 +52,8 @@
 					autocomplete="username"
 					spellcheck="false"
 					required
+					aria-invalid={form ? 'true' : undefined}
+					aria-describedby={form ? 'refusal' : undefined}
 					bind:value={email}
 					class={field}
 					{@attach form ? undefined : focus}
@@ -66,6 +68,7 @@
 					type="password"
 					autocomplete="current-password"
 					required
+					aria-invalid={form ? 'true' : undefined}
 					aria-describedby={form ? 'refusal' : undefined}
 					class={field}
 					{@attach form ? focus : undefined}
@@ -75,7 +78,7 @@
 
 		<p
 			id="refusal"
-			class="tabular mt-3 flex items-start gap-1.5 text-sm text-ink empty:hidden"
+			class="tabular mt-3 flex items-start gap-1.5 text-sm text-error empty:hidden"
 			aria-live="polite"
 		>
 			{#if form}

@@ -271,7 +271,7 @@
 							{#if busy}
 								<Icon icon={LoaderCircle} size={20} class="animate-spin text-accent" />
 							{:else if phase.step === 'rejected' || phase.step === 'invalid' || phase.step === 'failed'}
-								<Icon icon={FileX} size={20} class="text-ink" />
+								<Icon icon={FileX} size={20} class="text-error" />
 							{:else if phase.step === 'ready' || phase.step === 'done'}
 								<Icon icon={CircleCheck} size={20} class="text-accent" />
 							{/if}
@@ -286,10 +286,10 @@
 								</p>
 								<p class="mt-0.5 text-sm text-ink-muted">อย่าปิดหน้านี้จนกว่าจะเสร็จ</p>
 							{:else if phase.step === 'rejected'}
-								<p class="mt-0.5 font-medium">ไม่รับไฟล์นี้ ไม่มีข้อมูลใดถูกนำเข้า</p>
+								<p class="mt-0.5 font-medium text-error">ไม่รับไฟล์นี้ ไม่มีข้อมูลใดถูกนำเข้า</p>
 								<p class="mt-0.5 text-sm text-ink">{phase.message}</p>
 							{:else if phase.step === 'invalid'}
-								<p class="tabular mt-0.5 font-medium">
+								<p class="tabular mt-0.5 font-medium text-error">
 									พบข้อผิดพลาด {count.format(phase.issueCount)} รายการ ใน {bySheet.length} sheet ไม่มีข้อมูลใดถูกนำเข้า
 								</p>
 								<p class="mt-0.5 text-sm text-ink-muted">
@@ -306,7 +306,7 @@
 								<p class="mt-0.5 font-medium">นำเข้าแล้ว แทนที่ {kindList(phase.replaced)}</p>
 								<p class="mt-0.5 text-sm text-ink-muted">เก็บไฟล์ต้นฉบับไว้ในประวัติการนำเข้าแล้ว</p>
 							{:else if phase.step === 'failed'}
-								<p class="mt-0.5 font-medium">นำเข้าไม่สำเร็จ ไม่มีอะไรเปลี่ยน</p>
+								<p class="mt-0.5 font-medium text-error">นำเข้าไม่สำเร็จ ไม่มีอะไรเปลี่ยน</p>
 								<p class="mt-0.5 text-sm text-ink">{phase.message}</p>
 							{/if}
 						</div>

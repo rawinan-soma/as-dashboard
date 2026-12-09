@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T08:08:19+00:00",
+  "generatedAt": "2026-12-09T08:20:31+00:00",
   "title": "Design System: Dashboard แผนที่สารหนู",
   "extensions": {
     "colorMeta": {
@@ -447,9 +447,9 @@
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input-field",
-      "description": "36px field with a visible Slate label; invalid turns the border Ink and adds an Ink message with a neutral alert icon, never red.",
+      "description": "36px field with a visible Slate label; invalid turns the border Exceeds Red and adds a red message with an alert icon.",
       "html": "<div class=\"ds-field\"><label for=\"ds-e\">อีเมล</label><input id=\"ds-e\" type=\"email\" value=\"somchai@example.go.th\"></div><div class=\"ds-field\"><label for=\"ds-e2\">อีเมล</label><input id=\"ds-e2\" type=\"email\" aria-invalid=\"true\" value=\"somchai@\"><p class=\"ds-problem\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg>อีเมลไม่ถูกต้อง</p></div>",
-      "css": ".ds-field { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:280px; margin-bottom:12px; } .ds-field label { display:block; font-size:12px; color: var(--color-ink-muted, #4a5361); } .ds-field input { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; box-sizing:border-box; margin-top:4px; height:36px; width:100%; padding:0 12px; font-size:14px; color: var(--color-ink, #141a23); background:#fff; border:1px solid var(--color-line-strong, #cdd4dd); border-radius:6px; } .ds-field input:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; border-color: var(--color-accent, #1f5fd6); } .ds-field input[aria-invalid=true] { border-color: var(--color-ink, #141a23); } .ds-problem { display:flex; align-items:center; gap:6px; margin:4px 0 0; font-size:14px; color: var(--color-ink, #141a23); }"
+      "css": ".ds-field { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:280px; margin-bottom:12px; } .ds-field label { display:block; font-size:12px; color: var(--color-ink-muted, #4a5361); } .ds-field input { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; box-sizing:border-box; margin-top:4px; height:36px; width:100%; padding:0 12px; font-size:14px; color: var(--color-ink, #141a23); background:#fff; border:1px solid var(--color-line-strong, #cdd4dd); border-radius:6px; } .ds-field input:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; border-color: var(--color-accent, #1f5fd6); } .ds-field input[aria-invalid=true] { border-color: var(--color-error, #d7301f); } .ds-problem { display:flex; align-items:center; gap:6px; margin:4px 0 0; font-size:14px; color: var(--color-error, #d7301f); }"
     },
     {
       "name": "Data Table",
@@ -470,19 +470,19 @@
   ],
   "narrative": {
     "northStar": "The Honest Field Map",
-    "overview": "This is the category standard for a map dashboard, executed at the finish level of mainstream map tools, with no themed world laid over it. A white header, a muted basemap running full-bleed beneath it, and two cards floating over the map: a cool light-grey side panel of white cards at the left and the range card at the top. The map answers where; the side panel answers how much and since when. Every visual decision exists to keep a status from saying more than its threshold allows.\n\nColour is rationed. One blue does every interactive job (selection, focus, the primary action, the range brush, the current menu item). Red, yellow, green and the hollow grey outline belong to status and appear nowhere else; the basemap is muted so nothing on the tiles competes with them. An icon carries the sample type, so a marker reads by two independent channels.\n\nDensity is moderate and desk-first: 14px body text, 12px card gutters, hairline borders and soft 10px corners. The surface is flat; the only shadows sit where one layer overlaps another: the two floaters over the map (the side panel and the range card), the empty-map note, a faint upward shadow where the history dock meets the lists, and on admin pages the modal dialog and the row menu.\n\nThe admin pages (users, import) carry the same material onto a white page: a centred column under the header, a page title and one line of plain explanation, then hairline-bordered tables and form cards with a Panel Grey footer for their actions. A failed check or a refused action is said in Ink beside a neutral alert icon, never in red, because red belongs to status.",
+    "overview": "This is the category standard for a map dashboard, executed at the finish level of mainstream map tools, with no themed world laid over it. A white header, a muted basemap running full-bleed beneath it, and two cards floating over the map: a cool light-grey side panel of white cards at the left and the range card at the top. The map answers where; the side panel answers how much and since when. Every visual decision exists to keep a status from saying more than its threshold allows.\n\nColour is rationed. One blue does every interactive job (selection, focus, the primary action, the range brush, the current menu item). Red, yellow, green and the hollow grey outline belong to status and appear nowhere else; the basemap is muted so nothing on the tiles competes with them. An icon carries the sample type, so a marker reads by two independent channels.\n\nDensity is moderate and desk-first: 14px body text, 12px card gutters, hairline borders and soft 10px corners. The surface is flat; the only shadows sit where one layer overlaps another: the two floaters over the map (the side panel and the range card), the empty-map note, a faint upward shadow where the history dock meets the lists, and on admin pages the modal dialog and the row menu.\n\nThe admin pages (users, import) carry the same material onto a white page: a centred column under the header, a page title and one line of plain explanation, then hairline-bordered tables and form cards with a Panel Grey footer for their actions. A failed check or a refused action is said in red beside an alert icon, right where it happened. Red is the one status colour that also carries a second meaning, and only for errors; nothing decorative or merely important may borrow it.",
     "keyCharacteristics": [
       "Flat white cards on a cool grey panel, separated by 1px hairlines, not by shadow.",
       "One blue accent for every interactive state; status colours reserved for status.",
       "Icon = sample type (house village, droplet water, fish aquatic animal, layers sediment) inside every status pin and chip; colour = status.",
       "One Thai sans family (Anuphan) at three weights, tabular figures wherever numbers or dates align.",
       "Desktop only, at least 1280px: fixed 56px header, the map full-bleed below it, a 380px side panel floating at its left that folds away to a tab.",
-      "Admin pages: a centred white column, hairline tables with a Panel Grey header row, and refusals in Ink with a neutral alert icon."
+      "Admin pages: a centred white column, hairline tables with a Panel Grey header row, and errors in red with an alert icon."
     ],
     "rules": [
       {
         "name": "The Status Is Reserved Rule",
-        "body": "Red, yellow, green and the grey outline mean status and nothing else. No error banner, success toast, warning chip or decoration may use them. daisyUI's `error`, `warning` and `success` theme colours are wired to these exact values, so those daisyUI variants are off-limits for anything that is not a status.",
+        "body": "Red, yellow, green and the grey outline mean status, with one exception: red also marks an error (a validation or refusal message, its icon, an invalid field's border). No success toast, warning chip, highlight or decoration may use any of them. daisyUI's `error`, `warning` and `success` theme colours are wired to these exact values; use `error` for errors only, and never `warning` or `success` outside a status.",
         "section": "colors"
       },
       {
@@ -523,11 +523,11 @@
       "**Do** set tabular figures on any count, value, date or code, and show years in the Buddhist era.",
       "**Do** keep the basemap muted (saturate 0.4) so water stays pale blue and status owns the colour.",
       "**Do** draw any place- or result-level mark as a pin holding its sample type's icon; use an icon-free pill for a key that spans types.",
-      "**Do** say a validation error or refusal in Ink with a lucide CircleAlert, next to the thing it refers to.",
+      "**Do** say a validation error or refusal in Exceeds Red (daisyUI `text-error`) with a lucide CircleAlert, next to the thing it refers to.",
       "**Do** give every form field a visible label above it, and every view at most one Survey Blue primary button."
     ],
     "donts": [
-      "**Don't** use red, yellow, green or Hollow Grey for anything but status, including daisyUI `error`, `warning`, `success` variants, alerts and validation messages.",
+      "**Don't** use red, yellow, green or Hollow Grey for anything but status, except red for an error; no `warning` or `success` variants, toasts, highlights or decoration.",
       "**Don't** introduce a second accent colour.",
       "**Don't** give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.",
       "**Don't** add a second font family.",

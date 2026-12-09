@@ -215,19 +215,18 @@ Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 20px, header 56px, side-panel 380p
 Radius: selector 4px, field 6px, box 10px, floating 12px, pill 9999px
 North Star: "The Honest Field Map"
 Rules:
-- The Status Is Reserved Rule. Red, yellow, green and the grey outline mean status and nothing else.
+- The Status Is Reserved Rule. Red, yellow, green and the grey outline mean status, with one exception: red also marks an error (a validation or refusal message, its icon, an invalid field's border).
 - The One Blue Rule. Every interactive state uses the accent family.
 - The Quiet Basemap Rule. The tile pane is filtered to a muted palette (saturate 0.4, brightness 1.03, contrast 0.92): water stays a pale blue so rivers and ponds still read, while the basemap's own greens and reds drop well below the status markers.
 - The Tabular Figures Rule. Any element that shows counts, values, dates or codes carries tabular figures so columns and readouts do not shimmer as values change.
 - The Buddhist Era Rule. Every displayed year is a Buddhist-era year, including chart and brush axis ticks.
-- The Two Floaters Rule. Exactly two cards float over the map: the side panel and the range card.
-- (+1 more)
+- (+2 more)
 Elevation:
 - Floating: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08)
 - Dock edge: 0 -4px 12px -6px rgb(20 26 35 / 0.12)
 - Map note: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)
 Don't:
-- Don't use red, yellow, green or Hollow Grey for anything but status, including daisyUI `error`, `warning`, `success` variants, alerts and validation messages.
+- Don't use red, yellow, green or Hollow Grey for anything but status, except red for an error; no `warning` or `success` variants, toasts, highlights or decoration.
 - Don't introduce a second accent colour.
 - Don't give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.
 - Don't add a second font family.
