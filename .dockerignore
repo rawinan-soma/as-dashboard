@@ -1,0 +1,12 @@
+# Allow-list: the build context holds only what the image is built from, so no .env, secret,
+# database dump or local run state can reach a layer (NFR-04).
+*
+!package.json
+!pnpm-lock.yaml
+!tsconfig.json
+!vite.config.ts
+!src
+!static
+!drizzle
+src/**/*.test.ts
+src/lib/server/fixtures
