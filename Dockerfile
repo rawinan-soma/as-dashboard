@@ -38,6 +38,13 @@ COPY --from=deps /app/node_modules node_modules
 COPY --from=build /app/build build
 COPY --from=build /commands/ ./
 COPY drizzle drizzle
+# The file list above is kept by hand, so check it here: Node links a command's whole import chain
+# before it runs, so a missing file fails with exit code 1, while both commands called with no
+# arguments and no database URL stop with exit code 2.
+RUN for command in migrate create-admin; do \
+	node "src/lib/server/db/cli/$command.ts" >/dev/null 2>&1; \
+	[ $? -eq 2 ] || { echo "$command.ts misses an imported file; add it to the list"; exit 1; }; \
+	done
 USER node
 EXPOSE 3000
 CMD ["node", "build"]

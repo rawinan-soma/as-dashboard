@@ -1,8 +1,13 @@
 # The production Compose project (TD-05, TD-17). On the LXC: copy .env.example to .env, fill in the
-# production section, then `docker compose up -d --build`. db starts, migrate applies the
-# migrations once as the schema owner, and only then does app start. No service publishes a port
-# (NFR-03): cloudflared reaches the app by its service name. Without CLOUDFLARE_TUNNEL_TOKEN,
-# cloudflared stays down and the rest still runs.
+# production section, `chmod 600 .env` (it holds the secrets), then `docker compose up -d --build`.
+# db starts, migrate applies the migrations once as the schema owner, and only then does app start.
+# No service publishes a port (NFR-03). In the tunnel's public hostname settings on Cloudflare, set
+# the service to http://app:3000: cloudflared reaches the app by its service name. Without
+# CLOUDFLARE_TUNNEL_TOKEN, cloudflared stays down and the rest still runs.
+#
+# Interim until #31: the operator builds the image on the server from this checkout (`build:` and
+# APP_IMAGE_TAG below). TD-18 deploys a tagged image from GHCR instead; #31 replaces `build:` with
+# `image: ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` and `docker compose pull`.
 name: as-dashboard
 
 x-logging: &logging
@@ -11,13 +16,14 @@ x-logging: &logging
     max-size: 10m
     max-file: '5'
 
+# Interim until #31 (see the header).
 x-app-image: &app-image
   image: as-dashboard:${APP_IMAGE_TAG:-local}
   build: .
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine3.25
     environment:
       POSTGRES_USER: as_dashboard_owner
       POSTGRES_PASSWORD: ${OWNER_DATABASE_PASSWORD:?set OWNER_DATABASE_PASSWORD in .env}
@@ -28,7 +34,10 @@ services:
       - db:/var/lib/postgresql
       - ./docker/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'as_dashboard_owner', '-d', 'as_dashboard']
+      # Over TCP: the entrypoint's temporary server that runs docker-entrypoint-initdb.d listens
+      # only on the Unix socket, so this stays unhealthy until the real server accepts migrate.
+      test:
+        ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'as_dashboard_owner', '-d', 'as_dashboard']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -37,6 +46,8 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # One-shot: it exits when the migrations are applied, so it has no restart policy and no
+  # healthcheck (TD-17). app waits for it to exit with 0.
   migrate:
     <<: *app-image
     command: ['node', 'src/lib/server/db/cli/migrate.ts']
@@ -82,6 +93,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0
     command: ['tunnel', '--no-autoupdate', 'run']
+    # The tunnel sends traffic to http://app:3000, set as the public hostname's service on Cloudflare.
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
       TUNNEL_METRICS: 127.0.0.1:20241
