@@ -1,13 +1,16 @@
 import { formatThaiDateTime } from '$lib/domain/dates';
 import type { UserRow } from './contract';
 
+/**
+ * What the "สถานะการเข้าใช้" cell says, from the derived states of the Backend Schema. The two
+ * parts read as one phrase, "รอตั้งรหัสผ่าน · ลิงก์หมดอายุแล้ว", and the page sets them on two lines.
+ */
 export interface AccessLabel {
-	text: string;
-	/** A second, quieter line: a newer link waiting while the old password still works (FR-06). */
-	note: string | null;
+	password: 'ตั้งรหัสผ่านแล้ว' | 'รอตั้งรหัสผ่าน';
+	/** Null only once a password is set and no newer link is usable. */
+	link: string | null;
 }
 
-/** What the "สถานะการเข้าใช้" cell says, from the derived states of the Backend Schema. */
 export function accessLabel(
 	row: Pick<UserRow, 'hasPassword' | 'linkExpiresAt'>,
 	now: Date
@@ -16,15 +19,16 @@ export function accessLabel(
 	const usable = until !== null && until > now;
 	if (row.hasPassword) {
 		return {
-			text: 'ตั้งรหัสผ่านแล้ว',
-			note: usable ? `มีลิงก์ใหม่ใช้ได้ถึง ${formatThaiDateTime(until)}` : null
+			password: 'ตั้งรหัสผ่านแล้ว',
+			link: usable ? `มีลิงก์ใหม่ใช้ได้ถึง ${formatThaiDateTime(until)}` : null
 		};
 	}
-	if (usable) {
-		return { text: `รอตั้งรหัสผ่าน · ลิงก์ใช้ได้ถึง ${formatThaiDateTime(until)}`, note: null };
-	}
 	return {
-		text: until === null ? 'รอตั้งรหัสผ่าน · ไม่มีลิงก์' : 'รอตั้งรหัสผ่าน · ลิงก์หมดอายุแล้ว',
-		note: null
+		password: 'รอตั้งรหัสผ่าน',
+		link: usable
+			? `ลิงก์ใช้ได้ถึง ${formatThaiDateTime(until)}`
+			: until === null
+				? 'ไม่มีลิงก์'
+				: 'ลิงก์หมดอายุแล้ว'
 	};
 }
