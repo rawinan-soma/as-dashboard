@@ -417,7 +417,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Post-conditions:**
 
 - After **5 failed attempts in 15 minutes** for one (account, IP) pair, that pair is blocked for **15 minutes**.
-- After **20 failed attempts in 15 minutes** from one IP, that IP is blocked. Successful attempts do not count (OQ-21).
+- After **20 failed attempts in 15 minutes** from one IP, that IP is blocked for **15 minutes** (#44). Successful attempts do not count (OQ-21).
 - A refused attempt tells the user how many minutes to wait (OQ-49).
 
 **Exception conditions:**
@@ -436,7 +436,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 > ⚠️ **There is no permanent lock and no per-account lock.** *Do not "fix" this.* With a per-account count alone, anyone who knows an email could keep its owner locked out by failing 5 times every 15 minutes. Issue #15 changed the count to the (account, IP) pair for that reason.
 
-**Source:** S7 · [#10](https://github.com/rawinan-soma/as-dashboard/issues/10) · [#15](https://github.com/rawinan-soma/as-dashboard/issues/15) · OQ-21, OQ-49
+**Source:** S7 · [#10](https://github.com/rawinan-soma/as-dashboard/issues/10) · [#15](https://github.com/rawinan-soma/as-dashboard/issues/15) · [#44](https://github.com/rawinan-soma/as-dashboard/issues/44) · OQ-21, OQ-49
 
 ### 4.5 FR-05: Add an authorized user
 
