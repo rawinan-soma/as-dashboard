@@ -1,0 +1,782 @@
+{
+  "id": "2a797535-2b9d-4f39-a31a-563578c73ffc",
+  "prevId": "1f91639c-0ea1-4fa4-8574-8f1564bb27ef",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.audit_log": {
+      "name": "audit_log",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "audit_log_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actor_email": {
+          "name": "actor_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "audit_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_email": {
+          "name": "target_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "user_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "import_id": {
+          "name": "import_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audit_log_import_id_imports_id_fk": {
+          "name": "audit_log_import_id_imports_id_fk",
+          "tableFrom": "audit_log",
+          "columnsFrom": [
+            "import_id"
+          ],
+          "tableTo": "imports",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "audit_log_import_id_check": {
+          "name": "audit_log_import_id_check",
+          "value": "(\"audit_log\".\"import_id\" IS NOT NULL) = (\"audit_log\".\"action\" = 'import')"
+        },
+        "audit_log_target_email_check": {
+          "name": "audit_log_target_email_check",
+          "value": "(\"audit_log\".\"target_email\" IS NOT NULL) = (\"audit_log\".\"action\" IN ('add_user', 'remove_user', 'issue_link', 'change_role'))"
+        },
+        "audit_log_role_check": {
+          "name": "audit_log_role_check",
+          "value": "(\"audit_log\".\"role\" IS NOT NULL) = (\"audit_log\".\"action\" IN ('add_user', 'change_role'))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.authorized_users": {
+      "name": "authorized_users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "authorized_users_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "real_name": {
+          "name": "real_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agency": {
+          "name": "agency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "user_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "authorized_users_email_key": {
+          "name": "authorized_users_email_key",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "authorized_users_email_lower_check": {
+          "name": "authorized_users_email_lower_check",
+          "value": "\"authorized_users\".\"email\" = lower(\"authorized_users\".\"email\")"
+        },
+        "authorized_users_email_at_check": {
+          "name": "authorized_users_email_at_check",
+          "value": "\"authorized_users\".\"email\" LIKE '%@%'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.environmental_samples": {
+      "name": "environmental_samples",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "environmental_samples_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "medium": {
+          "name": "medium",
+          "type": "sample_medium",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_code": {
+          "name": "site_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sample_date": {
+          "name": "sample_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "below_detection": {
+          "name": "below_detection",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "species": {
+          "name": "species",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tissue": {
+          "name": "tissue",
+          "type": "aquatic_tissue",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arsenic_form": {
+          "name": "arsenic_form",
+          "type": "arsenic_form",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "environmental_samples_site_date_idx": {
+          "name": "environmental_samples_site_date_idx",
+          "columns": [
+            {
+              "expression": "medium",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "site_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sample_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "environmental_samples_site_fk": {
+          "name": "environmental_samples_site_fk",
+          "tableFrom": "environmental_samples",
+          "columnsFrom": [
+            "medium",
+            "site_code"
+          ],
+          "tableTo": "sampling_sites",
+          "columnsTo": [
+            "medium",
+            "site_code"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "environmental_samples_result_or_below_detection_check": {
+          "name": "environmental_samples_result_or_below_detection_check",
+          "value": "\"environmental_samples\".\"below_detection\" = (\"environmental_samples\".\"result\" IS NULL)"
+        },
+        "environmental_samples_result_check": {
+          "name": "environmental_samples_result_check",
+          "value": "\"environmental_samples\".\"result\" >= 0"
+        },
+        "environmental_samples_aquatic_columns_check": {
+          "name": "environmental_samples_aquatic_columns_check",
+          "value": "(\"environmental_samples\".\"medium\" = 'aquatic_animal') = (\"environmental_samples\".\"species\" IS NOT NULL AND \"environmental_samples\".\"tissue\" IS NOT NULL AND \"environmental_samples\".\"arsenic_form\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.imports": {
+      "name": "imports",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "imports_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_kinds": {
+          "name": "data_kinds",
+          "type": "data_kind[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imported_by_email": {
+          "name": "imported_by_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "imports_data_kinds_check": {
+          "name": "imports_data_kinds_check",
+          "value": "cardinality(\"imports\".\"data_kinds\") >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.password_setup_links": {
+      "name": "password_setup_links",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "password_setup_links_user_id_key": {
+          "name": "password_setup_links_user_id_key",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "password_setup_links_user_id_authorized_users_id_fk": {
+          "name": "password_setup_links_user_id_authorized_users_id_fk",
+          "tableFrom": "password_setup_links",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "authorized_users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sampling_sites": {
+      "name": "sampling_sites",
+      "schema": "",
+      "columns": {
+        "medium": {
+          "name": "medium",
+          "type": "sample_medium",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_code": {
+          "name": "site_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site_name": {
+          "name": "site_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lat": {
+          "name": "lat",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lon": {
+          "name": "lon",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "sampling_sites_medium_site_code_pk": {
+          "name": "sampling_sites_medium_site_code_pk",
+          "columns": [
+            "medium",
+            "site_code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sessions": {
+      "name": "sessions",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sessions_user_id_idx": {
+          "name": "sessions_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "sessions_user_id_authorized_users_id_fk": {
+          "name": "sessions_user_id_authorized_users_id_fk",
+          "tableFrom": "sessions",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "authorized_users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.village_screenings": {
+      "name": "village_screenings",
+      "schema": "",
+      "columns": {
+        "village_code": {
+          "name": "village_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "screening_date": {
+          "name": "screening_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tested_count": {
+          "name": "tested_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "high_count": {
+          "name": "high_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "village_screenings_village_code_villages_village_code_fk": {
+          "name": "village_screenings_village_code_villages_village_code_fk",
+          "tableFrom": "village_screenings",
+          "columnsFrom": [
+            "village_code"
+          ],
+          "tableTo": "villages",
+          "columnsTo": [
+            "village_code"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "village_screenings_village_code_screening_date_pk": {
+          "name": "village_screenings_village_code_screening_date_pk",
+          "columns": [
+            "village_code",
+            "screening_date"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "village_screenings_tested_count_check": {
+          "name": "village_screenings_tested_count_check",
+          "value": "\"village_screenings\".\"tested_count\" >= 0"
+        },
+        "village_screenings_high_count_check": {
+          "name": "village_screenings_high_count_check",
+          "value": "\"village_screenings\".\"high_count\" >= 0"
+        },
+        "village_screenings_high_within_tested_check": {
+          "name": "village_screenings_high_within_tested_check",
+          "value": "\"village_screenings\".\"high_count\" <= \"village_screenings\".\"tested_count\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.villages": {
+      "name": "villages",
+      "schema": "",
+      "columns": {
+        "village_code": {
+          "name": "village_code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "village_name": {
+          "name": "village_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moo": {
+          "name": "moo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "subdistrict": {
+          "name": "subdistrict",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "district": {
+          "name": "district",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "province": {
+          "name": "province",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lat": {
+          "name": "lat",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lon": {
+          "name": "lon",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "villages_village_code_check": {
+          "name": "villages_village_code_check",
+          "value": "\"villages\".\"village_code\" ~ '^[0-9]{8}$'"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.aquatic_tissue": {
+      "name": "aquatic_tissue",
+      "schema": "public",
+      "values": [
+        "เนื้อ",
+        "ทั้งตัว",
+        "อื่นๆ"
+      ]
+    },
+    "public.arsenic_form": {
+      "name": "arsenic_form",
+      "schema": "public",
+      "values": [
+        "total",
+        "inorganic"
+      ]
+    },
+    "public.audit_action": {
+      "name": "audit_action",
+      "schema": "public",
+      "values": [
+        "import",
+        "add_user",
+        "remove_user",
+        "issue_link",
+        "change_role"
+      ]
+    },
+    "public.data_kind": {
+      "name": "data_kind",
+      "schema": "public",
+      "values": [
+        "village",
+        "water",
+        "aquatic_animal",
+        "sediment"
+      ]
+    },
+    "public.sample_medium": {
+      "name": "sample_medium",
+      "schema": "public",
+      "values": [
+        "water",
+        "aquatic_animal",
+        "sediment"
+      ]
+    },
+    "public.user_role": {
+      "name": "user_role",
+      "schema": "public",
+      "values": [
+        "viewer",
+        "admin"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,11 +1,13 @@
-import type { UserRole } from '$lib/domain/model';
+import type { SessionUser } from '$lib/server/session';
 
 declare global {
 	namespace App {
 		interface Locals {
-			role: UserRole;
-			/** Who is acting; stored on each import. A fixed dev address until sign-in exists. */
-			email: string;
+			/**
+			 * The signed-in user, read fresh on every request by the Session guard in `handle` (FR-03).
+			 * Null only on the public routes, sign-in and the set-password page.
+			 */
+			user: SessionUser | null;
 		}
 	}
 }

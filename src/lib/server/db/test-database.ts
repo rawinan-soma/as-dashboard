@@ -70,7 +70,7 @@ export function useTestDatabase(): TestDatabase {
 		},
 		seedUsers: async (now = new Date()) => {
 			await asOwner(
-				(sql) => sql`TRUNCATE authorized_users, password_setup_links RESTART IDENTITY`,
+				(sql) => sql`TRUNCATE authorized_users, password_setup_links, sessions RESTART IDENTITY`,
 				name
 			);
 			await seedUsers(db(), now);

@@ -10,6 +10,7 @@ import {
 	type Context,
 	type IssuedToken
 } from '$lib/server/user-store';
+import { signedIn } from '$lib/server/session-guard';
 import {
 	USER_ROLES,
 	type IssuedLink,
@@ -19,7 +20,7 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => ({
-	users: await userRows(locals.email)
+	users: await userRows(signedIn(locals).email)
 })) satisfies PageServerLoad;
 
 function text(form: FormData, name: string): string {
@@ -39,7 +40,10 @@ function userId(form: FormData): number {
 	return id;
 }
 
-const context = (locals: App.Locals): Context => ({ actor: locals.email, now: new Date() });
+const context = (locals: App.Locals): Context => ({
+	actor: signedIn(locals).email,
+	now: new Date()
+});
 
 const linkFor = (origin: string, issued: IssuedToken): IssuedLink => ({
 	email: issued.email,

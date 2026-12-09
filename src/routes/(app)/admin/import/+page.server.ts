@@ -5,6 +5,7 @@ import type { ImportOutcome, ImportPageData } from '$lib/import/contract';
 import { currentKinds, importHistory, replaceKinds } from '$lib/server/data-store';
 import type { CheckResult } from '$lib/server/import/check';
 import { checkFile } from '$lib/server/import/check-file';
+import { signedIn } from '$lib/server/session-guard';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async (): Promise<ImportPageData> => ({
@@ -63,7 +64,7 @@ export const actions = {
 		if ('outcome' in checked) return fail(400, checked.outcome);
 		try {
 			const record = await replaceKinds(
-				{ actor: locals.email, now: new Date() },
+				{ actor: signedIn(locals).email, now: new Date() },
 				{ fileName: checked.fileName, content: checked.bytes, data: checked.ready.data }
 			);
 			return {

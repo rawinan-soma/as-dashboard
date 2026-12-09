@@ -17,7 +17,10 @@ async function post(action: 'check' | 'import', fileName: string, bytes: Uint8Ar
 	const form = new FormData();
 	form.set('file', new File([bytes.slice()], fileName));
 	const request = new Request('http://local/admin/import', { method: 'POST', body: form });
-	const event = { request, locals: { role: 'admin', email: 'admin@test.local' } } as ActionEvent;
+	const event = {
+		request,
+		locals: { user: { id: 1, email: 'admin@test.local', role: 'admin' } }
+	} as ActionEvent;
 	const result = await actions[action](event);
 	return isActionFailure(result) ? Object.assign({ status: result.status }, result.data) : result;
 }

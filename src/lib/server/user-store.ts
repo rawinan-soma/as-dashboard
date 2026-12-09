@@ -14,7 +14,7 @@ import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
 import { appendAudit, type Context } from './audit-log';
 import { db, type Transaction } from './db/client';
-import { authorizedUsers, passwordSetupLinks } from './db/schema';
+import { authorizedUsers, passwordSetupLinks, sessions } from './db/schema';
 import { hashToken, newSetupLink } from './setup-link';
 
 export type { Context };
@@ -74,9 +74,9 @@ export async function linkHolder(token: string, now: Date): Promise<string | nul
 }
 
 /**
- * FR-02: uses up a usable link and stores the password's argon2 hash. Returns the email, or null
- * and changes nothing. Deleting the link row is the check: when it finds no row, the link was
- * used, replaced or expired meanwhile.
+ * FR-02: uses up a usable link, stores the password's argon2 hash and ends every session of the
+ * user, in one transaction. Returns the email, or null and changes nothing. Deleting the link row
+ * is the check: when it finds no row, the link was used, replaced or expired meanwhile.
  */
 export async function useLink(token: string, password: string, now: Date): Promise<string | null> {
 	const tokenHash = hashToken(token);
@@ -102,6 +102,7 @@ export async function useLink(token: string, password: string, now: Date): Promi
 			.update(authorizedUsers)
 			.set({ passwordHash })
 			.where(eq(authorizedUsers.id, link.userId));
+		await tx.delete(sessions).where(eq(sessions.userId, link.userId));
 		return user.email;
 	});
 }
@@ -223,7 +224,7 @@ export async function issueLink(
 	});
 }
 
-/** FR-07: the user goes with their link (the foreign key cascades). Sessions do not exist yet. */
+/** FR-07: the user goes with their sessions and link (the foreign keys cascade). */
 export async function removeUser(context: Context, userId: number): Promise<Result> {
 	return db().transaction(async (tx) => {
 		const { user, admins } = await lockUserAndAdmins(tx, userId);

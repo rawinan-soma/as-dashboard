@@ -17,7 +17,11 @@ async function post(action: Action, fields: Record<string, string | number>, act
 	for (const [name, value] of Object.entries(fields)) form.set(name, String(value));
 	const url = new URL(`https://map.example.org/admin/users?/${action}`);
 	const request = new Request(url, { method: 'POST', body: form });
-	const event = { request, url, locals: { role: 'admin', email: actor } } as ActionEvent;
+	const event = {
+		request,
+		url,
+		locals: { user: { id: 1, email: actor, role: 'admin' } }
+	} as ActionEvent;
 	const run = actions[action] as (event: ActionEvent) => Promise<unknown>;
 	const result = await run(event);
 	return isActionFailure(result)
@@ -26,7 +30,7 @@ async function post(action: Action, fields: Record<string, string | number>, act
 }
 
 const rows = async (actor = ME) =>
-	(await load({ locals: { role: 'admin', email: actor } } as never)).users;
+	(await load({ locals: { user: { id: 1, email: actor, role: 'admin' } } } as never)).users;
 const row = async (email: string) => (await rows()).find((r) => r.email === email);
 const idOf = async (email: string) => (await row(email))!.id;
 
