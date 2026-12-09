@@ -69,6 +69,52 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  # The Playwright flows and the pilot timing targets (NFR-14, NFR-15) on the built app, in Chromium
+  # and Firefox. playwright.config.ts builds the app and starts it on a database of its own.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.25
+        env:
+          POSTGRES_USER: as_dashboard_owner
+          POSTGRES_PASSWORD: ci-owner-password
+          POSTGRES_DB: as_dashboard
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U as_dashboard_owner -d as_dashboard"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://as_dashboard_app:ci-app-password@127.0.0.1:5432/as_dashboard
+      MIGRATE_DATABASE_URL: postgres://as_dashboard_owner:ci-owner-password@127.0.0.1:5432/as_dashboard
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same init step as in check: the app role.
+      - name: Create the app role
+        run: |
+          docker cp docker/db-init/. "$POSTGRES_ID:/tmp/db-init"
+          for script in docker/db-init/*.sh; do
+            docker exec -e APP_DATABASE_PASSWORD=ci-app-password "$POSTGRES_ID" \
+              sh "/tmp/db-init/$(basename "$script")"
+          done
+        env:
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec playwright install --with-deps chromium-headless-shell firefox
+      - run: pnpm test:e2e
+
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -109,9 +155,9 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Runs only for a push to main, and only when check and image both passed.
+  # Runs only for a push to main, and only when check, e2e and image all passed.
   publish:
-    needs: [check, image]
+    needs: [check, e2e, image]
     if: needs.image.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
