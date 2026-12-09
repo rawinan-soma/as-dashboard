@@ -48,8 +48,9 @@ jobs:
       - name: Create the app role
         run: |
           docker cp docker/db-init/. "$POSTGRES_ID:/tmp/db-init"
-          for script in /tmp/db-init/*.sh; do
-            docker exec -e APP_DATABASE_PASSWORD=ci-app-password "$POSTGRES_ID" sh "$script"
+          for script in docker/db-init/*.sh; do
+            docker exec -e APP_DATABASE_PASSWORD=ci-app-password "$POSTGRES_ID" \
+              sh "/tmp/db-init/$(basename "$script")"
           done
         env:
           POSTGRES_ID: ${{ job.services.postgres.id }}
