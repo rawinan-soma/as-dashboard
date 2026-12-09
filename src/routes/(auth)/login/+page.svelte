@@ -4,14 +4,18 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { CircleAlert, LoaderCircle } from 'lucide';
+	import AccessContactLinks from '$lib/components/AccessContactLinks.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import Toast from '$lib/components/Toast.svelte';
 	import { refusalMessage, type SignInRefusal } from '$lib/auth/contract';
 	import type { PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: SignInRefusal | null } = $props();
 
 	// Bound, not a one-way `value`: that emptied the field while the request ran.
-	let email = $state(untrack(() => form?.email ?? ''));
+	let email = $state(untrack(() => form?.email ?? data.passwordSet ?? ''));
+	// Back from setting a password (SC-02), the email is known, so the password is what to type.
+	const focusPassword = $derived(form !== null || data.passwordSet !== null);
 	let pending = $state(false);
 	let password: HTMLInputElement;
 
@@ -37,6 +41,10 @@
 	<title>เข้าระบบ · Dashboard แผนที่สารหนู</title>
 </svelte:head>
 
+{#if data.passwordSet}
+	<Toast message="ตั้งรหัสผ่านแล้ว เข้าระบบด้วยรหัสผ่านใหม่" />
+{/if}
+
 <div class="w-full max-w-[380px] rounded-[10px] border border-line bg-surface">
 	<form method="POST" class="px-6 pt-6 pb-6" use:enhance={submit}>
 		<h1 class="text-lg font-semibold tracking-[-0.005em]">Dashboard แผนที่สารหนู</h1>
@@ -56,7 +64,7 @@
 					aria-describedby={form ? 'refusal' : undefined}
 					bind:value={email}
 					class={field}
-					{@attach form ? undefined : focus}
+					{@attach focusPassword ? undefined : focus}
 				/>
 			</div>
 			<div>
@@ -71,7 +79,7 @@
 					aria-invalid={form ? 'true' : undefined}
 					aria-describedby={form ? 'refusal' : undefined}
 					class={field}
-					{@attach form ? focus : undefined}
+					{@attach focusPassword ? focus : undefined}
 				/>
 			</div>
 		</div>
@@ -105,26 +113,7 @@
 		{#if data.contact}
 			{@const { name, phone, email } = data.contact}
 			<p>ลืมรหัสผ่านหรือยังไม่มีบัญชี ติดต่อ{name ? ` ${name}` : 'ผู้ดูแลระบบ'}</p>
-			{#if phone || email}
-				<p class="tabular mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
-					{#if phone}
-						<a
-							href="tel:{phone.replace(/[^\d+]/g, '')}"
-							class="font-medium text-accent-strong underline-offset-3 hover:underline"
-						>
-							{phone}
-						</a>
-					{/if}
-					{#if email}
-						<a
-							href="mailto:{email}"
-							class="font-medium [overflow-wrap:anywhere] text-accent-strong underline-offset-3 hover:underline"
-						>
-							{email}
-						</a>
-					{/if}
-				</p>
-			{/if}
+			<AccessContactLinks {phone} {email} />
 		{:else}
 			<p>ลืมรหัสผ่านหรือยังไม่มีบัญชี ขอลิงก์ตั้งรหัสผ่านจากผู้ดูแลระบบ</p>
 		{/if}
