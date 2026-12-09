@@ -11,15 +11,27 @@ const EMAIL = 'first.admin@verify.example';
 const PASSWORD = 'verify-first-admin-1234';
 const masked = (link) => link.replace(/[^/]+$/, '<token>');
 
-export async function run({ page, context, base, run, open, step, note }) {
-	const databaseUrl = (await readFile(join(run, 'database'), 'utf8')).trim();
+export async function run({ page, context, base, run, mode, open, step, note }) {
 	// The operator's command, as it runs in the app container: plain Node, ORIGIN and DATABASE_URL.
+	// A --compose launch runs it inside the app container, with the container's own environment.
+	const script = 'src/lib/server/db/cli/create-admin.ts';
+	const project = mode === 'compose' && (await readFile(join(run, 'project'), 'utf8')).trim();
+	const invocation = project
+		? { file: 'docker', args: ['compose', '-p', project, 'exec', '-T', 'app', 'node', script] }
+		: {
+				file: process.execPath,
+				args: [script],
+				env: {
+					ORIGIN: base,
+					DATABASE_URL: (await readFile(join(run, 'database'), 'utf8')).trim()
+				}
+			};
 	const command = async (email) => {
 		try {
 			const { stdout, stderr } = await promisify(execFile)(
-				process.execPath,
-				['src/lib/server/db/cli/create-admin.ts', email],
-				{ env: { ...process.env, ORIGIN: base, DATABASE_URL: databaseUrl } }
+				invocation.file,
+				[...invocation.args, email],
+				{ env: { ...process.env, ...invocation.env } }
 			);
 			return { code: 0, stdout, stderr };
 		} catch (failed) {

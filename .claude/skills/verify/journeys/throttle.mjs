@@ -1,10 +1,8 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { expect } from 'playwright/test';
 import { ACCOUNTS } from '../scripts/accounts.mjs';
 
 export const role = 'none';
-export const launch = 'built';
+export const launch = ['built', 'compose'];
 export const expectedConsole = /status of (400|429)/;
 
 const REFUSAL = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
@@ -12,7 +10,7 @@ const THROTTLED = 'เข้าระบบไม่สำเร็จหลา�
 const IP_A = '198.51.100.28';
 const IP_B = '203.0.113.28';
 
-export async function run({ page, context, base, run, open, step, note }) {
+export async function run({ page, context, base, serverLog, open, step, note }) {
 	const { email, password } = ACCOUNTS.viewer;
 	const wrongPassword = `${password}-wrong-28`;
 	const submit = page.getByRole('button', { name: 'เข้าระบบ', exact: true });
@@ -59,7 +57,7 @@ export async function run({ page, context, base, run, open, step, note }) {
 	note('rightPasswordFromB', page.url());
 	await step('signed-in-from-b');
 
-	const log = await readFile(join(run, 'log'), 'utf8');
+	const log = await serverLog();
 	const typed = log.split('\n').filter((line) => line.includes(email) || line.includes(wrongPassword));
 	expect(typed, 'the log holds the one sign-in line and nothing typed into a refused form').toEqual([
 		`sign-in: ${email}`

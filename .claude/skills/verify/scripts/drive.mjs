@@ -32,10 +32,13 @@ if (!(await access(join(run, 'database')).then(() => true, () => false))) {
 	process.exit(2);
 }
 
-// A journey that needs the client IP from `cf-connecting-ip` exports `launch = 'built'`.
+// A journey that needs the production server settings (the client IP from `cf-connecting-ip`, the
+// body size limit) exports `launch`, the modes it runs on, such as `['built', 'compose']`.
 const mode = (await readFile(join(run, 'mode'), 'utf8').catch(() => 'dev')).trim();
-if (journey.launch === 'built' && mode !== 'built') {
-	console.error(`journey ${name} needs an instance from launch.sh ${port} --built; this one is ${mode}`);
+const launches = [journey.launch ?? []].flat();
+if (launches.length > 0 && !launches.includes(mode)) {
+	const want = launches.map((launch) => `--${launch}`).join(' or ');
+	console.error(`journey ${name} needs an instance from launch.sh ${port} ${want}; this one is ${mode}`);
 	process.exit(2);
 }
 
@@ -45,6 +48,15 @@ if ((journey.users ?? 'seed') !== users) {
 	const want = journey.users === 'none' ? 'launch.sh <port> --no-users' : 'launch.sh <port> without --no-users';
 	console.error(`journey ${name} needs an instance from ${want}; this one has users=${users}`);
 	process.exit(2);
+}
+
+/** The server's log so far: the app container's output on a --compose launch, else `<run>/log`. */
+async function serverLog() {
+	if (mode !== 'compose') return readFile(join(run, 'log'), 'utf8');
+	const project = (await readFile(join(run, 'project'), 'utf8')).trim();
+	return execFileSync('docker', ['compose', '-p', project, 'logs', '--no-color', '--no-log-prefix', 'app'], {
+		encoding: 'utf8'
+	});
 }
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -129,7 +141,7 @@ const open = async (path, target = page) => {
 
 let error = null;
 try {
-	await journey.run({ page, context, base, evidence, run, open, step, note });
+	await journey.run({ page, context, base, evidence, run, mode, serverLog, open, step, note });
 	if (consoleErrors.length) throw new Error(`browser errors: ${consoleErrors.join(' | ')}`);
 } catch (e) {
 	error = e instanceof Error ? e.stack : String(e);

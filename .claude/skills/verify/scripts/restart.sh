@@ -6,6 +6,13 @@ set -euo pipefail
 port=${1:?usage: restart.sh <port>}
 root=$(git rev-parse --show-toplevel)
 run=$root/.verify/run/$port
+if [[ -f $run/project ]]; then
+	# A --compose launch: stop the app container only, keeping db and its volume.
+	docker compose -p "$(cat "$run/project")" stop app >/dev/null 2>&1
+	for _ in $(seq 1 40); do ss -ltnH "sport = :$port" | grep -q . || break; sleep 0.25; done
+	echo "stopped the app container of $(cat "$run/project"); starting it again on the same database"
+	exec "$root/.claude/skills/verify/scripts/launch.sh" "$port" --keep-database
+fi
 [[ -f $run/pid && -f $run/database ]] || { echo "no instance started by this skill on port $port" >&2; exit 1; }
 pid=$(cat "$run/pid")
 alive() { pgrep -s "$pid" >/dev/null; }
