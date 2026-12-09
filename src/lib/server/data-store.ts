@@ -6,6 +6,7 @@
 import { DATA_KINDS, type DataKind, type SampleMedium } from '$lib/domain/model';
 import type { CurrentKind, ImportRecord } from '$lib/import/contract';
 import * as fixture from './fixtures/district';
+import { oneAtATime } from './one-at-a-time';
 import type { Dataset, KindData } from './rows';
 
 export interface StoredImport extends ImportRecord {
@@ -40,12 +41,13 @@ function initialState(): State {
 }
 
 let state: State = initialState();
+const changes = oneAtATime();
 
-export function currentData(): Dataset {
+export async function currentData(): Promise<Dataset> {
 	return state.data;
 }
 
-export function currentKinds(): CurrentKind[] {
+export async function currentKinds(): Promise<CurrentKind[]> {
 	return DATA_KINDS.map((kind) => ({
 		kind,
 		count: { places: state.data[kind].places.length, results: state.data[kind].results.length },
@@ -54,7 +56,7 @@ export function currentKinds(): CurrentKind[] {
 }
 
 /** Newest first, without file content. */
-export function importHistory(): ImportRecord[] {
+export async function importHistory(): Promise<ImportRecord[]> {
 	return state.imports
 		.map(({ id, fileName, kinds, importedBy, importedAt }) => ({
 			id,
@@ -66,7 +68,7 @@ export function importHistory(): ImportRecord[] {
 		.reverse();
 }
 
-export function storedImport(id: number): StoredImport | undefined {
+export async function storedImport(id: number): Promise<StoredImport | undefined> {
 	return state.imports.find((record) => record.id === id);
 }
 
@@ -80,41 +82,43 @@ export interface Replacement {
 	 * Runs inside the swap with the new record, before the new state is visible. The audit entry
 	 * (FR-24) goes here: if it throws, nothing changes (OQ-26).
 	 */
-	audit?: (record: ImportRecord) => void;
+	audit?: (record: ImportRecord) => Promise<unknown>;
 }
 
 /** Replaces every kind in `data` and stores the original file, all or nothing. */
-export function replaceKinds({
+export async function replaceKinds({
 	fileName,
 	content,
 	data,
 	importedBy,
 	now,
 	audit
-}: Replacement): ImportRecord {
-	const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
-	if (kinds.length === 0) throw new Error('An import must replace at least one kind');
+}: Replacement): Promise<ImportRecord> {
+	return changes(async () => {
+		const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
+		if (kinds.length === 0) throw new Error('An import must replace at least one kind');
 
-	const importedAt = now.toISOString();
-	const record: StoredImport = {
-		id: (state.imports.at(-1)?.id ?? 0) + 1,
-		fileName,
-		kinds,
-		importedBy,
-		importedAt,
-		content: content.slice()
-	};
-	const next: State = {
-		data: { ...state.data, ...Object.fromEntries(kinds.map((kind) => [kind, data[kind]])) },
-		importedAt: {
-			...state.importedAt,
-			...Object.fromEntries(kinds.map((kind) => [kind, importedAt]))
-		},
-		imports: [...state.imports, record]
-	};
-	audit?.(record);
-	state = next;
-	return importHistory()[0];
+		const importedAt = now.toISOString();
+		const record: StoredImport = {
+			id: (state.imports.at(-1)?.id ?? 0) + 1,
+			fileName,
+			kinds,
+			importedBy,
+			importedAt,
+			content: content.slice()
+		};
+		const next: State = {
+			data: { ...state.data, ...Object.fromEntries(kinds.map((kind) => [kind, data[kind]])) },
+			importedAt: {
+				...state.importedAt,
+				...Object.fromEntries(kinds.map((kind) => [kind, importedAt]))
+			},
+			imports: [...state.imports, record]
+		};
+		await audit?.(record);
+		state = next;
+		return (await importHistory())[0];
+	});
 }
 
 /** Test-only: back to the fixture with no imports. */

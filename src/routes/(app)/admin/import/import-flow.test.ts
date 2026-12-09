@@ -20,7 +20,7 @@ async function post(action: 'check' | 'import', fileName: string, bytes: Uint8Ar
 	return isActionFailure(result) ? Object.assign({ status: result.status }, result.data) : result;
 }
 
-const pageData = () => load();
+const pageData = async () => (await load())!;
 
 beforeEach(() => {
 	resetStore();
@@ -38,22 +38,22 @@ describe('import page', () => {
 			fileName,
 			replaces: [{ kind: 'village', count: { places: 2, results: 3 } }]
 		});
-		expect(pageData().history).toEqual([]);
+		expect((await pageData()).history).toEqual([]);
 
 		expect(await post('import', fileName, bytes)).toEqual({
 			step: 'done',
 			fileName,
 			replaced: ['village']
 		});
-		const { current, history } = pageData();
+		const { current, history } = await pageData();
 		expect(current.map((k) => k.kind)).toEqual(['village', 'water', 'aquatic_animal', 'sediment']);
 		expect(current[0].count).toEqual({ places: 2, results: 3 });
 		expect(current[1].importedAt).toBeNull();
 		expect(history).toMatchObject([
 			{ id: 1, fileName, kinds: ['village'], importedBy: 'admin@test.local' }
 		]);
-		expect(loadMapData().villages.map((v) => v.code)).toEqual(['88000001', '88000002']);
-		expect(auditPage(1)!.entries).toMatchObject([
+		expect((await loadMapData()).villages.map((v) => v.code)).toEqual(['88000001', '88000002']);
+		expect((await auditPage(1))!.entries).toMatchObject([
 			{ id: 1, actor: 'admin@test.local', action: 'import', fileName, kinds: ['village'] }
 		]);
 
@@ -74,9 +74,9 @@ describe('import page', () => {
 			issueCount: 1,
 			groups: [{ sheet: 'water', column: 'result', rows: [3] }]
 		});
-		expect(pageData().history).toEqual([]);
-		expect(pageData().current.every((k) => k.importedAt === null)).toBe(true);
-		expect(auditPage(1)!.total).toBe(0);
+		expect((await pageData()).history).toEqual([]);
+		expect((await pageData()).current.every((k) => k.importedAt === null)).toBe(true);
+		expect((await auditPage(1))!.total).toBe(0);
 	});
 
 	it('rejects a request with no file', async () => {
