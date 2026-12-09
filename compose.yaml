@@ -1,13 +1,16 @@
-# The production Compose project (TD-05, TD-17). On the LXC: copy .env.example to .env, fill in the
-# production section, `chmod 600 .env` (it holds the secrets), then `docker compose up -d --build`.
+# The production Compose project (TD-05, TD-17, TD-18). On the LXC: copy .env.example to .env, fill
+# in the production section, `chmod 600 .env` (it holds the secrets), write the image tag below, then
+# run `docker compose pull && docker compose up -d`. Nothing is built on the server.
+# The version to run is the image tag in x-app-image below, which app and migrate share. CI publishes
+# one image per green commit on main as ghcr.io/rawinan-soma/as-dashboard:sha-<first 7 characters of
+# the commit>. To deploy a version, write its full tag there, then run the same two commands.
+# Once, after CI first publishes the image: GHCR makes a new package private, so `docker compose pull`
+# needs a login until the owner opens the as-dashboard package on GitHub and sets Package settings,
+# Change visibility, Public.
 # db starts, migrate applies the migrations once as the schema owner, and only then does app start.
 # No service publishes a port (NFR-03). In the tunnel's public hostname settings on Cloudflare, set
 # the service to http://app:3000: cloudflared reaches the app by its service name. Without
 # CLOUDFLARE_TUNNEL_TOKEN, cloudflared stays down and the rest still runs.
-#
-# Interim until #31: the operator builds the image on the server from this checkout (`build:` and
-# APP_IMAGE_TAG below). TD-18 deploys a tagged image from GHCR instead; #31 replaces `build:` with
-# `image: ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` and `docker compose pull`.
 name: as-dashboard
 
 x-logging: &logging
@@ -16,10 +19,9 @@ x-logging: &logging
     max-size: 10m
     max-file: '5'
 
-# Interim until #31 (see the header).
+# sha-0000000 is a placeholder that matches no image: replace it with a published tag before `pull`.
 x-app-image: &app-image
-  image: as-dashboard:${APP_IMAGE_TAG:-local}
-  build: .
+  image: ghcr.io/rawinan-soma/as-dashboard:sha-0000000
 
 services:
   db:

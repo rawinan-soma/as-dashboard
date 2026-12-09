@@ -1,10 +1,16 @@
-# Laid over compose.yaml by `launch.sh <port> --compose`, never in production. It publishes the app
-# on 127.0.0.1:<port> for the browser, and the database on a free 127.0.0.1 port for the seed.
-# compose.yaml itself publishes nothing (NFR-03).
+# Laid over compose.yaml by `launch.sh <port> --compose`, never in production. It builds the image
+# from this checkout as as-dashboard:verify-<port>, where production pulls the tag compose.yaml
+# names from GHCR. It publishes the app on 127.0.0.1:<port> for the browser, and the database on a
+# free 127.0.0.1 port for the seed. compose.yaml itself publishes nothing (NFR-03).
 services:
   db:
     ports: !override
       - 127.0.0.1::5432
+  migrate:
+    image: as-dashboard:verify-${VERIFY_PORT:?}
+    build: .
   app:
+    image: as-dashboard:verify-${VERIFY_PORT:?}
+    build: .
     ports: !override
       - 127.0.0.1:${VERIFY_PORT:?}:3000
