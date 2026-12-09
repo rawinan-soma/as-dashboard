@@ -20,15 +20,15 @@ const MUTANTS = [
 	{
 		name: 'user store swaps before its audit append',
 		file: 'src/lib/server/user-store.ts',
-		from: '\tawait appendAudit(db(), actor, now, event);\n\tstate = next;',
-		to: '\tstate = next;\n\tawait appendAudit(db(), actor, now, event);',
+		from: '\tawait appendAudit(db(), context, event);\n\tstate = next;',
+		to: '\tstate = next;\n\tawait appendAudit(db(), context, event);',
 		breaks: /invisible until its audit append ends/
 	},
 	{
 		name: 'user store awaits work outside the gate',
 		file: 'src/lib/server/user-store.ts',
-		from: '\tawait appendAudit(db(), actor, now, event);\n\tstate = next;',
-		to: '\tawait new Promise((resolve) => setTimeout(resolve, 0));\n\tawait appendAudit(db(), actor, now, event);\n\tstate = next;',
+		from: '\tawait appendAudit(db(), context, event);\n\tstate = next;',
+		to: '\tawait new Promise((resolve) => setTimeout(resolve, 0));\n\tawait appendAudit(db(), context, event);\n\tstate = next;',
 		breaks: /ungated async work/
 	},
 	{
