@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Usage: node .claude/skills/verify/scripts/drive.mjs <port> <journey> [--headed]
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { ACCOUNTS } from './accounts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const journeysDir = join(here, '..', 'journeys');
@@ -19,15 +20,15 @@ if (!port || !available.includes(name)) {
 }
 
 const journey = await import(join(journeysDir, `${name}.mjs`));
-const role = (
-	await readFile(join(root, '.verify', 'run', port, 'role'), 'utf8').catch(() => '')
-).trim();
-if (!role) {
-	console.error(`no instance started by launch.sh on port ${port}`);
+// `admin` or `viewer` signs in as that account in accounts.mjs; `none` drives without a session.
+const { role } = journey;
+if (role !== 'none' && !ACCOUNTS[role]) {
+	console.error(`journey ${name} has role ${role}; expected admin, viewer or none`);
 	process.exit(2);
 }
-if (journey.role !== role) {
-	console.error(`journey ${name} needs a ${journey.role} instance; port ${port} runs ${role}`);
+const run = join(root, '.verify', 'run', port);
+if (!(await access(join(run, 'database')).then(() => true, () => false))) {
+	console.error(`no instance started by launch.sh on port ${port}`);
 	process.exit(2);
 }
 
@@ -35,11 +36,39 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const evidence = join(root, '.verify', 'evidence', `${stamp}-${name}`);
 await mkdir(evidence, { recursive: true });
 
+const base = `http://127.0.0.1:${port}`;
 const browser = await chromium.launch({ headless: !headed });
 // 1280 px is the narrowest screen the app supports (NFR-13), so a journey proves the tightest layout.
+const contextOptions = { locale: 'th-TH', viewport: { width: 1280, height: 800 } };
+
+/**
+ * The browser state of `role`, signed in through `/login` as a user would. It is saved per launch
+ * and reused while its session lasts; sessions live in the launch's database, so they survive
+ * `restart.sh` and end with `stop.sh`.
+ */
+async function signedInState(role) {
+	const saved = join(run, `${role}.json`);
+	if (await access(saved).then(() => true, () => false)) {
+		const probe = await browser.newContext({ ...contextOptions, storageState: saved });
+		const answer = await probe.request.get(`${base}/`, { maxRedirects: 0 });
+		await probe.close();
+		if (answer.status() === 200) return saved;
+	}
+	const signIn = await browser.newContext(contextOptions);
+	const page = await signIn.newPage();
+	await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
+	await page.locator('#email').fill(ACCOUNTS[role].email);
+	await page.locator('#password').fill(ACCOUNTS[role].password);
+	await page.getByRole('button', { name: 'เข้าระบบ' }).click();
+	await page.waitForURL(`${base}/`);
+	await signIn.storageState({ path: saved });
+	await signIn.close();
+	return saved;
+}
+
 const context = await browser.newContext({
-	locale: 'th-TH',
-	viewport: { width: 1280, height: 800 }
+	...contextOptions,
+	...(role === 'none' ? {} : { storageState: await signedInState(role) })
 });
 // Map tiles come from openstreetmap.org; a verification run never calls outside services.
 await context.route(/tile\.openstreetmap\.org/, (route) => route.abort());
@@ -56,7 +85,6 @@ page.on(
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
 const steps = [];
-const base = `http://127.0.0.1:${port}`;
 const step = async (label, target = page) => {
 	const file = `${String(steps.length + 1).padStart(2, '0')}-${label}.png`;
 	await target.screenshot({ path: join(evidence, file), fullPage: true });

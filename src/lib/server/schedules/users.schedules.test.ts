@@ -1,14 +1,16 @@
 /**
- * Concurrent admin requests and setup-link uses against the user store in PostgreSQL, in every
- * order up to three requests. See `.claude/skills/store-schedules/SKILL.md`.
+ * Concurrent admin requests, setup-link uses and sign-ins against the user store and the sessions
+ * in PostgreSQL, in every order up to three requests. See `.claude/skills/store-schedules/SKILL.md`.
  */
-import { gt } from 'drizzle-orm';
+import { hash, verify } from '@node-rs/argon2';
+import { asc, eq, gt } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import type { UserRole } from '$lib/domain/model';
 import type { UserRow } from '$lib/users/contract';
 import { db } from '../db/client';
-import { auditLog } from '../db/schema';
+import { auditLog, authorizedUsers, sessions } from '../db/schema';
 import { useTestDatabase, type AuditHold } from '../db/test-database';
+import { signIn } from '../session';
 import { hashToken, LINK_LIFETIME_MS } from '../setup-link';
 import {
 	addUser,
@@ -31,6 +33,10 @@ const as = (actor: string): Context => ({ actor, now: NOW });
 const SEED = { me: 1, otherAdmin: 2, prasert: 3, wilaiwan: 4 };
 /** Prasert's link in every scenario, so a request can use it. */
 const PRASERT_TOKEN = 'prasert-link-token-for-the-schedules';
+/** Prasert's password in every scenario, so a request can sign in with it. */
+const PRASERT_PASSWORD = 'old-prasert-pass-1';
+const NEW_PASSWORD = 'kp4-ralu-9xw';
+const prasertHash = hash(PRASERT_PASSWORD);
 
 interface Op {
 	label: string;
@@ -41,6 +47,13 @@ type Settled = { status: 'ok'; value: unknown } | { status: 'error'; message: st
 
 interface Seen {
 	users: UserRow[];
+	/** How many sessions each user has, by user id. Tokens are random, so only the counts. */
+	sessions: Record<number, number>;
+	/**
+	 * Prasert signs in only with `PRASERT_PASSWORD`. A session of his while that password no longer
+	 * signs him in outlived a password set through a link, which breaks FR-02 in any order.
+	 */
+	outlivedPassword: boolean;
 	/** This run's audit entries, without ids or times: concurrent inserts may take ids in any order. */
 	audit: string[];
 }
@@ -51,6 +64,7 @@ async function reset(): Promise<void> {
 	await database.seedUsers(NOW);
 	await database.asOwner(async (sql) => {
 		await sql`DELETE FROM password_setup_links WHERE user_id = ${SEED.prasert}`;
+		await sql`UPDATE authorized_users SET password_hash = ${await prasertHash} WHERE id = ${SEED.prasert}`;
 		await sql`INSERT INTO password_setup_links (token_hash, user_id, expires_at)
 			VALUES (${hashToken(PRASERT_TOKEN)}, ${SEED.prasert}, ${new Date(NOW.getTime() + LINK_LIFETIME_MS)})`;
 		const [{ last }] = await sql`SELECT coalesce(max(id), 0)::int AS last FROM audit_log`;
@@ -60,8 +74,24 @@ async function reset(): Promise<void> {
 
 async function observe(): Promise<Seen> {
 	const entries = await db().select().from(auditLog).where(gt(auditLog.id, before));
+	const signedIn = await db()
+		.select({ userId: sessions.userId })
+		.from(sessions)
+		.orderBy(asc(sessions.userId));
+	const sessionCounts = signedIn.reduce<Record<number, number>>(
+		(counts, { userId }) => ({ ...counts, [userId]: (counts[userId] ?? 0) + 1 }),
+		{}
+	);
+	const [prasert] = await db()
+		.select({ passwordHash: authorizedUsers.passwordHash })
+		.from(authorizedUsers)
+		.where(eq(authorizedUsers.id, SEED.prasert));
 	return {
 		users: await userRows(ME),
+		sessions: sessionCounts,
+		outlivedPassword:
+			(sessionCounts[SEED.prasert] ?? 0) > 0 &&
+			!(prasert?.passwordHash && (await verify(prasert.passwordHash, PRASERT_PASSWORD))),
 		audit: entries
 			.map(({ actorEmail, action, targetEmail, role }) =>
 				[actorEmail, action, targetEmail, role].join(' ')
@@ -135,6 +165,11 @@ const role = (id: number, to: UserRole, actor = ME): Op => ({
 	run: () => changeRole(as(actor), id, to)
 });
 
+const prasertSignsIn: Op = {
+	label: 'user 3 signs in',
+	run: () => signIn('PRASERT.J@sso-wc.example', PRASERT_PASSWORD, NOW)
+};
+
 const add = (email: string, agency: string, userRole: UserRole): Op => ({
 	label: `add ${email.trim()}`,
 	run: () => addUser(as(ME), { email, realName: 'มาลี', agency, role: userRole })
@@ -184,10 +219,32 @@ const SCENARIOS: { name: string; ops: Op[] }[] = [
 				run: () => issueLink(as(OTHER_ADMIN), SEED.prasert)
 			}
 		]
+	},
+	{
+		name: 'a password set through a link while that user signs in',
+		ops: [
+			{
+				label: 'set a new password through user 3’s link',
+				run: () => useLink(PRASERT_TOKEN, NEW_PASSWORD, NOW)
+			},
+			prasertSignsIn,
+			role(SEED.prasert, 'admin')
+		]
+	},
+	{
+		name: 'a user removed while signing in',
+		ops: [
+			{ label: 'remove user 3', run: () => removeUser(as(ME), SEED.prasert) },
+			prasertSignsIn,
+			{
+				label: 'set a new password through user 3’s link',
+				run: () => useLink(PRASERT_TOKEN, NEW_PASSWORD, NOW)
+			}
+		]
 	}
 ];
 
-describe('user store changes in every order (FR-05 to FR-08, FR-02, OQ-26)', () => {
+describe('user store changes and sign-ins in every order (FR-01, FR-02, FR-05 to FR-08, OQ-26)', () => {
 	for (const { name, ops } of SCENARIOS) {
 		it(name, { timeout: 120_000 }, async () => {
 			const orders = permutations(ops.length);
@@ -218,6 +275,15 @@ describe('user store changes in every order (FR-05 to FR-08, FR-02, OQ-26)', () 
 				expect(run.seen.audit, `one audit entry per change, in: ${where}`).toEqual(
 					alone.seen.audit
 				);
+				expect(run.seen.sessions, `sessions end as one at a time, in: ${where}`).toEqual(
+					alone.seen.sessions
+				);
+				for (const seen of [run.held.seen, run.seen, alone.seen]) {
+					expect(
+						seen.outlivedPassword,
+						`no session outlives a password set through a link, in: ${where}`
+					).toBe(false);
+				}
 			}
 			console.log(`${name}: ${orders.length} orders, up to ${overlapped} requests held at once`);
 			expect(orders).toHaveLength(6);

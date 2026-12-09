@@ -17,7 +17,7 @@ A viewer reaches no admin page, admin form action or admin endpoint. An admin pa
 
 Preconditions:
 
-- A viewer instance (`launch.sh <port> viewer`). `doctor.sh` prints `role viewer (GET /admin/users -> 403)`.
+- A running instance (`launch.sh <port>`). The journey signs in as the viewer.
 
 - **Open each admin page.** Run `drive.mjs <port> admin-guard`. Each page answers 403 and shows `หน้านี้สำหรับผู้ดูแลเท่านั้น` (fact `pagesRefused`).
 - **Post a form action.** The journey posts the add-user form with a same-origin `origin` header. It answers 403 from the guard, not SvelteKit's cross-site check.

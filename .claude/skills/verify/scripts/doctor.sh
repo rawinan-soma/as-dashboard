@@ -9,7 +9,6 @@ fail() { echo "FAIL $*"; exit 1; }
 
 [[ -f $run/pid ]] || fail "no instance started by this skill on port $port"
 pid=$(cat "$run/pid")
-role=$(cat "$run/role")
 kill -0 "$pid" 2>/dev/null || fail "pid $pid is gone; see $run/log"
 echo "ok   process $pid alive"
 
@@ -25,16 +24,14 @@ listener=$(ss -ltnpH "sport = :$port" | grep -o 'pid=[0-9]*' | head -1 | cut -d=
 [[ $(ps -o sid= -p "$listener" | tr -d ' ') == "$pid" ]] || fail "port $port is owned by pid $listener, not by our session $pid"
 echo "ok   port $port owned by our session"
 
-[[ $(curl -sf "$base/") == *'Dashboard แผนที่สารหนู'* ]] || fail "GET / did not render the dashboard"
-echo "ok   GET / renders the dashboard"
+[[ $(curl -sf "$base/login") == *'Dashboard แผนที่สารหนู'* ]] || fail "GET /login did not render the sign-in page"
+echo "ok   GET /login renders the sign-in page"
 
-status=$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/users")
-want=200
-[[ $role == viewer ]] && want=403
-[[ $status == "$want" ]] || fail "GET /admin/users gave $status, expected $want for role $role"
-echo "ok   role $role (GET /admin/users -> $status)"
+answer=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$base/admin/users")
+[[ $answer == "303 $base/login" ]] || fail "GET /admin/users without a session gave '$answer', expected 303 to /login"
+echo "ok   no session: GET /admin/users -> 303 /login"
 
 if [[ $(git rev-parse HEAD) != "$(cat "$run/head")" ]]; then
 	echo "warn HEAD moved since launch; vite reloads source, but server start-up code (hooks.server.ts) ran at the old HEAD"
 fi
-echo "HEALTHY $base role=$role"
+echo "HEALTHY $base"

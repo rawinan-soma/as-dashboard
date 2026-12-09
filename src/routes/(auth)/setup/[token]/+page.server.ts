@@ -5,6 +5,7 @@ import { PASSWORD_SET_COOKIE } from '$lib/auth/flash';
 import { passwordRefusal } from '$lib/auth/password-policy';
 import type { SetupRefusal } from '$lib/auth/contract';
 import { accessContact } from '$lib/server/access-contact';
+import { formText as text } from '$lib/server/form';
 import { linkHolder, useLink } from '$lib/server/user-store';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -12,11 +13,6 @@ export const load = (async ({ params }) => ({
 	email: await linkHolder(params.token, new Date()),
 	contact: accessContact(env)
 })) satisfies PageServerLoad;
-
-const text = (form: FormData, name: string) => {
-	const value = form.get(name);
-	return typeof value === 'string' ? value : '';
-};
 
 export const actions = {
 	default: async ({ params, request, cookies }) => {

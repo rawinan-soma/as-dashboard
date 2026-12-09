@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { linkHolder } from '$lib/server/user-store';
 import type { UsersOutcome } from '$lib/users/contract';
 import { actions, load } from './+page.server';
-import { useTestDatabase } from '$lib/server/db/test-database';
+import { adminLocals, useTestDatabase } from '$lib/server/db/test-database';
 
 type ActionEvent = Parameters<typeof actions.add>[0];
 type Action = keyof typeof actions;
@@ -17,7 +17,11 @@ async function post(action: Action, fields: Record<string, string | number>, act
 	for (const [name, value] of Object.entries(fields)) form.set(name, String(value));
 	const url = new URL(`https://map.example.org/admin/users?/${action}`);
 	const request = new Request(url, { method: 'POST', body: form });
-	const event = { request, url, locals: { role: 'admin', email: actor } } as ActionEvent;
+	const event = {
+		request,
+		url,
+		locals: adminLocals(actor)
+	} as ActionEvent;
 	const run = actions[action] as (event: ActionEvent) => Promise<unknown>;
 	const result = await run(event);
 	return isActionFailure(result)
@@ -25,8 +29,7 @@ async function post(action: Action, fields: Record<string, string | number>, act
 		: { code: 200, ...(result as UsersOutcome) };
 }
 
-const rows = async (actor = ME) =>
-	(await load({ locals: { role: 'admin', email: actor } } as never)).users;
+const rows = async (actor = ME) => (await load({ locals: adminLocals(actor) } as never)).users;
 const row = async (email: string) => (await rows()).find((r) => r.email === email);
 const idOf = async (email: string) => (await row(email))!.id;
 

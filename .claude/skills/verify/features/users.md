@@ -20,7 +20,7 @@ An admin adds a person by email, name and agency. The app shows a one-time setup
 
 Preconditions:
 
-- An admin instance (`launch.sh <port> admin`).
+- A running instance (`launch.sh <port>`). The journeys sign in as the admin.
 
 - **Add a user.** Run `drive.mjs <port> users`. The journey fills `#add-email` with a fresh `verify-<ms>@verify.example`, `#add-realName` and `#add-agency`, then chooses `เพิ่มและออกลิงก์`. A dialog shows the email and a link matching `/setup/<43 url-safe chars>`.
 - **Close the dialog.** Choose `เสร็จ`. The table has one row headed by that email with status `รอตั้งรหัสผ่าน`.

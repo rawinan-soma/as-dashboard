@@ -10,6 +10,8 @@ import {
 	type Context,
 	type IssuedToken
 } from '$lib/server/user-store';
+import { formText as text } from '$lib/server/form';
+import { signedIn } from '$lib/server/session-guard';
 import {
 	USER_ROLES,
 	type IssuedLink,
@@ -19,13 +21,8 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => ({
-	users: await userRows(locals.email)
+	users: await userRows(signedIn(locals).email)
 })) satisfies PageServerLoad;
-
-function text(form: FormData, name: string): string {
-	const value = form.get(name);
-	return typeof value === 'string' ? value : '';
-}
 
 function role(form: FormData): UserRole {
 	const value = USER_ROLES.find((r) => r === text(form, 'role'));
@@ -39,7 +36,10 @@ function userId(form: FormData): number {
 	return id;
 }
 
-const context = (locals: App.Locals): Context => ({ actor: locals.email, now: new Date() });
+const context = (locals: App.Locals): Context => ({
+	actor: signedIn(locals).email,
+	now: new Date()
+});
 
 const linkFor = (origin: string, issued: IssuedToken): IssuedLink => ({
 	email: issued.email,

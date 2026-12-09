@@ -1,6 +1,6 @@
 /**
  * The tables, enums and constraints of Backend Schema §4 to §6 that the imports, the audit log,
- * the authorized users and their password setup links need. drizzle-kit generates the SQL
+ * the authorized users, their sessions and their password setup links need. drizzle-kit generates the SQL
  * migrations from this file. Grants and the `audit_log` triggers are hand-written in their own
  * migration (Backend Schema §8).
  *
@@ -199,4 +199,18 @@ export const passwordSetupLinks = pgTable(
 		expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull()
 	},
 	(t) => [uniqueIndex('password_setup_links_user_id_key').on(t.userId)]
+);
+
+/** One per signed-in session. The token is in the cookie; only its SHA-256 hash in hex is stored (NFR-01). */
+export const sessions = pgTable(
+	'sessions',
+	{
+		tokenHash: text('token_hash').primaryKey(),
+		userId: bigint('user_id', { mode: 'number' })
+			.notNull()
+			.references(() => authorizedUsers.id, { onDelete: 'cascade' }),
+		createdAt: instant('created_at'),
+		lastSeenAt: instant('last_seen_at')
+	},
+	(t) => [index('sessions_user_id_idx').on(t.userId)]
 );
