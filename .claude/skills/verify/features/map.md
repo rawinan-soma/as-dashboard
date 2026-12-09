@@ -16,7 +16,7 @@ Any visitor sees the arsenic results on a map: one marker per place, coloured by
 
 Preconditions:
 
-- A viewer instance (`launch.sh <port> viewer`); an admin instance shows the same map.
+- A running instance (`launch.sh <port>`). The journey signs in as the viewer; an admin sees the same map.
 - Seed data: 40 markers in the default range.
 
 - **Open the map.** Run `drive.mjs <port> map`. The element labelled `แผนที่` is visible and `.place-marker` count is above zero (fact `markersAtStart`, 40 on the seed).

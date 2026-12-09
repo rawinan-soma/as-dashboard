@@ -17,7 +17,7 @@ An admin uploads an xlsx file. The app checks it at once, shows what it would re
 
 Preconditions:
 
-- An admin instance (`launch.sh <port> admin`).
+- A running instance (`launch.sh <port>`). The journey signs in as the admin.
 - A valid file. The journey writes one with `make-workbook.mjs` into its evidence folder (`verify-import.xlsx`, codes starting with 88).
 
 - **Note the map.** Run `drive.mjs <port> import`. It counts `.place-marker` on `/` (fact `markersBefore`).

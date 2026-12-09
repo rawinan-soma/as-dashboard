@@ -10,6 +10,7 @@ import { join } from 'node:path';
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
 const STORE = 'src/lib/server/user-store.ts';
+const SESSION = 'src/lib/server/session.ts';
 const MUTANTS = [
 	{
 		name: 'the last-admin check takes no row locks',
@@ -45,6 +46,27 @@ const MUTANTS = [
 		from: '\t\tconst [user] = await tx\n\t\t\t.insert(authorizedUsers)',
 		to: '\t\tconst [user] = await db()\n\t\t\t.insert(authorizedUsers)',
 		breaks: /invisible until its audit insert commits/
+	},
+	{
+		name: 'setting a password through a link leaves the sessions',
+		file: STORE,
+		from: '\t\tawait tx.delete(sessions).where(eq(sessions.userId, link.userId));\n',
+		to: '',
+		breaks: /no session outlives a password set through a link/
+	},
+	{
+		name: 'sign-in does not check the password is unchanged under the lock',
+		file: SESSION,
+		from: '\t\tif (locked?.passwordHash !== user.passwordHash) return null;',
+		to: '\t\tif (!locked) return null;',
+		breaks: /the answer it gets one at a time|no session outlives/
+	},
+	{
+		name: 'sign-in takes no lock on the user',
+		file: SESSION,
+		from: "\t\t\t.where(eq(authorizedUsers.id, user.id))\n\t\t\t.for('share');",
+		to: '\t\t\t.where(eq(authorizedUsers.id, user.id));',
+		breaks: /the answer it gets one at a time|no session outlives|sessions end as one at a time/
 	}
 ];
 

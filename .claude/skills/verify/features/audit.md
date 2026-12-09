@@ -16,7 +16,7 @@ Admins see who imported data, added or removed users, issued setup links or chan
 
 Preconditions:
 
-- An admin instance (`launch.sh <port> admin`). The seed log is empty.
+- A running instance (`launch.sh <port>`). The journey signs in as the admin. The seed log is empty.
 
 - **Read the newest entry.** Run `drive.mjs <port> audit`. It records the first row of the table, or none (fact `newestBefore`).
 - **Change a role.** On `/admin/users` it flips the role of `thanaphon.m@sso-mcr.example` in that row's combobox and confirms in the dialog. The combobox keeps the new value.
