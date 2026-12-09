@@ -100,12 +100,12 @@ Decide whether it is a bug or drift:
 | `src/lib/server/user-store.ts`    | `addUser`, `issueLink`, `removeUser`, `changeRole`, `editUser`, `commit`, the last-admin and self checks |
 | `src/lib/server/audit-log.ts`     | `appendAudit` into PostgreSQL, as the gated outside call                                                 |
 
-Synced at commit `e7cc4cd8ec42c8b5bd40c2f7f13de5751752cd85`: the check describes the covered code as it is at that commit.
+Synced at commit `24e4da95cd9de342ab7291d07303098317cdca38`: the check describes the covered code as it is at that commit.
 
 To see whether the check needs another look:
 
 ```sh
-git log --oneline e7cc4cd8ec42c8b5bd40c2f7f13de5751752cd85..HEAD -- src/lib/server/one-at-a-time.ts src/lib/server/user-store.ts src/lib/server/audit-log.ts
+git log --oneline 24e4da95cd9de342ab7291d07303098317cdca38..HEAD -- src/lib/server/one-at-a-time.ts src/lib/server/user-store.ts src/lib/server/audit-log.ts
 ```
 
 Move the sync commit forward only after you read those commits, confirm the gate and the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
