@@ -29,4 +29,4 @@ Preconditions:
 
 - The browser logs each refused sign-in's 400 as a console error. The journey declares that with `expectedConsole`.
 - The idle limit (8 hours) and the maximum age (7 days) need a faked clock. `src/session-flow.test.ts` proves them; this journey does not wait for them.
-- Signing in is not logged in the audit log, only in the server log (`sign-in:` and `sign-in refused:` lines in `.verify/run/<port>/log`).
+- Signing in is not logged in the audit log, only in the server log (a `sign-in:` line in `.verify/run/<port>/log`). A refused sign-in writes no line, so nothing typed into the form reaches the log.

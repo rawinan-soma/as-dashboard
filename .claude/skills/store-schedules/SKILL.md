@@ -109,12 +109,12 @@ Decide whether it is a bug or drift:
 | `src/lib/server/audit-log.ts`     | `appendAudit` inside the caller's transaction                                                                           |
 | `src/lib/server/db/schema.ts`     | the unique email and one-link-per-user indexes the store relies on, and the sessions' cascade on user removal          |
 
-Synced at commit `6ec660d32157246d0b8c8b6f93fba33e35ffcff8`: the check describes the covered code as it is at that commit.
+Synced at commit `8f74a536834a39c10764e911775d018d0e06f781`: the check describes the covered code as it is at that commit.
 
 To see whether the check needs another look:
 
 ```sh
-git log --oneline 6ec660d32157246d0b8c8b6f93fba33e35ffcff8..HEAD -- src/lib/server/user-store.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts
+git log --oneline 8f74a536834a39c10764e911775d018d0e06f781..HEAD -- src/lib/server/user-store.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts
 ```
 
 Move the sync commit forward only after you read those commits, confirm the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
