@@ -4,10 +4,10 @@
 |---|---|
 | **Document owner** | @rawinan-soma (OQ-05) |
 | **Platform** | Web, desktop browser on a computer screen (NFR-13) |
-| **Version** | 0.5 |
+| **Version** | 0.6 |
 | **Date** | 2026-12-09 |
 | **Status** | Draft |
-| **Derived from** | [PRD](prd.en.md) v0.2, [SRS](srs.en.md) v0.4, [TRD](trd.en.md) v0.4, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). [Backend Schema](backend-schema.en.md) v0.2 (Draft) was written at the same time; the final pass checked the states and status values in §5 against its §6. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
+| **Derived from** | [PRD](prd.en.md) v0.3, [SRS](srs.en.md) v0.5, [TRD](trd.en.md) v0.5, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). [Backend Schema](backend-schema.en.md) v0.2 (Draft) was written at the same time; the final pass checked the states and status values in §5 against its §6. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
 
 > **This document owns screens, routes, user flows, state transitions and menus by role.** UI rules that are requirements, and copy that carries a decision, live in SRS §3.1. Every flow cites the US-nn and FR-nn it comes from.
 
@@ -17,7 +17,7 @@
 
 ## 1. Usage overview
 
-A **Viewer** signs in and works on one page, the map (SC-03). They switch the four layers on or off, pick a range of months, read each place's status by marker shape and colour, scan the worst-first lists in the side panel, and open a place to see its full history with actual values. An **Admin** does all of that, and also uses three admin pages: Users (SC-05) to add and remove authorized users, change roles, issue password setup links and edit real names and agencies; Import (SC-06) to replace sample types from one `.xlsx` file, or download an earlier file to import it again; and the Audit log (SC-07). A **Holder of a password setup link** opens the link once, sets a password (SC-02), and then signs in. The **Operator** does not use the app's pages. They run one server command inside the container to create the first admin or a new admin link from an email alone (FL-12, OQ-38), and do deployment, backup and data deletion outside the app (TRD §9).
+A **Viewer** signs in and works on one page, the map (SC-03). They switch the four layers on or off, pick a range of months, read each place's sample type by marker icon and its status by marker colour, scan the worst-first lists in the side panel, and open a place to see its full history with actual values. An **Admin** does all of that, and also uses three admin pages: Users (SC-05) to add and remove authorized users, change roles, issue password setup links and edit real names and agencies; Import (SC-06) to replace sample types from one `.xlsx` file, or download an earlier file to import it again; and the Audit log (SC-07). A **Holder of a password setup link** opens the link once, sets a password (SC-02), and then signs in. The **Operator** does not use the app's pages. They run one server command inside the container to create the first admin or a new admin link from an email alone (FL-12, OQ-38), and do deployment, backup and data deletion outside the app (TRD §9).
 
 ## 2. Sitemap
 
@@ -281,3 +281,4 @@ Hiding a menu item is not the protection. The server checks the role on every ad
 | 0.3 | 2026-12-09 | Document-writer (AI agent) | Resolved open questions per the repo owner's answers (OQ-05, OQ-06, OQ-07, OQ-10, OQ-11, OQ-12, OQ-14, OQ-15, OQ-16, OQ-17, OQ-18, OQ-19, OQ-20, OQ-21, OQ-22, OQ-24, OQ-25, OQ-26, OQ-28, OQ-38, OQ-41, OQ-44, OQ-45 to OQ-52). Confirm steps in FL-07, FL-08 and FL-09; FL-10 is now download and upload again; new FL-13 and its diagram for FR-26; no purple open-question boxes remain in the diagrams |
 | 0.4 | 2026-12-09 | Document-writer (AI agent) | Recorded OQ-53 and OQ-54 from the Import page design brief: SC-06 confirms with the rows now and the rows in the file, the confirm sends the file again and every check runs again, and the Import page's buttons show a working state; FL-09 diagram updated |
 | 0.5 | 2026-12-09 | Document-writer (AI agent) | Recorded OQ-55 from the Users page design brief: SC-05 marks each user who has not set a password yet |
+| 0.6 | 2026-12-09 | Document-writer (AI agent) | §1: the user reads the sample type by marker icon and the status by colour, not by shape (OQ-56). |

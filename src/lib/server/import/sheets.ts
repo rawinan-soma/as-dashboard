@@ -1,0 +1,207 @@
+/**
+ * The import template, one entry per sheet (Ref-5, #12, OQ-40). The checker and the blank template
+ * both read this table, so a column exists in one exactly when it exists in the other.
+ */
+import { DATA_KINDS, type DataKind } from '$lib/domain/model';
+import { SHEET_PAIRS, type SheetName } from '$lib/import/contract';
+
+export const NOT_DETECTED = 'ตรวจไม่พบ';
+export const TISSUES = ['เนื้อ', 'ทั้งตัว', 'อื่นๆ'] as const;
+export const ARSENIC_FORMS = ['total', 'inorganic'] as const;
+
+/** How the checker reads a cell. `code` and `date` columns are text-formatted in the template. */
+export type CellType =
+	'text' | 'code' | 'villageCode' | 'moo' | 'lat' | 'lon' | 'count' | 'date' | 'result' | 'choice';
+
+export interface ColumnSpec {
+	name: string;
+	required: boolean;
+	cell: CellType;
+	/** The format and description shown in the template's column dictionary. */
+	format: string;
+	description: string;
+	choices?: readonly string[];
+}
+
+/** Cells after parsing, keyed by template header name. */
+export type ParsedCells = Record<string, unknown>;
+
+export interface SheetSpec {
+	name: SheetName;
+	kind: DataKind;
+	role: 'list' | 'results';
+	title: string;
+	columns: readonly ColumnSpec[];
+	/** No two rows may share these columns; the problem is reported on `reportOn`. */
+	unique?: { columns: readonly string[]; reportOn: string; problem: string };
+	/** Rules across cells of one row, checked once every cell they read has parsed. */
+	rowChecks?: readonly {
+		reads: readonly string[];
+		reportOn: string;
+		problem: string;
+		holds: (cells: ParsedCells) => boolean;
+	}[];
+}
+
+const DUPLICATE_CODE = 'รหัสนี้ซ้ำกับแถวอื่นใน sheet เดียวกัน';
+const uniqueCode = (column: string) => ({
+	columns: [column],
+	reportOn: column,
+	problem: DUPLICATE_CODE
+});
+
+const col = (
+	name: string,
+	required: boolean,
+	cell: CellType,
+	format: string,
+	description: string,
+	choices?: readonly string[]
+): ColumnSpec => ({ name, required, cell, format, description, ...(choices ? { choices } : {}) });
+
+const SITE_LIST = [
+	col('site_code', true, 'code', 'ข้อความ', 'รหัสจุดเก็บ ห้ามซ้ำใน sheet นี้ จุดที่ย้ายตำแหน่งให้ตั้งรหัสใหม่'),
+	col('site_name', true, 'text', 'ข้อความ', 'ชื่อจุดเก็บ'),
+	col('lat', true, 'lat', 'ทศนิยม WGS84', 'ละติจูด เช่น 14.123456'),
+	col('lon', true, 'lon', 'ทศนิยม WGS84', 'ลองจิจูด เช่น 100.123456')
+];
+
+const resultColumns = (unit: string, listSheet: SheetName, extra: ColumnSpec[] = []) => [
+	col('site_code', true, 'code', 'ข้อความ', `รหัสจุดเก็บ ต้องมีอยู่ใน sheet ${listSheet}`),
+	col('sample_date', true, 'date', 'YYYY-MM-DD (ค.ศ.)', 'วันที่เก็บตัวอย่าง'),
+	...extra,
+	col(
+		'result',
+		true,
+		'result',
+		`ตัวเลข (${unit}) หรือ "${NOT_DETECTED}"`,
+		`ผลตรวจ ถ้า lab รายงานว่าตรวจไม่พบให้กรอกคำว่า ${NOT_DETECTED} ห้ามใส่ ND, <, หรือ 0`
+	)
+];
+
+export const SHEETS: readonly SheetSpec[] = [
+	{
+		name: 'village',
+		kind: 'village',
+		role: 'list',
+		title: 'รายชื่อหมู่บ้าน: หนึ่งแถว = หมู่บ้านหนึ่ง',
+		columns: [
+			col('village_code', true, 'villageCode', 'ตัวเลข 8 หลัก', 'รหัสหมู่บ้านของกรมการปกครอง ห้ามซ้ำ'),
+			col('village_name', true, 'text', 'ข้อความ', 'ชื่อหมู่บ้าน'),
+			col('moo', false, 'moo', 'ตัวเลข', 'หมู่ที่'),
+			col('subdistrict', true, 'text', 'ข้อความ', 'ตำบล'),
+			col('district', true, 'text', 'ข้อความ', 'อำเภอ'),
+			col('province', true, 'text', 'ข้อความ', 'จังหวัด'),
+			col('lat', true, 'lat', 'ทศนิยม WGS84', 'ละติจูดของหมู่บ้าน'),
+			col('lon', true, 'lon', 'ทศนิยม WGS84', 'ลองจิจูดของหมู่บ้าน')
+		],
+		unique: uniqueCode('village_code')
+	},
+	{
+		name: 'village_screening',
+		kind: 'village',
+		role: 'results',
+		title: 'ผลตรวจหมู่บ้าน: ปัสสาวะ total arsenic หนึ่งแถว = หมู่บ้านหนึ่งในวันตรวจหนึ่ง',
+		columns: [
+			col('village_code', true, 'villageCode', 'ตัวเลข 8 หลัก', 'รหัสหมู่บ้าน ต้องมีอยู่ใน sheet village'),
+			col(
+				'screening_date',
+				true,
+				'date',
+				'YYYY-MM-DD (ค.ศ.)',
+				'วันที่ตรวจ หมู่บ้านเดียวกันห้ามมีสองแถวในวันเดียวกัน'
+			),
+			col('tested_count', true, 'count', 'จำนวนเต็ม', 'จำนวนคนที่ตรวจ'),
+			col('high_count', true, 'count', 'จำนวนเต็ม', 'จำนวนคนที่ค่า ≥ 100 mcg/L ต้องไม่เกิน tested_count')
+		],
+		unique: {
+			columns: ['village_code', 'screening_date'],
+			reportOn: 'screening_date',
+			problem: 'หมู่บ้านเดียวกันมีผลตรวจซ้ำในวันตรวจเดียวกัน'
+		},
+		rowChecks: [
+			{
+				reads: ['tested_count', 'high_count'],
+				reportOn: 'high_count',
+				problem: 'high_count ต้องไม่เกิน tested_count',
+				holds: (cells) => (cells.high_count as number) <= (cells.tested_count as number)
+			}
+		]
+	},
+	{
+		name: 'water_site',
+		kind: 'water',
+		role: 'list',
+		title: 'จุดเก็บแหล่งน้ำ: หนึ่งแถว = จุดเก็บหนึ่ง',
+		columns: SITE_LIST,
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'water',
+		kind: 'water',
+		role: 'results',
+		title: 'ผลตรวจแหล่งน้ำ: หน่วย mg/L หนึ่งแถว = ตัวอย่างหนึ่ง',
+		columns: resultColumns('mg/L', 'water_site')
+	},
+	{
+		name: 'aquatic_animal_site',
+		kind: 'aquatic_animal',
+		role: 'list',
+		title: 'จุดเก็บสัตว์น้ำ: หนึ่งแถว = จุดเก็บหนึ่ง',
+		columns: SITE_LIST,
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'aquatic_animal',
+		kind: 'aquatic_animal',
+		role: 'results',
+		title: 'ผลตรวจสัตว์น้ำ: หน่วย mg/kg น้ำหนักเปียก หนึ่งแถว = ตัวอย่างหนึ่ง',
+		columns: resultColumns('mg/kg', 'aquatic_animal_site', [
+			col('species', true, 'text', 'ข้อความ', 'ชนิดสัตว์ เช่น ปลานิล หอยขม'),
+			col('tissue', true, 'choice', 'ตัวเลือก', 'ส่วนที่ตรวจ', TISSUES),
+			col(
+				'arsenic_form',
+				true,
+				'choice',
+				'ตัวเลือก',
+				'total หรือ inorganic ผล total ที่ ≥ 2 mg/kg จะแสดงเป็น "ต้องตรวจ inorganic"',
+				ARSENIC_FORMS
+			)
+		])
+	},
+	{
+		name: 'sediment_site',
+		kind: 'sediment',
+		role: 'list',
+		title: 'จุดเก็บตะกอนท้องน้ำ: หนึ่งแถว = จุดเก็บหนึ่ง (รับเฉพาะตะกอนท้องน้ำ ไม่รับดินทั่วไป)',
+		columns: SITE_LIST,
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'sediment',
+		kind: 'sediment',
+		role: 'results',
+		title: 'ผลตรวจตะกอนท้องน้ำ: หน่วย mg/kg น้ำหนักแห้ง หนึ่งแถว = ตัวอย่างหนึ่ง',
+		columns: resultColumns('mg/kg', 'sediment_site')
+	}
+];
+
+export const SHEET_BY_NAME = new Map(SHEETS.map((sheet) => [sheet.name, sheet]));
+
+export function isSheetName(name: string): name is SheetName {
+	return SHEET_BY_NAME.has(name as SheetName);
+}
+
+/** The column holding the list sheet's unique code: `village_code` or `site_code`. */
+export function codeColumn(kind: DataKind): 'village_code' | 'site_code' {
+	return kind === 'village' ? 'village_code' : 'site_code';
+}
+
+/** The registry must name every contract sheet once, in DATA_KINDS pair order. */
+const expectedOrder = DATA_KINDS.flatMap((kind) => [
+	SHEET_PAIRS[kind].list,
+	SHEET_PAIRS[kind].results
+]);
+if (SHEETS.map((sheet) => sheet.name).join() !== expectedOrder.join()) {
+	throw new Error('SHEETS does not match SHEET_PAIRS');
+}

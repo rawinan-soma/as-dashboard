@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Document owner** | `@rawinan-soma`, PRD owner and approver of the whole document set (OQ-05) |
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Date** | 2026-12-09 |
 | **Status** | Draft |
 | **Derived from** | GitHub issues #1 to #16 of `rawinan-soma/as-dashboard` and `GLOSSARY.md` on `main` at commit 193b17b. No upstream document. |
-| **Documents derived from this one** | [SRS](srs.en.md) v0.4 and [App Flow](app-flow.en.md) v0.5, both Draft. The TRD and the Backend Schema derive from it through the SRS. |
+| **Documents derived from this one** | [SRS](srs.en.md) v0.5 and [App Flow](app-flow.en.md) v0.6, both Draft. The TRD and the Backend Schema derive from it through the SRS. |
 
 > **This document answers "what are we building, for whom, why, and how far does the scope go".** Testable requirements (FR, NFR), constraints, assumptions, risks and open questions live in the SRS and are not restated here.
 
@@ -96,7 +96,7 @@ Every story is Must (OQ-03).
 
 | # | In scope | Reason / source |
 |---|---|---|
-| S1 | **One map with four layers.** Villages, water sources, aquatic animals and sediment on one map. Shape shows the sample type and colour shows the status. Markers overlap at their real coordinates. | Issues #1, #8 |
+| S1 | **One map with four layers.** Villages, water sources, aquatic animals and sediment on one map. Each marker is a circular pin: its icon shows the sample type and its colour shows the status. Markers overlap at their real coordinates. | Issues #1, #8; OQ-56 |
 | S2 | **Village screening as counts only.** Per village and screening date: the number of people screened and the number at 100 mcg/L or more. At most one result per village per screening date. | Issues #1, #6; `GLOSSARY.md` |
 | S3 | **Statuses from fixed thresholds.** Village status: detected, not detected, not screened. Sampling site status from the worst sample of the latest collection date in range. Thresholds: water 0.01 mg/L; aquatic animals 2 mg/kg, with "needs inorganic test" for total arsenic; sediment 10 mg/kg dry weight. A value equal to the threshold counts as exceeding. Sediment has one exceeding status, at 10 mg/kg. The 33 mg/kg level shows as a note in the side panel, with no extra colour (OQ-06, replacing the two levels and the orange and purple of #5 and #8). A not-detected result counts as within the limit (OQ-11). Villages not screened in the date range are not drawn on the map (as #6 says). The not screened status shows only in the side panel (OQ-10). | Issues #5, #8, #11; `GLOSSARY.md` |
 | S4 | **Side panel, date filter and history.** A list per sample type ordered worst first, a monthly bar chart to pick a date range, and the full history of a place in the side panel. All layers on and the full date range at start. | Issues #1, #8 |
@@ -171,3 +171,4 @@ The pass criteria are decided. The target dates are still open (OQ-04).
 |---|---|---|---|---|
 | 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from issues #1 to #16 and `GLOSSARY.md`. Final consistency pass for the document set: "Lands in FR" filled from SRS §6.2.3; urine values written in mcg/L, as `GLOSSARY.md` and the template decision in #4 do; the Thai term for Operator named in §4. | |
 | 0.2 | 2026-12-09 | Document-writer (AI agent) | Resolved open questions per the repo owner's answers (OQ-01, OQ-02, OQ-03, OQ-05 to OQ-10, OQ-11, OQ-14, OQ-23, OQ-24, OQ-38, OQ-41). OQ-04 is resolved for the pass criteria; the dates stay open. | |
+| 0.3 | 2026-12-09 | Document-writer (AI agent) | S1: the marker's icon, not its shape, shows the sample type (OQ-56). | |

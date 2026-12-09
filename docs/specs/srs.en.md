@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| **SRS version** | 0.4 |
+| **SRS version** | 0.5 |
 | **Date** | 2026-12-09 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
-| **Derived from** | [PRD](prd.en.md) v0.2 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
-| **Feeds** | [TRD](trd.en.md) v0.4, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.5, all Draft |
+| **Derived from** | [PRD](prd.en.md) v0.3 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
+| **Feeds** | [TRD](trd.en.md) v0.5, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n), a closed issue (#n) or a question the repo owner answered (OQ-nn, §6.4), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.
@@ -78,7 +78,7 @@ The software does not diagnose people, store data about individuals, compare sev
 
 | Ref | Document |
 |---|---|
-| Ref-1 | [`PRD`](prd.en.md) **v0.2, 2026-12-09**: scope, user stories, goals |
+| Ref-1 | [`PRD`](prd.en.md) **v0.3, 2026-12-09**: scope, user stories, goals |
 | Ref-2 | [`GLOSSARY.md`](../../GLOSSARY.md) **on `main` at 193b17b**: canonical domain terms, in Thai with code names |
 | Ref-3 | [Issue #1](https://github.com/rawinan-soma/as-dashboard/issues/1): the map issue, with the destination, notes, decision index and "Not yet specified" list |
 | Ref-4 | Closed issues [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), closed 2026-12-03 to 2026-12-08: the decisions this SRS traces to |
@@ -231,11 +231,11 @@ The diagram shows what each user class can do, with the FR that owns each use ca
 
 **One map with every layer, a side panel, and a monthly date filter, for computer screens.** Screens, routes and flows are in App Flow §3 and §4; this section holds only the UI rules that are requirements.
 
-> **Requirement, not styling: shape shows the sample type and colour shows the status.** *A reader must tell what a marker is and how it stands without opening it.* Square = village, circle = water, triangle = aquatic animal, diamond = sediment (#8).
+> **Requirement, not styling: the icon shows the sample type and the colour shows the status.** *A reader must tell what a marker is and how it stands without opening it.* Every marker is a circular pin filled with its status colour, with a lucide icon inside: house = village, droplet = water, fish = aquatic animal, layers = sediment (OQ-56). This replaces the shapes in #8.
 
 > **Requirement, not styling: the status colours are fixed.** *Colours carry the judgement, so they cannot vary by screen.* Not exceeding (`withinLimit`) and ตรวจแล้วไม่พบ: green. ผลตรวจไม่พบ counts as not exceeding, so it is green too (OQ-11). ต้องตรวจ inorganic: yellow. เกินเกณฑ์ and พบ: red. Sediment at 10 mg/kg or more is เกินเกณฑ์ and red, like every other type. A result at 33 mg/kg or more gets a note in the side panel and no colour of its own (OQ-06). This follows OQ-06 and OQ-11 instead of the orange, purple and grey in #8.
 
-> **Requirement, not styling: a site with no samples in the range has a hollow grey marker.** When FR-21 shows it, the marker keeps the shape of its sample type, has no fill, and has a grey outline (OQ-52). Grey is used for nothing else.
+> **Requirement, not styling: a site with no samples in the range has a hollow grey marker.** When FR-21 shows it, the marker is a white pin with a grey outline and the grey icon of its sample type, with no status colour (OQ-52, OQ-56). Grey is used for nothing else.
 
 > **Requirement, not styling: a village with no screening in the range is not on the map.** Its status ยังไม่ได้ตรวจ shows only in the side panel (OQ-10, #6).
 
@@ -1017,7 +1017,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Post-conditions:**
 
 - By default, sites with no samples in the range (จุดที่ไม่มีผลในช่วง) are hidden.
-- When the user chooses to show them, they appear on the map as hollow grey markers: the shape of their sample type, no fill, a grey outline (OQ-52).
+- When the user chooses to show them, they appear on the map as hollow grey markers: a white pin, a grey outline and the grey icon of their sample type (OQ-52, OQ-56).
 
 **Exception conditions:**
 
@@ -1511,7 +1511,7 @@ Every item here was **put explicitly, weighed, and adopted. None is an oversight
 | **R6** | **Backups are on-site only and not encrypted.** Losing the home or the backup disk loses the data, and the data is only as safe as access to that disk. | High, accepted. Repo owner, #13. | NFR-08. ⚠️ **No off-site response on record** (X21). |
 | **R7** | **Disks are not wiped at the end of the pilot.** Deleted files on SSD or ZFS may be recoverable. | Medium, accepted. Repo owner, #13. | NFR-07 deletes the LXC, the snapshots, and the tunnel. |
 | **R8** | **OSM tiles have no SLA, and OSM's colours make coloured markers stand out less than a pale base map.** | Low, accepted. Repo owner, #14. | NFR-12: switch the tile URL. |
-| **R9** | **Red-green colour-blind users will find the status colours hard to tell apart.** | Medium, accepted. Repo owner, #8. | Shape still shows the sample type (§3.1). ⚠️ **No response for the status itself on record.** |
+| **R9** | **Red-green colour-blind users will find the status colours hard to tell apart.** | Medium, accepted. Repo owner, #8. | The icon still shows the sample type (§3.1). ⚠️ **No response for the status itself on record.** |
 | **R10** | **When Cloudflare or the tunnel is down, nobody can reach the app, and nothing alerts anyone.** There is no monitoring or alerting of any kind. | Accepted, not rated. Repo owner, OQ-31, OQ-35. | Every Compose service has `restart: unless-stopped` and a healthcheck (OQ-31). The operator checks the disk space every week (OQ-35). ⚠️ **No outage response on record.** |
 | **R11** | **The database volume is not encrypted at rest.** Anyone with root on the Proxmox host can read the data. | Accepted, not rated. Repo owner, OQ-33. | Only root on the Proxmox host can reach the backup storage (OQ-33). |
 
@@ -1583,10 +1583,11 @@ As of 2026-12-09. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. 
 | **OQ-49** | Does the throttled message say how long to wait? | Yes, in minutes. | 2026-12-09 | SRS FR-04, §3.1; App Flow FL-01 |
 | **OQ-50** | `load` rows for the Users and Import pages | Closed. The Import page `load` in TRD §6 also lists earlier import files with a download action (OQ-24). | 2026-12-09 | TRD §6 |
 | **OQ-51** | Audit log order and filter | Newest first, no filter, 50 entries per page. | 2026-12-09 | SRS FR-25; App Flow FL-11; TRD §6 |
-| **OQ-52** | Look of a site with no samples in the range | The shape of its sample type, hollow, with a grey outline. Shown in the legend. | 2026-12-09 | SRS §3.1, FR-16, FR-21, FR-22; App Flow FL-03 |
+| **OQ-52** | Look of a site with no samples in the range | The shape of its sample type, hollow, with a grey outline. Shown in the legend. OQ-56 replaces the shape: a white pin with a grey outline and a grey type icon. | 2026-12-09 | SRS §3.1, FR-16, FR-21, FR-22; App Flow FL-03 |
 | **OQ-53** | How the import confirm step reaches the server, and what it shows | Two form actions. `check` reads and checks the file and writes nothing. It returns every error, or, for each sample type in the file, the rows in the dashboard now and the rows in the file; types not in the file are marked untouched. On confirm the page sends the same file to `import`, which runs every check again and then writes in one transaction. The server never holds an unconfirmed file (OQ-23). Accepted cost: a confirmed import reads and checks the file twice, and each action may take up to 60 seconds (NFR-15). | 2026-12-09 | SRS FR-10; TRD §2, §6, §5; App Flow SC-06, FL-09 |
 | **OQ-54** | Loading indicator during an import | The one exception to "no loading indicator": while `check` or `import` runs, the button that sent it shows that it is working and is disabled, so the admin cannot send the file twice. No percentage and no progress bar. | 2026-12-09 | App Flow SC-06, §7 |
 | **OQ-55** | Whether the Users page shows who has not set a password yet | Yes. Each row with no password shows "ยังไม่ได้ตั้งรหัสผ่าน" under the email, so the admin knows who still needs a link. The page `load` returns a yes/no from `password_hash IS NULL`, never the hash or a link. | 2026-12-09 | TRD §6; App Flow SC-05 |
+| **OQ-56** | How a marker shows the sample type | Markers use lucide icons in a status-coloured circular pin instead of shapes (owner, 2026-12-09): house = village, droplet = water, fish = aquatic animal, layers = sediment. A site with no samples in the range is a white pin with a grey outline and a grey icon. Replaces the shape rule of issue #8. | 2026-12-09 | SRS §3.1, FR-21, R9; PRD S1; TRD §2, §3, TD-14; App Flow §1 |
 
 ### 6.5 Dev-cycle asks, restated as a checklist
 
@@ -1624,3 +1625,4 @@ And, at deployment:
 | 0.2 | 2026-12-09 | **Resolved open questions per the repo owner's answers (OQ-01 to OQ-52).** *Author:* Document-writer (AI agent). *Added:* FR-26 (edit a user's real name and agency, OQ-38); NFR-14 and NFR-15 (pilot performance defaults, OQ-12); NFR-16 (Thai UI, พ.ศ. dates, Bangkok time, OQ-18); R10 (Cloudflare outage, no alerting, OQ-31, OQ-35) and R11 (database volume not encrypted, OQ-33); the hollow grey marker (OQ-52); sign-out to the functions the product does not have (OQ-14). *Changed:* each "Unknown (OQ-nn)" now states the decision; the colour rules follow OQ-06 and OQ-11 instead of the orange, purple and grey in #8; FR-09 and FR-24 follow `GLOSSARY.md` instead of #13 item 8 (OQ-07); §6.4 split into still open and resolved. *Still open:* OQ-04 (milestone dates) and OQ-13 (operator count). **26 functional requirements, 16 non-functional requirements, 52 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.3 | 2026-12-09 | **Recorded two decisions from the Import page design brief (OQ-53, OQ-54).** *Author:* Document-writer (AI agent). *Changed:* FR-10's workflow gains the check-then-confirm step, where the confirm sends the file again and every check runs again (OQ-53), and a cancel alternate condition; OQ-54 allows a working state on the Import page's buttons. **26 functional requirements, 16 non-functional requirements, 54 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.4 | 2026-12-09 | **Recorded one decision from the Users page design brief (OQ-55).** *Author:* Document-writer (AI agent). *Changed:* the Users page shows which users have not set a password yet; the TRD §6 `load` row returns that as a yes/no. No FR changed. **26 functional requirements, 16 non-functional requirements, 55 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.5 | 2026-12-09 | **Markers show the sample type by icon instead of shape (OQ-56).** *Author:* Document-writer (AI agent). *Why:* the owner chose lucide icons in a status-coloured circular pin after reviewing the built map page. *Changed:* §3.1 (the sample-type rule and the hollow grey marker), FR-21, R9; OQ-52 notes that OQ-56 replaces its shape. *Added:* OQ-56. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
