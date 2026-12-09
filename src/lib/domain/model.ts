@@ -1,0 +1,94 @@
+import type { IsoDate, YearMonth } from './dates';
+
+export const SAMPLE_MEDIA = ['water', 'aquatic_animal', 'sediment'] as const;
+export type SampleMedium = (typeof SAMPLE_MEDIA)[number];
+
+export const DATA_KINDS = ['village', ...SAMPLE_MEDIA] as const;
+export type DataKind = (typeof DATA_KINDS)[number];
+
+export type NonEmptyArray<T> = readonly [T, ...T[]];
+
+export interface VillageScreening {
+	date: IsoDate;
+	testedCount: number;
+	/** People at or above the 100 mcg/L urine screening value. */
+	highCount: number;
+}
+
+export interface Village {
+	kind: 'village';
+	/** 8-digit DOPA village code. */
+	code: string;
+	name: string;
+	moo?: number;
+	subdistrict: string;
+	district: string;
+	province: string;
+	lat: number;
+	lon: number;
+	/** May be empty: a village with no screening is still listed as not screened. */
+	screenings: readonly VillageScreening[];
+}
+
+export type SampleResult = { type: 'value'; value: number } | { type: 'belowDetection' };
+
+export type ArsenicForm = 'total' | 'inorganic';
+export type AquaticTissue = 'เนื้อ' | 'ทั้งตัว' | 'อื่นๆ';
+
+interface SampleBase {
+	date: IsoDate;
+	result: SampleResult;
+}
+
+export interface AquaticAnimalSample extends SampleBase {
+	species: string;
+	tissue: AquaticTissue;
+	arsenicForm: ArsenicForm;
+}
+
+export interface PlainSample extends SampleBase {
+	species?: never;
+	tissue?: never;
+	arsenicForm?: never;
+}
+
+export type SampleOf<M extends SampleMedium> = M extends 'aquatic_animal'
+	? AquaticAnimalSample
+	: PlainSample;
+
+export type EnvironmentalSample = SampleOf<SampleMedium>;
+
+export interface SamplingSiteOf<M extends SampleMedium> {
+	kind: M;
+	/** Unique only within its medium. */
+	code: string;
+	name: string;
+	lat: number;
+	lon: number;
+	/** Non-empty: a site with no samples at all is never shown (OQ-17), so the loader drops it. */
+	samples: NonEmptyArray<SampleOf<M>>;
+}
+
+export type SamplingSite = { [M in SampleMedium]: SamplingSiteOf<M> }[SampleMedium];
+
+export type Place = Village | SamplingSite;
+
+export type PlaceKey = `${DataKind}:${string}`;
+
+export function placeKey(place: Place): PlaceKey {
+	return `${place.kind}:${place.code}`;
+}
+
+export interface MonthRange {
+	from: YearMonth;
+	to: YearMonth;
+}
+
+/** What the map page `load` returns; the future database loader returns the same shape. */
+export interface MapData {
+	villages: Village[];
+	sites: SamplingSite[];
+	source: 'fixture' | 'database';
+}
+
+export type UserRole = 'viewer' | 'admin';

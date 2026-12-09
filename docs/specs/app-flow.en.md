@@ -4,10 +4,10 @@
 |---|---|
 | **Document owner** | @rawinan-soma (OQ-05) |
 | **Platform** | Web, desktop browser on a computer screen (NFR-13) |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Date** | 2026-12-09 |
 | **Status** | Draft |
-| **Derived from** | [PRD](prd.en.md) v0.2, [SRS](srs.en.md) v0.2, [TRD](trd.en.md) v0.2, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). [Backend Schema](backend-schema.en.md) v0.2 (Draft) was written at the same time; the final pass checked the states and status values in §5 against its §6. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
+| **Derived from** | [PRD](prd.en.md) v0.3, [SRS](srs.en.md) v0.3, [TRD](trd.en.md) v0.3, all Draft (the owner's `complete-document` command is the go-ahead to derive from a Draft). [Backend Schema](backend-schema.en.md) v0.2 (Draft) was written at the same time; the final pass checked the states and status values in §5 against its §6. The map prototype on branch `prototype/map-layers` (`?variant=D`, the layout #8 agreed) and the login prototype on branch `prototype/password-login` (#15). |
 
 > **This document owns screens, routes, user flows, state transitions and menus by role.** UI rules that are requirements, and copy that carries a decision, live in SRS §3.1. Every flow cites the US-nn and FR-nn it comes from.
 
@@ -17,7 +17,7 @@
 
 ## 1. Usage overview
 
-A **Viewer** signs in and works on one page, the map (SC-03). They switch the four layers on or off, pick a range of months, read each place's status by marker shape and colour, scan the worst-first lists in the side panel, and open a place to see its full history with actual values. An **Admin** does all of that, and also uses three admin pages: Users (SC-05) to add and remove authorized users, change roles, issue password setup links and edit real names and agencies; Import (SC-06) to replace sample types from one `.xlsx` file, or download an earlier file to import it again; and the Audit log (SC-07). A **Holder of a password setup link** opens the link once, sets a password (SC-02), and then signs in. The **Operator** does not use the app's pages. They run one server command inside the container to create the first admin or a new admin link from an email alone (FL-12, OQ-38), and do deployment, backup and data deletion outside the app (TRD §9).
+A **Viewer** signs in and works on one page, the map (SC-03). They switch the four layers on or off, pick a range of months, read each place's sample type by marker icon and its status by marker colour, scan the worst-first lists in the side panel, and open a place to see its full history with actual values. An **Admin** does all of that, and also uses three admin pages: Users (SC-05) to add and remove authorized users, change roles, issue password setup links and edit real names and agencies; Import (SC-06) to replace sample types from one `.xlsx` file, or download an earlier file to import it again; and the Audit log (SC-07). A **Holder of a password setup link** opens the link once, sets a password (SC-02), and then signs in. The **Operator** does not use the app's pages. They run one server command inside the container to create the first admin or a new admin link from an email alone (FL-12, OQ-38), and do deployment, backup and data deletion outside the app (TRD §9).
 
 ## 2. Sitemap
 
@@ -279,3 +279,4 @@ Hiding a menu item is not the protection. The server checks the role on every ad
 | 0.1 | 2026-12-08 | Document-writer (AI agent) | First draft from PRD v0.1, SRS v0.1, TRD v0.1, issues #1, #4, #6, #7, #8, #10, #12, #14, #15, `GLOSSARY.md` and the two prototypes. Final consistency pass for the document set: OQ-APP-1 to OQ-APP-8 registered in SRS §6.4 as OQ-45 to OQ-52 and the closing list removed; §5 maps each state to Backend Schema §6; the Users and Import page `load` rows now exist in TRD §6 |
 | 0.2 | 2026-12-09 | Document-writer (AI agent) | Diagrams first, at the owner's request and per the updated template: one draw.io flow diagram per FL-nn replaces the step and branches tables; the state diagrams now carry `event · user class · FR` and the Backend Schema §6 derived state on each state, replacing the transition and mapping tables; the §5.4 status table became a diagram; the sitemap carries routes and flow IDs. No ID, rule or open question changed |
 | 0.3 | 2026-12-09 | Document-writer (AI agent) | Resolved open questions per the repo owner's answers (OQ-05, OQ-06, OQ-07, OQ-10, OQ-11, OQ-12, OQ-14, OQ-15, OQ-16, OQ-17, OQ-18, OQ-19, OQ-20, OQ-21, OQ-22, OQ-24, OQ-25, OQ-26, OQ-28, OQ-38, OQ-41, OQ-44, OQ-45 to OQ-52). Confirm steps in FL-07, FL-08 and FL-09; FL-10 is now download and upload again; new FL-13 and its diagram for FR-26; no purple open-question boxes remain in the diagrams |
+| 0.4 | 2026-12-09 | Document-writer (AI agent) | §1: the user reads the sample type by marker icon and the status by colour, not by shape (OQ-56). |
