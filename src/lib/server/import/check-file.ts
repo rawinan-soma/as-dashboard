@@ -1,9 +1,7 @@
+import { MAX_FILE_BYTES } from '$lib/import/contract';
 import type { IsoDate } from '$lib/domain/dates';
 import { checkSheets, type CheckResult } from './check';
 import { readWorkbook } from './read';
-
-/** OQ-12. The production server's BODY_SIZE_LIMIT must sit above this, or the upload never arrives. */
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export async function checkFile(
 	fileName: string,

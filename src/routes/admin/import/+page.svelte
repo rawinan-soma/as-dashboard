@@ -5,7 +5,12 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { formatThaiDateTime } from '$lib/domain/dates';
 	import { DATA_KINDS, type DataKind } from '$lib/domain/model';
-	import { SHEET_PAIRS, type ImportOutcome, type IssueGroup } from '$lib/import/contract';
+	import {
+		MAX_FILE_BYTES,
+		SHEET_PAIRS,
+		type ImportOutcome,
+		type IssueGroup
+	} from '$lib/import/contract';
 	import { KIND_META, markerSvg } from '$lib/ui/meta';
 	import { rowRanges } from '$lib/ui/rowRanges';
 	import type { SubmitFunction } from '@sveltejs/kit';
@@ -73,6 +78,12 @@
 	function choose(files: FileList | null | undefined) {
 		if (!files?.length || !input || !form) return;
 		if (files !== input.files) input.files = files;
+		// The server refuses this too, but a file far above the limit never reaches the action.
+		if (files[0].size > MAX_FILE_BYTES) {
+			phase = { step: 'rejected', fileName: files[0].name, message: 'ไฟล์ใหญ่เกิน 10 MB' };
+			input.value = '';
+			return;
+		}
 		form.requestSubmit(form.querySelector<HTMLButtonElement>('[data-check]'));
 	}
 
@@ -115,14 +126,14 @@
 		<div>
 			<h1 class="text-xl font-semibold tracking-[-0.005em] text-balance">นำเข้าข้อมูล</h1>
 			<p class="mt-1 max-w-[72ch] text-sm text-ink-muted">
-				ไฟล์ .xlsx หนึ่งไฟล์แทนที่ข้อมูลทั้งหมดของแต่ละชนิดที่มีชีตครบคู่ในไฟล์ ชนิดที่ไม่มีในไฟล์ไม่เปลี่ยน ถ้ามีแถวผิดแม้แถวเดียว
-				จะไม่มีข้อมูลใดถูกนำเข้า
+				ไฟล์ .xlsx หนึ่งไฟล์แทนที่ข้อมูลทั้งหมดของแต่ละชนิดที่มี sheet ครบคู่ในไฟล์ ชนิดที่ไม่มีในไฟล์ไม่เปลี่ยน
+				ถ้ามีแถวผิดแม้แถวเดียว จะไม่มีข้อมูลใดถูกนำเข้า
 			</p>
 		</div>
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- a +server route, not a page; the app has no base path -->
 		<a
 			href="/admin/import/template"
-			download
+			download="import-template.xlsx"
 			class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-accent-strong transition-colors duration-(--duration-state) hover:bg-accent-tint"
 		>
 			<Icon icon={Download} size={15} />
@@ -279,7 +290,7 @@
 								<p class="mt-0.5 text-sm text-ink">{phase.message}</p>
 							{:else if phase.step === 'invalid'}
 								<p class="tabular mt-0.5 font-medium">
-									พบข้อผิดพลาด {count.format(phase.issueCount)} รายการ ใน {bySheet.length} ชีต ไม่มีข้อมูลใดถูกนำเข้า
+									พบข้อผิดพลาด {count.format(phase.issueCount)} รายการ ใน {bySheet.length} sheet ไม่มีข้อมูลใดถูกนำเข้า
 								</p>
 								<p class="mt-0.5 text-sm text-ink-muted">
 									แก้ไฟล์ตามรายการด้านล่างแล้วเลือกไฟล์ใหม่ แถวคือเลขแถวในไฟล์ Excel
@@ -308,7 +319,7 @@
 									<h3 class="flex items-center gap-2 text-sm">
 										<!-- eslint-disable-next-line svelte/no-at-html-tags -- markup comes from markerSvg -->
 										{@html markerSvg(sheet.kind, 'neutral', { size: 16 })}
-										<span class="font-semibold">ชีต {sheet.sheet}</span>
+										<span class="font-semibold">sheet {sheet.sheet}</span>
 										<span class="tabular text-ink-subtle">
 											{count.format(sheet.rows)} รายการ
 										</span>
@@ -462,7 +473,7 @@
 									<!-- eslint-disable svelte/no-navigation-without-resolve -- a +server download route -->
 									<a
 										href="/admin/import/{record.id}"
-										download
+										download={record.fileName}
 										class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-accent-strong transition-colors duration-(--duration-state) hover:bg-accent-tint"
 									>
 										<Icon icon={Download} size={14} />

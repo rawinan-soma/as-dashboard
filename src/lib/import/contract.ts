@@ -65,3 +65,6 @@ export type ImportOutcome =
 	| { step: 'done'; fileName: string; replaced: DataKind[] }
 	/** Saving failed inside the transaction; nothing changed (OQ-26). */
 	| { step: 'failed'; fileName: string; message: string };
+
+/** OQ-12. The production server's BODY_SIZE_LIMIT must sit above this, or the upload never arrives. */
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;

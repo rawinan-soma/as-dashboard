@@ -1,7 +1,8 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import { parseIsoDate } from '$lib/domain/dates';
-import { checkFile, MAX_FILE_BYTES } from './check-file';
+import { MAX_FILE_BYTES } from '$lib/import/contract';
+import { checkFile } from './check-file';
 import { buildTemplate } from './template';
 import { validSheets, workbookBytes, type TestSheet } from './test-workbook';
 
