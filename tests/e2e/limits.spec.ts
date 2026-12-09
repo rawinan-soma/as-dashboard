@@ -5,9 +5,8 @@
  */
 import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { MAX_FILE_BYTES, MAX_ROWS } from '../../src/lib/import/contract.ts';
 import {
-	LIMIT_BYTES,
-	LIMIT_ROWS,
 	limitSheets,
 	padWorkbook,
 	workbookBytes
@@ -29,15 +28,15 @@ let brokenFile: string;
 test.beforeAll(async () => {
 	test.setTimeout(120_000);
 	const rows = Object.values(sheets).reduce((sum, sheet) => sum + sheet.rows.length, 0);
-	expect(rows, 'data rows in the file').toBe(LIMIT_ROWS);
+	expect(rows, 'data rows in the file').toBe(MAX_ROWS);
 
 	validFile = test.info().outputPath('limit.xlsx');
-	await writeFile(validFile, await padWorkbook(await workbookBytes(sheets), LIMIT_BYTES));
+	await writeFile(validFile, await padWorkbook(await workbookBytes(sheets), MAX_FILE_BYTES));
 
 	const broken = limitSheets();
 	broken.sediment.rows.at(-1)![2] = -1;
 	brokenFile = test.info().outputPath('limit-last-row-error.xlsx');
-	await writeFile(brokenFile, await padWorkbook(await workbookBytes(broken), LIMIT_BYTES));
+	await writeFile(brokenFile, await padWorkbook(await workbookBytes(broken), MAX_FILE_BYTES));
 });
 
 /** Runs `action` and returns how long it took, recorded on the test and in the log. */

@@ -1,6 +1,8 @@
 /**
- * The development PostgreSQL on this machine, for the tests and the verify skill, which create and
- * drop databases on it. Both refuse any server that is not on this machine.
+ * The development PostgreSQL on this machine, for the unit tests, the verify skill and the e2e suite
+ * (tests/e2e), which create and drop databases on it. The verify skill and the e2e suite run the
+ * real migrate and seed commands on a database of their own and give two seed users made-up
+ * passwords. All of them refuse any server that is not on this machine.
  */
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';

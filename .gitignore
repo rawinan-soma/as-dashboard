@@ -28,6 +28,6 @@ vite.config.ts.timestamp-*
 # Verification runs and evidence (.claude/skills/verify)
 /.verify
 
-# Playwright suite (e2e/)
+# Playwright suite (tests/e2e/)
 /test-results
 /playwright-report

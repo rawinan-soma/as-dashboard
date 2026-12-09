@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import ExcelJS from 'exceljs';
+import { MAX_ROWS } from '../../import/contract.ts';
 
 export type TestCell = string | number | Date | null;
 /** Header then data rows; row 1 gets a title, so data starts at Excel row 3. */
@@ -74,21 +75,17 @@ export function validSheets(): Record<string, TestSheet> {
 	};
 }
 
-/** The per-file limits the import check enforces (FR-11). */
-export const LIMIT_ROWS = 50_000;
-export const LIMIT_BYTES = 10 * 1024 * 1024;
-
 const LIMIT_PLACES = { village: 400, water: 200, aquatic_animal: 100, sediment: 100 };
 const LIMIT_RESULTS = { village: 30, water: 80, aquatic_animal: 80 };
 
 /**
- * A valid file of exactly LIMIT_ROWS data rows, the pilot target of NFR-14 and NFR-15: 800 made-up
+ * A valid file of exactly MAX_ROWS data rows, the pilot target of NFR-14 and NFR-15: 800 made-up
  * places in a grid over northern Thailand, codes starting with 88, results spread over 30 months and
  * around the thresholds. The same rows every call.
  */
 export function limitSheets(): Record<string, TestSheet> {
 	const sheets = validSheets();
-	const at = (i: number, count: number, offset: number): [number, number] => {
+	const gridPoint = (i: number, count: number, offset: number): [number, number] => {
 		const columns = Math.ceil(Math.sqrt(count));
 		const lat = 19.6 + offset + (Math.floor(i / columns) / columns) * 0.6;
 		const lon = 99.6 + offset + ((i % columns) / columns) * 0.8;
@@ -109,7 +106,7 @@ export function limitSheets(): Record<string, TestSheet> {
 		'ตำบลจำลอง',
 		'อำเภอจำลอง',
 		'จังหวัดจำลอง',
-		...at(i, villages.length, 0)
+		...gridPoint(i, villages.length, 0)
 	]);
 	sheets.village_screening.rows = villages.flatMap((code, v) =>
 		range(LIMIT_RESULTS.village).map((n) => {
@@ -121,7 +118,7 @@ export function limitSheets(): Record<string, TestSheet> {
 	const sites = (prefix: string, count: number, offset: number) =>
 		range(count).map((i) => {
 			const code = `${prefix}-${i + 1}`;
-			return { code, row: [code, `จุดจำลอง ${code}`, ...at(i, count, offset)] };
+			return { code, row: [code, `จุดจำลอง ${code}`, ...gridPoint(i, count, offset)] };
 		});
 	const results = (codes: string[], perSite: number) =>
 		codes.flatMap((code, s) => range(perSite).map((n) => ({ code, s, n })));
@@ -156,7 +153,7 @@ export function limitSheets(): Record<string, TestSheet> {
 	const sediment = sites('S', LIMIT_PLACES.sediment, 0.03);
 	sheets.sediment_site.rows = sediment.map((site) => site.row);
 	const sedimentRows =
-		LIMIT_ROWS -
+		MAX_ROWS -
 		Object.entries(sheets)
 			.filter(([name]) => name !== 'sediment')
 			.reduce((sum, [, sheet]) => sum + sheet.rows.length, 0);

@@ -136,7 +136,7 @@ The throttle journey blocks the viewer from its two IPs for 15 minutes, so relau
 
 ## When the app changes
 
-Ticket #32 changes how the app is tested. Change this skill in the same pull request as the ticket, and update the feature map with it.
+When a ticket changes how the app is tested or run, change this skill in the same pull request, and update the feature map with it.
 
 - **#30, the Compose project.** Done: `--compose`, `compose.verify.yaml` and `compose-checks.sh`.
 - **#31, CI and the GHCR image.** Done: `compose.yaml` names the published tag literally (`ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>`), and `compose.verify.yaml` replaces it with `as-dashboard:verify-<port>` built from the checkout. To drive a published image instead, run `docker pull ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>`, tag it `as-dashboard:verify-<port>`, and drop `--build` from `launch.sh`. The journeys do not change, because they only know a base URL. This skill does not run in CI. It lets an agent prove one change on demand and keep the evidence. CI's browser tests are #32's suite.

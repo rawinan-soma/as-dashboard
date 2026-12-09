@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage: node .claude/skills/verify/scripts/make-workbook.mjs <out.xlsx> [--rows=limit] [--bytes=<n>]
 // Writes the complete, valid import file the unit tests use (every kind, codes starting with 88).
-// --rows=limit writes the 50,000-row file the Playwright suite (e2e/) imports instead.
+// --rows=limit writes the 50,000-row file the Playwright suite (tests/e2e/) imports instead.
 // --bytes=<n> pads it to exactly n bytes with a picture of random bytes on the first sheet, which
 // the importer ignores, so the file stays valid.
 import { writeFile } from 'node:fs/promises';
