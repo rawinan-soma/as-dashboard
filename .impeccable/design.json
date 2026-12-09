@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T03:39:41+00:00",
+  "title": "Design System: Dashboard แผนที่สารหนู",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Survey Blue",
+        "canonical": "#1f5fd6",
+        "tonalRamp": [
+          "#000331",
+          "#001e62",
+          "#093c98",
+          "#1d5cd1",
+          "#4e85eb",
+          "#7fadff",
+          "#acd2ff",
+          "#d2f0ff"
+        ]
+      },
+      "accent-strong": {
+        "role": "primary",
+        "displayName": "Deep Survey Blue",
+        "canonical": "#1849a8",
+        "tonalRamp": [
+          "#000233",
+          "#001e62",
+          "#103d94",
+          "#3562b8",
+          "#6188d0",
+          "#8faee8",
+          "#bad2fd",
+          "#deefff"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Blue Wash",
+        "canonical": "#e8f0fd",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252629",
+          "#434548",
+          "#64666a",
+          "#858990",
+          "#a9aeb7",
+          "#cbd1dc",
+          "#e7effc"
+        ]
+      },
+      "status-red": {
+        "role": "status",
+        "displayName": "Exceeds Red",
+        "canonical": "#d7301f",
+        "tonalRamp": [
+          "#240000",
+          "#520000",
+          "#840c03",
+          "#b92415",
+          "#e54f3c",
+          "#ff8471",
+          "#ffb2a0",
+          "#ffd7c8"
+        ]
+      },
+      "status-yellow": {
+        "role": "status",
+        "displayName": "Inorganic Yellow",
+        "canonical": "#f2c12e",
+        "tonalRamp": [
+          "#120a00",
+          "#2e250e",
+          "#52431b",
+          "#7b6322",
+          "#a58528",
+          "#d2a82c",
+          "#facb46",
+          "#ffea80"
+        ]
+      },
+      "status-green": {
+        "role": "status",
+        "displayName": "Within Green",
+        "canonical": "#2e9e4f",
+        "tonalRamp": [
+          "#001101",
+          "#00300f",
+          "#0a5423",
+          "#1d7a3a",
+          "#35a153",
+          "#71c482",
+          "#a2e4ad",
+          "#c9ffd1"
+        ]
+      },
+      "status-grey": {
+        "role": "status",
+        "displayName": "Hollow Grey",
+        "canonical": "#8a8f94",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#252729",
+          "#434548",
+          "#63676a",
+          "#858a8f",
+          "#aaaeb3",
+          "#ced1d5",
+          "#eceff2"
+        ]
+      },
+      "marker-edge": {
+        "role": "status",
+        "displayName": "Marker Edge",
+        "canonical": "#1b1f24",
+        "tonalRamp": [
+          "#080b0f",
+          "#23272c",
+          "#42454a",
+          "#63666a",
+          "#87898c",
+          "#acaeb0",
+          "#d0d1d3",
+          "#edeef0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#141a23",
+        "tonalRamp": [
+          "#070b13",
+          "#212730",
+          "#40454d",
+          "#62666d",
+          "#86898e",
+          "#acaeb1",
+          "#cfd1d4",
+          "#eceff2"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "#4a5361",
+        "tonalRamp": [
+          "#070b12",
+          "#212730",
+          "#3d4652",
+          "#5e6774",
+          "#828a95",
+          "#a8aeb7",
+          "#cdd1d8",
+          "#ebeff4"
+        ]
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Fog Slate",
+        "canonical": "#5d6673",
+        "tonalRamp": [
+          "#080b10",
+          "#22272e",
+          "#3f4650",
+          "#5e6774",
+          "#828a95",
+          "#a8aeb8",
+          "#ccd1d9",
+          "#ebeff5"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel Grey",
+        "canonical": "#f2f4f7",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262627",
+          "#454546",
+          "#656667",
+          "#88898b",
+          "#adaeb0",
+          "#cfd1d3",
+          "#edeff1"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e2e6ec",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262628",
+          "#444546",
+          "#656668",
+          "#87898c",
+          "#abaeb2",
+          "#ced1d7",
+          "#ebeff5"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#cdd4dd",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252728",
+          "#434548",
+          "#63666a",
+          "#858a8f",
+          "#a9aeb6",
+          "#cbd2db",
+          "#e9eff7"
+        ]
+      },
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar Grey",
+        "canonical": "#c3ccd7",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252729",
+          "#434549",
+          "#62666c",
+          "#848a91",
+          "#a7afb8",
+          "#c9d2dd",
+          "#e7eff9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Error page heading only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Product name in the header and the selected place's name."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Card and list headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text; 500 weight for current, selected and actions."
+      },
+      "body-dense": {
+        "displayName": "Body Dense",
+        "purpose": "Legend key, threshold disclosure, history table."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta lines, threshold box, captions, table headers, badge."
+      },
+      "chart-label": {
+        "displayName": "Chart Label",
+        "purpose": "SVG axis values and reference-line labels (12px on the range card axis)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08)",
+        "purpose": "The two floaters over the map: the side panel (with its collapse tab) and the range card."
+      },
+      {
+        "name": "dock-edge",
+        "value": "0 -4px 12px -6px rgb(20 26 35 / 0.12)",
+        "purpose": "Top edge of the history dock (above a Strong Hairline border) over the scrolling lists."
+      },
+      {
+        "name": "map-note",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "The \"ไม่มีข้อมูล\" note (8px corners) centred on an empty map (Tailwind shadow-sm)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-state",
+        "value": "180ms",
+        "purpose": "Colour and chevron-rotation transitions on hover, current and open states; zeroed under prefers-reduced-motion."
+      },
+      {
+        "name": "panel-slide",
+        "value": "200ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Folding or opening the side panel, and the range card moving to its new centre; transform only, zeroed under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "min-desktop",
+        "value": "1280px"
+      }
+    ],
+    "basemap": {
+      "tileFilter": "saturate(0.4) brightness(1.03) contrast(0.92)",
+      "ground": "#eef0f2",
+      "purpose": "Mutes the tiles so status colours own the map while water stays pale blue."
+    },
+    "focus": {
+      "value": "outline: 2px solid var(--color-accent); outline-offset: 2px",
+      "purpose": "Every focusable element."
+    },
+    "selectionRing": {
+      "size": "35px",
+      "value": "4.5px white halo under a 2.5px accent stroke, r=12.5 on a 30-unit viewBox, own pane at z-index 650",
+      "purpose": "Marks the selected place without reordering overlapping markers."
+    },
+    "stickyStack": {
+      "rowsRoom": "100px",
+      "value": "Sample-type headings in the list scroller stick at the summed height of the headings above (top) and below (bottom); when fewer than 100px would remain for rows, each sticks to top only.",
+      "purpose": "Every sample-type heading and its counts stay visible while rows scroll under them."
+    },
+    "scrollFade": {
+      "value": "mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent)",
+      "purpose": "History dock only, when more content sits below."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single filled action, used on the error page; on the map the primary action is selecting a place.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">กลับไปที่แผนที่</a>",
+      "css": ".ds-btn-primary { display:inline-flex; font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background: var(--color-accent, #1f5fd6); color:#fff; padding:8px 14px; border-radius:6px; font-size:14px; font-weight:500; text-decoration:none; transition: background-color 180ms; } .ds-btn-primary:hover { background: var(--color-accent-strong, #1849a8); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Blue text action inside cards: show all, reset range.",
+      "html": "<button class=\"ds-btn-text\" type=\"button\">แสดงทั้งหมด 15</button>",
+      "css": ".ds-btn-text { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background:transparent; border:0; color: var(--color-accent-strong, #1849a8); padding:6px 8px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; transition: background-color 180ms; } .ds-btn-text:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-btn-text:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "56px white header with product name, fixture badge and menu; the current item is a Blue Wash pill.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-brand\">Dashboard แผนที่สารหนู</span><span class=\"ds-badge\">ข้อมูลสมมติ</span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">แผนที่</a><a href=\"#\">ผู้ใช้</a><a href=\"#\">นำเข้า</a></nav></header>",
+      "css": ".ds-header { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; display:flex; align-items:center; gap:10px; height:56px; padding:0 20px; background:#fff; border-bottom:1px solid var(--color-line, #e2e6ec); } .ds-brand { font-size:16px; font-weight:600; letter-spacing:-0.005em; color: var(--color-ink, #141a23); } .ds-badge { font-size:12px; color: var(--color-ink-muted, #4a5361); border:1px solid var(--color-line-strong, #cdd4dd); border-radius:9999px; padding:1px 8px; } .ds-nav { display:flex; gap:4px; margin-left:14px; } .ds-nav a { font-size:14px; color: var(--color-ink-muted, #4a5361); padding:6px 12px; border-radius:6px; text-decoration:none; transition: background-color 180ms, color 180ms; } .ds-nav a:hover { background: var(--color-panel, #f2f4f7); color: var(--color-ink, #141a23); } .ds-nav a[aria-current=page] { background: var(--color-accent-tint, #e8f0fd); color: var(--color-accent-strong, #1849a8); font-weight:500; } .ds-nav a:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Panel Card",
+      "kind": "card",
+      "refersTo": "panel-card",
+      "description": "Flat white card on the grey side panel; hairline border, 10px corners, no shadow.",
+      "html": "<div class=\"ds-panel\"><section class=\"ds-card\"><h2>ชั้นข้อมูล</h2><p>เลือกจุดบนแผนที่หรือในรายการเพื่อดูประวัติ</p></section></div>",
+      "css": ".ds-panel { background: var(--color-panel, #f2f4f7); padding:12px; width:356px; } .ds-card { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background:#fff; border:1px solid var(--color-line, #e2e6ec); border-radius:10px; padding:12px 16px; } .ds-card h2 { margin:0 0 6px; font-size:14px; font-weight:600; color: var(--color-ink, #141a23); } .ds-card p { margin:0; font-size:14px; color: var(--color-ink-muted, #4a5361); }"
+    },
+    {
+      "name": "Status Markers",
+      "kind": "custom",
+      "refersTo": "status-red",
+      "description": "Icon = sample type, colour = status: a circular pin with a white icon on red and green, a Marker Edge icon on yellow, a white pin with a grey outline and grey icon (no samples in range), and a dashed unscreened village.",
+      "html": "<div class=\"ds-markers\"><svg width=\"24\" height=\"24\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-red, #d7301f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></g></svg><svg width=\"24\" height=\"24\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-green, #2e9e4f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/></g></svg><svg width=\"24\" height=\"24\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-yellow, #f2c12e)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 16s9-15 20-4C11 23 2 8 2 8\"/></g></svg><svg width=\"24\" height=\"24\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11\" fill=\"#fff\" stroke=\"var(--color-status-grey, #8a8f94)\" stroke-width=\"2\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"var(--color-status-grey, #8a8f94)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></g></svg><svg width=\"24\" height=\"24\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"#fff\" stroke=\"var(--color-ink-muted, #4a5361)\" stroke-width=\"1.25\" stroke-dasharray=\"3 2.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"var(--color-ink-muted, #4a5361)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></g></svg></div>",
+      "css": ".ds-markers { display:flex; gap:12px; align-items:center; padding:12px; background:#eef0f2; border-radius:6px; }"
+    },
+    {
+      "name": "Collapsible List Card",
+      "kind": "card",
+      "refersTo": "list-row",
+      "description": "Worst-first list per sample type, open by default with five rows and a show-all button; sticky heading carries per-status counts as pins holding the type's icon; selected row in Blue Wash.",
+      "html": "<section class=\"ds-list\"><button class=\"ds-list-head\" type=\"button\" aria-expanded=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\" class=\"ds-chev\"><path d=\"M4 2.5 7.5 6 4 9.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span><span class=\"ds-lh-title\"><svg width=\"17\" height=\"17\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><g transform=\"scale(1) translate(-12 -12)\" fill=\"none\" stroke=\"var(--color-ink-muted, #4a5361)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/></g></svg> แหล่งน้ำ <span class=\"ds-n\">10</span></span><span class=\"ds-lh-counts\"><svg width=\"17\" height=\"17\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-red, #d7301f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/></g></svg> เกินเกณฑ์ <b>4</b> &nbsp; <svg width=\"17\" height=\"17\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-green, #2e9e4f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/></g></svg> ไม่เกินเกณฑ์ <b>6</b></span></span></button><ul><li><button class=\"ds-row\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-name\">ห้วยทราย ท้ายหมู่บ้าน<small>เกินเกณฑ์ · 10 มิ.ย. 2569</small></span><span class=\"ds-val\">0.018 mg/L</span></button></li><li><button class=\"ds-row\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-name\">บ่อบาดาลบ้านคำบอน<small>เกินเกณฑ์ · 2 มี.ค. 2569</small></span><span class=\"ds-val\">0.026 mg/L</span></button></li><li class=\"ds-more\"><button type=\"button\">แสดงทั้งหมด 10</button></li></ul></section>",
+      "css": ".ds-list { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:356px; background:#fff; border:1px solid var(--color-line, #e2e6ec); border-radius:10px; font-variant-numeric: tabular-nums; } .ds-list-head { position:sticky; top:0; display:flex; gap:10px; width:100%; text-align:left; background:transparent; border:0; border-radius:10px 10px 0 0; padding:8px 16px; cursor:pointer; font:inherit; color: var(--color-ink, #141a23); transition: background-color 180ms; } .ds-list-head:hover { background: rgb(242 244 247 / 0.6); } .ds-chev { margin-top:6px; color: var(--color-ink-subtle, #5d6673); transform: rotate(90deg); transition: transform 180ms; } .ds-lh-title { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; } .ds-n { font-weight:400; color: var(--color-ink-subtle, #5d6673); } .ds-lh-counts { display:flex; align-items:center; gap:6px; margin-top:4px; font-size:14px; } .ds-list ul { list-style:none; margin:0; padding:4px 0; border-top:1px solid var(--color-line, #e2e6ec); } .ds-row { display:flex; width:100%; gap:10px; text-align:left; background:transparent; border:0; padding:6px 16px; font:inherit; cursor:pointer; transition: background-color 180ms; } .ds-row:hover { background: var(--color-panel, #f2f4f7); } .ds-row[aria-pressed=true] { background: var(--color-accent-tint, #e8f0fd); } .ds-row[aria-pressed=true] .ds-name { color: var(--color-accent-strong, #1849a8); font-weight:500; } .ds-name { flex:1; font-size:14px; color: var(--color-ink, #141a23); } .ds-name small { display:block; font-size:12px; font-weight:400; color: var(--color-ink-muted, #4a5361); } .ds-val { font-size:14px; color: var(--color-ink, #141a23); } .ds-row:focus-visible, .ds-list-head:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; } .ds-more { margin-top:2px; border-top:1px solid var(--color-line, #e2e6ec); padding:4px 8px 0; } .ds-more button { width:100%; text-align:left; background:transparent; border:0; border-radius:6px; padding:6px 8px; font:inherit; font-size:14px; font-weight:500; color: var(--color-accent-strong, #1849a8); cursor:pointer; transition: background-color 180ms; } .ds-more button:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-more button:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Range Card",
+      "kind": "custom",
+      "refersTo": "range-card",
+      "description": "One of the two floaters: monthly result bars with a blue range brush and slider handles, centred in the map area the side panel leaves visible.",
+      "html": "<section class=\"ds-range\"><div class=\"ds-rh\"><h2>ช่วงเวลา</h2><p>ก.พ. 2567 – ต.ค. 2569 <span>· 84 ผลตรวจ</span></p><button type=\"button\">ทั้งหมด</button></div><svg width=\"560\" height=\"66\" viewBox=\"0 0 560 66\"><line x1=\"0\" x2=\"560\" y1=\"48.5\" y2=\"48.5\" stroke=\"var(--color-line-strong, #cdd4dd)\"/><rect x=\"10\" y=\"20\" width=\"30\" height=\"28\" rx=\"1\" fill=\"var(--color-bar, #c3ccd7)\"/><rect x=\"60\" y=\"30\" width=\"30\" height=\"18\" rx=\"1\" fill=\"var(--color-bar, #c3ccd7)\"/><rect x=\"200\" y=\"10\" width=\"30\" height=\"38\" rx=\"1\" fill=\"var(--color-accent, #1f5fd6)\"/><rect x=\"250\" y=\"26\" width=\"30\" height=\"22\" rx=\"1\" fill=\"var(--color-accent, #1f5fd6)\"/><rect x=\"300\" y=\"16\" width=\"30\" height=\"32\" rx=\"1\" fill=\"var(--color-accent, #1f5fd6)\"/><rect x=\"420\" y=\"22\" width=\"30\" height=\"26\" rx=\"1\" fill=\"var(--color-bar, #c3ccd7)\"/><rect x=\"190\" y=\"0\" width=\"150\" height=\"48\" fill=\"var(--color-accent, #1f5fd6)\" fill-opacity=\"0.07\" stroke=\"var(--color-accent, #1f5fd6)\" stroke-width=\"1.5\"/><rect x=\"187\" y=\"14\" width=\"6\" height=\"20\" rx=\"3\" fill=\"#fff\" stroke=\"var(--color-accent, #1f5fd6)\" stroke-width=\"1.5\"/><rect x=\"337\" y=\"14\" width=\"6\" height=\"20\" rx=\"3\" fill=\"#fff\" stroke=\"var(--color-accent, #1f5fd6)\" stroke-width=\"1.5\"/><text x=\"3\" y=\"63\" font-size=\"12\" fill=\"var(--color-ink-subtle, #5d6673)\">2567</text><text x=\"183\" y=\"63\" font-size=\"12\" fill=\"var(--color-ink-subtle, #5d6673)\">2568</text></svg></section>",
+      "css": ".ds-range { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:592px; background: rgb(255 255 255 / 0.97); border:1px solid var(--color-line, #e2e6ec); border-radius:12px; padding:12px 16px 10px; box-shadow: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08); font-variant-numeric: tabular-nums; } .ds-rh { display:flex; align-items:baseline; gap:12px; margin-bottom:8px; } .ds-rh h2 { margin:0; font-size:14px; font-weight:600; } .ds-rh p { margin:0; font-size:14px; color: var(--color-ink, #141a23); } .ds-rh p span { color: var(--color-ink-subtle, #5d6673); } .ds-rh button { margin-left:auto; background:transparent; border:0; border-radius:6px; padding:2px 8px; font:inherit; font-size:14px; color: var(--color-accent-strong, #1849a8); cursor:pointer; transition: background-color 180ms; } .ds-rh button:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-rh button:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Side Panel Collapse Tab",
+      "kind": "button",
+      "refersTo": "panel-tab",
+      "description": "A 24x48 white tab on the floating side panel's right edge with a chevron; labelled ซ่อนแผงข้าง / แสดงแผงข้าง, it folds the panel off to the left and rests at the window edge.",
+      "html": "<div class=\"ds-floater\"><button class=\"ds-tab\" type=\"button\" aria-label=\"ซ่อนแผงข้าง\" aria-expanded=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\" style=\"transform:rotate(180deg)\"><path d=\"M4.5 2.5 8 6 4.5 9.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><div class=\"ds-floater-panel\"></div></div>",
+      "css": ".ds-floater { position:relative; width:160px; height:120px; } .ds-floater-panel { position:relative; height:100%; background: var(--color-panel, #f2f4f7); border:1px solid var(--color-line, #e2e6ec); border-radius:12px; box-shadow: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08); } .ds-tab { position:absolute; left:100%; top:50%; margin-left:-1px; transform:translateY(-50%); display:grid; place-items:center; width:24px; height:48px; padding:0; background:#fff; border:1px solid var(--color-line, #e2e6ec); border-radius:0 6px 6px 0; color: var(--color-ink-subtle, #5d6673); box-shadow: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08); cursor:pointer; transition: background-color 180ms, color 180ms; } .ds-tab:hover { background: var(--color-panel, #f2f4f7); color: var(--color-ink, #141a23); } .ds-tab:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Layer Switch",
+      "kind": "input",
+      "refersTo": "accent",
+      "description": "daisyUI small checkbox in the accent, paired with the bare Slate icon of its sample type.",
+      "html": "<label class=\"ds-layer\"><input type=\"checkbox\" checked> <svg width=\"18\" height=\"18\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><g transform=\"scale(1) translate(-12 -12)\" fill=\"none\" stroke=\"var(--color-ink-muted, #4a5361)\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 16s9-15 20-4C11 23 2 8 2 8\"/></g></svg> สัตว์น้ำ</label>",
+      "css": ".ds-layer { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; display:flex; align-items:center; gap:10px; height:36px; font-size:14px; color: var(--color-ink, #141a23); cursor:pointer; } .ds-layer input { width:20px; height:20px; accent-color: var(--color-accent, #1f5fd6); margin:0; } .ds-layer input:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Legend Status Key",
+      "kind": "chip",
+      "refersTo": "status-red",
+      "description": "Colour key spanning every sample type, so each status is an icon-free 16x8 pill, never a type pin.",
+      "html": "<ul class=\"ds-key\"><li><span class=\"ds-pill\" style=\"background:var(--color-status-red,#d7301f)\"></span>เกินเกณฑ์ · พบ</li><li><span class=\"ds-pill\" style=\"background:var(--color-status-yellow,#f2c12e)\"></span>ต้องตรวจ inorganic</li><li><span class=\"ds-pill\" style=\"background:var(--color-status-green,#2e9e4f)\"></span>ไม่เกินเกณฑ์ · ตรวจแล้วไม่พบ</li><li><span class=\"ds-pill ds-hollow\"></span>ขอบเทา ไม่มีสี: จุดที่ไม่มีผลในช่วง</li></ul>",
+      "css": ".ds-key { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:13px; color: var(--color-ink-muted, #4a5361); } .ds-key li { display:flex; align-items:center; gap:8px; } .ds-pill { width:16px; height:8px; flex-shrink:0; border-radius:9999px; border:1px solid rgb(27 31 36 / 0.7); box-sizing:border-box; } .ds-hollow { background:none; border:2px solid var(--color-status-grey, #8a8f94); }"
+    },
+    {
+      "name": "History Status Chip",
+      "kind": "chip",
+      "refersTo": "status-green",
+      "description": "Status cell in the history table: a 16px pin with the place's own icon, painted by the result's status, beside the status word.",
+      "html": "<span class=\"ds-chip\"><svg width=\"16\" height=\"16\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-red, #d7301f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></g></svg>เกินเกณฑ์</span> <span class=\"ds-chip\"><svg width=\"16\" height=\"16\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-green, #2e9e4f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></g></svg>ไม่เกินเกณฑ์</span>",
+      "css": ".ds-chip { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:13px; color: var(--color-ink, #141a23); margin-right:12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Honest Field Map",
+    "overview": "This is the category standard for a map dashboard, executed at the finish level of mainstream map tools, with no themed world laid over it. A white header, a muted basemap running full-bleed beneath it, and two cards floating over the map: a cool light-grey side panel of white cards at the left and the range card at the top. The map answers where; the side panel answers how much and since when. Every visual decision exists to keep a status from saying more than its threshold allows.\n\nColour is rationed. One blue does every interactive job (selection, focus, the primary action, the range brush, the current menu item). Red, yellow, green and the hollow grey outline belong to status and appear nowhere else; the basemap is muted so nothing on the tiles competes with them. An icon carries the sample type, so a marker reads by two independent channels.\n\nDensity is moderate and desk-first: 14px body text, 12px card gutters, hairline borders and soft 10px corners. The surface is flat; the only shadows sit where one layer overlaps another: the two floaters over the map (the side panel and the range card), the empty-map note, and a faint upward shadow where the history dock meets the lists.",
+    "keyCharacteristics": [
+      "Flat white cards on a cool grey panel, separated by 1px hairlines, not by shadow.",
+      "One blue accent for every interactive state; status colours reserved for status.",
+      "Icon = sample type (house village, droplet water, fish aquatic animal, layers sediment) inside every status pin and chip; colour = status.",
+      "One Thai sans family (Anuphan) at three weights, tabular figures wherever numbers or dates align.",
+      "Desktop only, at least 1280px: fixed 56px header, the map full-bleed below it, a 380px side panel floating at its left that folds away to a tab."
+    ],
+    "rules": [
+      {
+        "name": "The Status Is Reserved Rule",
+        "body": "Red, yellow, green and the grey outline mean status and nothing else. No error banner, success toast, warning chip or decoration may use them. daisyUI's `error`, `warning` and `success` theme colours are wired to these exact values, so those daisyUI variants are off-limits for anything that is not a status.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Blue Rule",
+        "body": "Every interactive state uses the accent family. There is no second accent: daisyUI's primary, secondary, accent and info all resolve to the same blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Basemap Rule",
+        "body": "The tile pane is filtered to a muted palette (saturate 0.4, brightness 1.03, contrast 0.92): water stays a pale blue so rivers and ponds still read, while the basemap's own greens and reds drop well below the status markers.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Any element that shows counts, values, dates or codes carries tabular figures so columns and readouts do not shimmer as values change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Buddhist Era Rule",
+        "body": "Every displayed year is a Buddhist-era year, including chart and brush axis ticks.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Floaters Rule",
+        "body": "Exactly two cards float over the map: the side panel and the range card. Both take the Floating shadow, a 1px Hairline border and the 12px floating radius; the collapse tab belongs to the panel and floats with it. Nothing else over the map gets the Floating shadow. Cards inside the panel stay flat, and the dock edge is the only shadow inside it. The range card centres in the map area the open panel leaves visible, and map fits keep every marker out from under the open panel.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Icon Is Type Rule",
+        "body": "The icon always means sample type, drawn from lucide: House for village, Droplet for water, FishSymbol for aquatic animal, Layers for sediment. Any mark that stands for a place or one of its results (map marker, list row, list-heading count, history status chip) is a circular pin filled by status and holding that place's icon. A key that explains colour across all types uses an icon-free pill (16 × 8px), never a pin. A plain circle with no icon, such as a history chart dot, is a value, not a type.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** draw every map marker, list marker, type icon and status chip through the shared marker function, and paint legend pills and chart dots only from the status tokens, so the icon stays coupled to type and colour to status.",
+      "**Do** use Survey Blue for every selected, focused, current or in-range state, and Deep Survey Blue for any blue text.",
+      "**Do** keep side-panel cards flat: white, 1px Hairline border, 10px corners.",
+      "**Do** set tabular figures on any count, value, date or code, and show years in the Buddhist era.",
+      "**Do** keep the basemap muted (saturate 0.4) so water stays pale blue and status owns the colour.",
+      "**Do** draw any place- or result-level mark as a pin holding its sample type's icon; use an icon-free pill for a key that spans types."
+    ],
+    "donts": [
+      "**Don't** use red, yellow, green or Hollow Grey for anything but status, including daisyUI `error`, `warning`, `success` variants, alerts and validation messages.",
+      "**Don't** introduce a second accent colour.",
+      "**Don't** give side-panel cards a shadow; the Floating shadow belongs to the two floaters.",
+      "**Don't** add a second font family.",
+      "**Don't** use the house, droplet, fish or layers icon as a generic bullet or decoration; those four icons are spoken for.",
+      "**Don't** rank or colour severity across sample types; each type is painted against its own threshold only."
+    ]
+  }
+}
