@@ -11,6 +11,7 @@ const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: '
 
 const STORE = 'src/lib/server/user-store.ts';
 const SESSION = 'src/lib/server/session.ts';
+const THROTTLE = 'src/lib/server/sign-in-throttle.ts';
 const MUTANTS = [
 	{
 		name: 'the last-admin check takes no row locks',
@@ -67,6 +68,34 @@ const MUTANTS = [
 		from: "\t\t\t.where(eq(authorizedUsers.id, user.id))\n\t\t\t.for('share');",
 		to: '\t\t\t.where(eq(authorizedUsers.id, user.id));',
 		breaks: /the answer it gets one at a time|no session outlives|sessions end as one at a time/
+	},
+	{
+		name: 'the throttle does not queue attempts from one IP',
+		file: THROTTLE,
+		from: '\t\tconst run = (this.queues.get(ip) ?? Promise.resolve()).then(() =>',
+		to: '\t\tconst run = Promise.resolve().then(() =>',
+		breaks: /one verification at a time per IP/
+	},
+	{
+		name: 'the throttle records a failure before verification ends',
+		file: THROTTLE,
+		from: '\t\tconst value = await signIn();\n\t\tif (value !== null) return { kind: \'signed-in\', value };\n\t\tthis.pairs.fail(pair, now);\n\t\tthis.ips.fail(ip, now);',
+		to: '\t\tthis.pairs.fail(pair, now);\n\t\tthis.ips.fail(ip, now);\n\t\tconst value = await signIn();\n\t\tif (value !== null) return { kind: \'signed-in\', value };',
+		breaks: /the answers FR-04 gives in order|counts nothing|started the block/
+	},
+	{
+		name: 'the throttle skips the per-IP count',
+		file: THROTTLE,
+		from: '\t\tthis.ips.fail(ip, now);\n',
+		to: '',
+		breaks: /the answers FR-04 gives in order/
+	},
+	{
+		name: 'a blocked sign-in still reaches password verification',
+		file: THROTTLE,
+		from: "\t\tif (blocked) return { kind: 'throttled', waitMinutes: waitMinutes(blocked, now) };",
+		to: '',
+		breaks: /the answers FR-04 gives in order|refused for a block it found/
 	}
 ];
 

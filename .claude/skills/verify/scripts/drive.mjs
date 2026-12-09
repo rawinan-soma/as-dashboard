@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node .claude/skills/verify/scripts/drive.mjs <port> <journey> [--headed]
-import { access, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,13 @@ if (!(await access(join(run, 'database')).then(() => true, () => false))) {
 	process.exit(2);
 }
 
+// A journey that needs the client IP from `cf-connecting-ip` exports `launch = 'built'`.
+const mode = (await readFile(join(run, 'mode'), 'utf8').catch(() => 'dev')).trim();
+if (journey.launch === 'built' && mode !== 'built') {
+	console.error(`journey ${name} needs an instance from launch.sh ${port} --built; this one is ${mode}`);
+	process.exit(2);
+}
+
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const evidence = join(root, '.verify', 'evidence', `${stamp}-${name}`);
 await mkdir(evidence, { recursive: true });
@@ -39,7 +46,15 @@ await mkdir(evidence, { recursive: true });
 const base = `http://127.0.0.1:${port}`;
 const browser = await chromium.launch({ headless: !headed });
 // 1280 px is the narrowest screen the app supports (NFR-13), so a journey proves the tightest layout.
-const contextOptions = { locale: 'th-TH', viewport: { width: 1280, height: 800 } };
+// Every request comes from a made-up client IP: a built server takes it from `cf-connecting-ip`
+// and refuses a request without it; the dev server ignores the header. A journey can act from
+// another IP with `context.setExtraHTTPHeaders`.
+const DEFAULT_IP = '192.0.2.10';
+const contextOptions = {
+	locale: 'th-TH',
+	viewport: { width: 1280, height: 800 },
+	extraHTTPHeaders: { 'cf-connecting-ip': DEFAULT_IP }
+};
 
 /**
  * The browser state of `role`, signed in through `/login` as a user would. It is saved per launch
@@ -106,7 +121,7 @@ const open = async (path, target = page) => {
 
 let error = null;
 try {
-	await journey.run({ page, context, base, evidence, open, step, note });
+	await journey.run({ page, context, base, evidence, run, open, step, note });
 	if (consoleErrors.length) throw new Error(`browser errors: ${consoleErrors.join(' | ')}`);
 } catch (e) {
 	error = e instanceof Error ? e.stack : String(e);

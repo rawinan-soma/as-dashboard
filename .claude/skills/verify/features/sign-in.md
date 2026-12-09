@@ -29,4 +29,5 @@ Preconditions:
 
 - The browser logs each refused sign-in's 400 as a console error. The journey declares that with `expectedConsole`.
 - The idle limit (8 hours) and the maximum age (7 days) need a faked clock. `src/session-flow.test.ts` proves them; this journey does not wait for them.
+- Wrong passwords count toward the throttle ([throttle.md](./throttle.md)). Each run of this journey is one failure for the admin from one IP (`127.0.0.1` on a dev instance, `192.0.2.10` on a built one, the IP `drive.mjs` signs in from). The fifth run on one launch blocks the admin there for 15 minutes, and a fresh admin sign-in fails with it. Relaunch before then.
 - Signing in is not logged in the audit log, only in the server log (a `sign-in:` line in `.verify/run/<port>/log`). A refused sign-in writes no line, so nothing typed into the form reaches the log.

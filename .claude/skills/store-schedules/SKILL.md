@@ -1,6 +1,6 @@
 ---
 name: store-schedules
-description: Concurrency check of as-dashboard's user store and sign-in in PostgreSQL (authorized users, password setup links and sessions). It runs the real store code against a real database with every start order of up to three concurrent admin requests, setup-link uses or sign-ins, holds each at its audit insert so they overlap, and compares each run with the same requests one at a time. Use when a change touches src/lib/server/user-store.ts or src/lib/server/session.ts, their locks or transactions, the audit writer in audit-log.ts, or the schema of authorized_users, password_setup_links or sessions, or when asked whether concurrent admin actions can lose a change, show an unaudited one, remove the last admin, or leave a session alive after a password change or a removal.
+description: Concurrency check of as-dashboard's user store and sign-in in PostgreSQL (authorized users, password setup links and sessions) and of the in-memory sign-in throttle. It runs the real store code against a real database with every start order of up to three concurrent admin requests, setup-link uses or sign-ins, holds each at its audit insert so they overlap, and compares each run with the same requests one at a time; it runs the real throttle under every order of up to three sign-in attempts and their password checks. Use when a change touches src/lib/server/user-store.ts, src/lib/server/session.ts or src/lib/server/sign-in-throttle.ts, their locks, queues or transactions, the audit writer in audit-log.ts, or the schema of authorized_users, password_setup_links or sessions, or when asked whether concurrent admin actions can lose a change, show an unaudited one, remove the last admin, leave a session alive after a password change or a removal, or whether a burst of guesses can get past the throttle.
 ---
 
 # Store schedules
@@ -11,11 +11,15 @@ The user store keeps authorized users and their setup links in PostgreSQL (#26).
 
 Sessions (#27): using a link also deletes every session of the user in its transaction (FR-02), and removing a user deletes them through the foreign key's cascade (FR-07). A sign-in verifies the password with argon2 before it takes any lock, then holds the user's row `FOR SHARE` and inserts the session only if the password hash is still the one it verified.
 
+The sign-in throttle (#28, FR-04, TD-08) counts failures in memory per (lower-cased email, IP) pair and per IP. A sign-in awaits password verification between reading the counts and recording its failure, so `SignInThrottle.attempt` runs the attempts from one IP one after another: without that, a burst of concurrent guesses would all pass the check before any failure counted. A blocked attempt never reaches verification and counts nothing; an attempt that signs in or throws counts nothing.
+
 Imports run one after another through `pg_advisory_xact_lock`. `src/lib/server/data-store.test.ts` covers them against a real database: two concurrent imports of the same sites, a constraint failure and a forced audit insert failure.
 
 The harm if that breaks: two admins acting at once both pass the last-admin check and no admin remains, a check reads a stale admin list and refuses a change it should allow, two links issued at once collide or both survive, a duplicate email surfaces as a server error, a change shows before its audit entry commits, or a sign-in racing a new password keeps a session the password change should have ended.
 
 ## What the check proves
+
+### The user store and sign-in
 
 For each scenario below, for every start order of its requests, the real code against PostgreSQL satisfies all of these:
 
@@ -27,13 +31,24 @@ For each scenario below, for every start order of its requests, the real code ag
 6. **No session outlives a password set through a link.** User 3 signs in only with his seeded password. Whenever he has a session, that password still signs him in: held, at the end, and in the one-at-a-time run. This one does not compare with a one-at-a-time run, so it also catches a break that the one-at-a-time run shares.
 7. **The requests overlap.** In at least one order of each scenario, two or more requests are held at once. Otherwise the scenario would test nothing concurrent.
 
+### The sign-in throttle
+
+`src/lib/server/schedules/throttle.schedules.test.ts` runs the real `SignInThrottle` on `explore.ts`, the in-memory explorer. The password check is a fake (one user, a fixed password) behind a gate, so the explorer decides when each check answers and whether it throws. For each scenario, under every order of calls and check outcomes:
+
+1. **Every attempt finishes.**
+2. **Same answers, counts and checks as one at a time** in call order: each attempt's answer (refused, signed in, throttled with its minutes, or the thrown error), every pair's and IP's live failures and block, and which attempts reached the password check.
+3. **One check at a time per IP.** At no point are two attempts from one IP held in their password check.
+4. **The one-at-a-time run follows FR-04.** In the listed order the answers are the scenario's `inOrder`. A refused attempt reached the check. A throttled attempt either reached the check while unblocked and its failure started the block, or found a block, never reached the check and changed no count. A sign-in or an error changes no count.
+
+Two attempts from different IPs can be held at once (scenario 2), and the explorer still tries every order of them.
+
 ## Run it
 
 ```sh
 pnpm vitest --run src/lib/server/schedules --reporter=verbose
 ```
 
-It is part of `pnpm test` too, and like the rest of the suite it needs the development PostgreSQL (`docker compose -f compose.dev.yaml up -d --wait` and a `.env` copied from `.env.example`). It takes about ten seconds. Each scenario prints how many orders it ran and how many requests were held at once, for example `the two admins demote and remove each other: 6 orders, up to 3 requests held at once`.
+It is part of `pnpm test` too, and like the rest of the suite it needs the development PostgreSQL (`docker compose -f compose.dev.yaml up -d --wait` and a `.env` copied from `.env.example`). The throttle scenarios need no database. It takes about ten seconds. Each scenario prints how many orders it ran and how many requests were held at once, for example `the two admins demote and remove each other: 6 orders, up to 3 requests held at once` or `one IP crosses 20 failures across accounts: 230 schedules, up to 1 verifications held at once`.
 
 To show the check can still fail, run the mutants after any change to the check or to the covered code:
 
@@ -41,7 +56,7 @@ To show the check can still fail, run the mutants after any change to the check 
 node .claude/skills/store-schedules/scripts/mutants.mjs
 ```
 
-It breaks the real code one way at a time, runs the check, and restores the file. The eight mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, a new user commits before its audit insert, setting a password through a link leaves the sessions, sign-in does not check the password is unchanged under the lock, and sign-in takes no lock on the user. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
+It breaks the real code one way at a time, runs the check, and restores the file. The twelve mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, a new user commits before its audit insert, setting a password through a link leaves the sessions, sign-in does not check the password is unchanged under the lock, sign-in takes no lock on the user, the throttle does not queue attempts from one IP, it records a failure before verification ends, it skips the per-IP count, and a blocked sign-in still reaches password verification. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
 
 - `WRONG` means the check failed for another reason.
 - `SURVIVED` means the check no longer catches that break.
@@ -73,7 +88,16 @@ Scenarios (seed users: 1 `admin@dev.local` and 2 `kanokwan.s@ssj-cr.example` are
 | a password set through a link while that user signs in | set a new password through user 3's link, user 3 signs in with his old password, set user 3 to admin |
 | a user removed while signing in             | remove user 3, user 3 signs in, set a new password through user 3's link                      |
 
-`src/lib/server/schedules/explore.ts` is the in-memory explorer the user store used before #26. No store goes through it now. `explore.test.ts` keeps its two self-checks (an ungated timer and a diverged replay are refused) until #28 uses it.
+Throttle scenarios (IP A `198.51.100.7`, IP B `203.0.113.9`, all at one time T unless named; `schedules` in the test is the number of complete orders, so a change in it means the explorer explores differently):
+
+| Scenario                                                      | Earlier failures                        | Attempts                                                      | In order                              |
+| ------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------- | ------------------------------------- |
+| three wrong passwords for a pair with three failures          | 3 for (malee, A)                        | 3 wrong for (malee, A)                                        | refused, throttled 15, throttled 15   |
+| the fifth failure from IP A while the same account signs in from IP B | 4 for (malee, A)                | wrong (malee, A), right (MALEE, B), wrong (malee, B)          | throttled 15, signed in, refused      |
+| one IP crosses 20 failures across accounts                    | 18 from A across 18 accounts            | wrong x from A, wrong y from A, right malee from A           | refused, throttled 15, throttled 15   |
+| the right password just before and at the end of a block      | 5 for (malee, A) 15 minutes before T    | right 1 ms before T, right at T, wrong at T                  | throttled 1, signed in, refused       |
+
+`src/lib/server/schedules/explore.ts` is the in-memory explorer the user store used before #26; the throttle check runs on it now. `explore.test.ts` keeps its two self-checks (an ungated timer and a diverged replay are refused).
 
 ## Bounds and what it does not cover
 
@@ -84,6 +108,7 @@ Scenarios (seed users: 1 `admin@dev.local` and 2 `kanokwan.s@ssj-cr.example` are
 - Times are fixed by the scenario. Setup-link and session tokens are random and are compared as `<token>`; sessions are compared as a count per user.
 - A sign-in spends most of its time in argon2, outside the database, where nothing holds it. The scenarios hold it at its `FOR SHARE` lock behind an audited change of the same user (setting user 3 to admin, removing user 3). A sign-in that finishes before the next request starts is covered only as a one-at-a-time step.
 - The session guard's per-request check (`validateSession`) and the expired-session cleanup are not scenarios here. `src/session-flow.test.ts` covers them with a faked clock.
+- The throttle scenarios gate the password check as one call; the real `signIn` behind it is the store check above. The sign-in page's use of the throttle, the 429 answer and the lift at 15 minutes are in `src/routes/(auth)/login/sign-in-flow.test.ts`. One app process only (TD-01): two processes would keep two sets of counts.
 
 ## Reading a failure
 
@@ -106,15 +131,16 @@ Decide whether it is a bug or drift:
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/server/user-store.ts`    | `addUser`, `issueLink`, `removeUser`, `changeRole`, `editUser`, `useLink` (with the sessions it ends), the row locks, the last-admin and self checks |
 | `src/lib/server/session.ts`       | `signIn`: the share lock on the user and the unchanged-hash check before the session insert                              |
+| `src/lib/server/sign-in-throttle.ts` | `SignInThrottle.attempt`: the per-IP queue, the block check before verification, the pair and IP counts and blocks      |
 | `src/lib/server/audit-log.ts`     | `appendAudit` inside the caller's transaction                                                                           |
 | `src/lib/server/db/schema.ts`     | the unique email and one-link-per-user indexes the store relies on, and the sessions' cascade on user removal          |
 
-Synced at commit `8f74a536834a39c10764e911775d018d0e06f781`: the check describes the covered code as it is at that commit.
+Synced at commit `04ea4297166053ee51ef50c43c9280357cd88926`: the check describes the covered code as it is at that commit.
 
 To see whether the check needs another look:
 
 ```sh
-git log --oneline 8f74a536834a39c10764e911775d018d0e06f781..HEAD -- src/lib/server/user-store.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts
+git log --oneline 04ea4297166053ee51ef50c43c9280357cd88926..HEAD -- src/lib/server/user-store.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts src/lib/server/sign-in-throttle.ts
 ```
 
 Move the sync commit forward only after you read those commits, confirm the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
@@ -123,18 +149,12 @@ Move the sync commit forward only after you read those commits, confirm the scen
 
 - **A new store action.** Add it to a scenario with the actions it can conflict with: the same user, or the admins for anything that can change the admin count. Add a mutant that removes the lock or the transaction it relies on.
 - **A new table a request changes.** Read it in `observe`, so properties 3 and 4 cover it, and reset it in `reset`.
+- **A new await inside a throttled attempt** besides the password check. Gate it in `throttle.schedules.test.ts`, or the explorer refuses the run as ungated.
 - **A new await outside the database** (a mail, a file) inside a change. This check holds requests only at database locks. Hold the new call too, or test its ordering elsewhere, and say so here.
 
-### When tickets #28 to #31 land
+### When tickets #29 to #31 land
 
 Change this skill in the same pull request as the ticket. Never leave it passing against code that no longer runs.
 
-- **#28, throttling.** The counters are in memory (TD-08). A sign-in awaits password verification between reading the counters and recording a failure, which is the kind of interleaving `explore.ts` checks. Write `src/lib/server/schedules/throttle.schedules.test.ts` on `explore.ts`, as `stores.schedules.test.ts` did for the in-memory user store before #26 (`git show b1d0cb8:src/lib/server/schedules/stores.schedules.test.ts`). Add:
-  - **A `throttle` store** in its `Seen`. Observe each (lower-cased email, IP) pair's and each IP's failures and the time its block ends, through what #28 exports. Reset it in `reset`.
-  - **Gates on the sign-in's awaited outside calls**, through `vi.mock` as for `appendAudit`: the user lookup, the argon2 verification and the session insert.
-  - **Ops**: sign-in attempts, each with a fixed `now`, email, password and IP.
-  - **Scenarios**: three concurrent wrong passwords for one pair that already has two failures. The fifth failure blocks the pair and no failure is lost. The same email from another IP is not blocked. One IP with 18 earlier failures across accounts, and three attempts that cross 20, blocks the IP. The right password while blocked is refused. For the clock, give one attempt `now` at the block's start plus 15 minutes and one at just under, so the scenario shows the block lifting at exactly 15 minutes.
-  - **Properties**: the counters and answers equal one attempt at a time in call order, and an attempt refused for a block does not reach password verification, if #28 decides that.
-  - **Mutants**: record the failure before verification ends, and skip the per-IP counter.
 - **#29, the first-admin command.** It runs in its own process, but its store function can run here as a request. Add a scenario of two first-admin commands at once and one racing an admin action, so exactly one first admin is created.
-- **#31, CI.** The schedule test is part of `pnpm test`, so CI's Vitest step runs it, with the PostgreSQL service the rest of the suite needs. The hold reads `pg_locks` and `pg_stat_activity`, which every role may read. `mutants.mjs` does not run in CI. It edits source files and runs the check five times. Run it on your machine when the check or the covered code changes, and give its result in the pull request.
+- **#31, CI.** The schedule test is part of `pnpm test`, so CI's Vitest step runs it, with the PostgreSQL service the rest of the suite needs. The hold reads `pg_locks` and `pg_stat_activity`, which every role may read. `mutants.mjs` does not run in CI. It edits source files and runs the check once per mutant. Run it on your machine when the check or the covered code changes, and give its result in the pull request.
