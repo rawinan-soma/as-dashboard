@@ -126,11 +126,23 @@ export function userRows(actor: string): UserRow[] {
 		);
 }
 
-/** The user a usable link belongs to, or null for a link that was replaced, used or expired. */
-export function linkHolder(token: string, now: Date): string | null {
+function usableLinkHolder(token: string, now: Date): StoredUser | null {
 	const tokenHash = hashToken(token);
 	const user = state.users.find((u) => u.link?.tokenHash === tokenHash);
-	return user && user.link!.expiresAt > now ? user.email : null;
+	return user && user.link!.expiresAt > now ? user : null;
+}
+
+/** The user a usable link belongs to, or null for a link that was replaced, used or expired. */
+export function linkHolder(token: string, now: Date): string | null {
+	return usableLinkHolder(token, now)?.email ?? null;
+}
+
+/** FR-02: uses up a usable link and marks the password set. Returns the email, or null and changes nothing. */
+export function useLink(token: string, now: Date): string | null {
+	const user = usableLinkHolder(token, now);
+	if (!user) return null;
+	replaceUser(user.id, (u) => ({ ...u, hasPassword: true, link: null }));
+	return user.email;
 }
 
 function replaceUser(id: number, change: (user: StoredUser) => StoredUser | null): void {
