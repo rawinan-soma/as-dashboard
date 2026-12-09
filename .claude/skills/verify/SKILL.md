@@ -19,7 +19,7 @@ All commands run from the repository root. Scripts live in `.claude/skills/verif
 - Vite 8 allows one dev server per checkout. One instance serves every role; use a second git worktree for a second instance.
 - The browser viewport is 1280 by 800, the narrowest screen the app supports (NFR-13).
 - Map tiles come from openstreetmap.org. The driver aborts those requests, so a run never calls an outside service. The map shows markers on a grey background.
-- Playwright (`playwright` devDependency) needs its headless Chromium once per machine: `pnpm exec playwright install chromium-headless-shell`. It goes to `~/.cache/ms-playwright`.
+- Playwright (the `@playwright/test` devDependency, which the CI suite in `tests/e2e/` uses too) needs its headless Chromium once per machine: `pnpm exec playwright install chromium-headless-shell`. It goes to `~/.cache/ms-playwright`.
 
 ## Launch
 
@@ -86,11 +86,11 @@ Journeys (each signs in as its role; `none` has no session):
 | `big-upload`  | admin  | (`--built` or `--compose`) a valid 10 MB file passes the check and is imported, and the stored file is the 10 MB upload |
 | `throttle`    | none   | (`--built` or `--compose`) the 5th wrong password from IP A gives the throttled refusal with 15 minutes; the right password from A is still refused; from IP B the same account gets the usual refusal and signs in; the log holds nothing typed |
 
-A journey is a module in `journeys/` that exports `role` (`admin`, `viewer` or `none`) and `run({ page, context, base, evidence, run, open, step, note })`, where `run` is the launch's `.verify/run/<port>` folder (its `log` is the server log). Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose, and `launch`, the modes it needs, such as `['built', 'compose']`. `run` also gets `mode` (`dev`, `built` or `compose`) and `serverLog()`, which returns the server's log so far. To act from another client IP, call `context.setExtraHTTPHeaders({ 'cf-connecting-ip': '<made-up IP>' })`. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
+A journey is a module in `journeys/` that exports `role` (`admin`, `viewer` or `none`) and `run({ page, context, base, evidence, run, open, step, note })`, where `run` is the launch's `.verify/run/<port>` folder (its `log` is the server log). Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose, and `launch`, the modes it needs, such as `['built', 'compose']`. `run` also gets `mode` (`dev`, `built` or `compose`) and `serverLog()`, which returns the server's log so far. To act from another client IP, call `context.setExtraHTTPHeaders({ 'cf-connecting-ip': '<made-up IP>' })`. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `@playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
 
 Handles to prefer: ARIA roles with Thai accessible names (`getByRole('button', { name: 'เพิ่มผู้ใช้' })`), element ids the page already has (`#add-email`, `#file`, `#password`), and `section[aria-labelledby="<id>-heading"]`. Map markers are `.place-marker`.
 
-`node .claude/skills/verify/scripts/make-workbook.mjs <out.xlsx> [--bytes=<n>]` writes the valid import file the unit tests use (`validSheets()` in `src/lib/server/import/test-workbook.ts`). `--bytes` pads it to exactly that size with a picture of random bytes, which the importer ignores. Node runs that TypeScript file directly through type stripping.
+`node .claude/skills/verify/scripts/make-workbook.mjs <out.xlsx> [--rows=limit] [--bytes=<n>]` writes the valid import file the unit tests use (`validSheets()` in `src/lib/server/import/test-workbook.ts`). `--rows=limit` writes the 50,000-row file of 800 places the CI suite imports instead (`limitSheets()`). `--bytes` pads it to exactly that size with a picture of random bytes, which the importer ignores (`padWorkbook()`). Node runs that TypeScript file directly through type stripping.
 
 ## Compose checks
 
@@ -136,13 +136,10 @@ The throttle journey blocks the viewer from its two IPs for 15 minutes, so relau
 
 ## When the app changes
 
-Ticket #32 changes how the app is tested. Change this skill in the same pull request as the ticket, and update the feature map with it.
+When a ticket changes how the app is tested or run, change this skill in the same pull request, and update the feature map with it.
 
 - **#30, the Compose project.** Done: `--compose`, `compose.verify.yaml` and `compose-checks.sh`.
 - **#31, CI and the GHCR image.** Done: `compose.yaml` names the published tag literally (`ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>`), and `compose.verify.yaml` replaces it with `as-dashboard:verify-<port>` built from the checkout. To drive a published image instead, run `docker pull ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>`, tag it `as-dashboard:verify-<port>`, and drop `--build` from `launch.sh`. The journeys do not change, because they only know a base URL. This skill does not run in CI. It lets an agent prove one change on demand and keep the evidence. CI's browser tests are #32's suite.
-- **#32, the Playwright flows.** #32 keeps its own `@playwright/test` suite, and does not reuse `drive.mjs`. That suite is a test runner's job: browser projects (Chromium and Firefox), retries, a CI reporter, timing budgets (NFR-14, NFR-15), and the built app with PostgreSQL. This skill needs what a runner does not give: a dev server it starts and stops per checkout, one journey at a time, and an evidence folder an agent reads. Share these instead:
-  - **One Playwright version.** #32 adds `@playwright/test` at the version of `playwright` here. In the same change, switch `drive.mjs` and the journeys to import from `@playwright/test`, which exports `chromium` and `expect`, and remove the `playwright` devDependency. Then there is one browser download and one version to update.
-  - **The 1280 px viewport** (NFR-13).
-  - **The handles in the feature map.** #32's sign-in, import and viewer-refused flows can copy their steps from the `admin-guard` and `import` journeys.
+- **#32, the Playwright flows.** Done. The CI suite lives in `tests/e2e/` with `playwright.config.ts` and runs with `pnpm test:e2e`: the sign-in, admin import and viewer-refused flows and the timing targets (NFR-14, NFR-15), on the built app and a database of its own (`as_dashboard_e2e`), in Chromium and Firefox, at 1280 px. It does not use `drive.mjs`, because a test runner gives it browser projects, a CI reporter and timing assertions. The two share one Playwright version (`@playwright/test`), the import file generator in `test-workbook.ts`, and the database helpers in `src/lib/server/db/local.ts` (`createDatabase`, `seedDatabase`, `dropDatabase`), which `database.mjs` calls. A change to the sign-in form, the import page or the map's markers can break both: run the journey here and `pnpm test:e2e`.
 
 `/maintain-verification-skill` audits the map against the app.

@@ -50,13 +50,19 @@ const person = (
 	linkIssuedHoursAgo: number | null = null
 ): SeedUser => ({ email, realName, agency, role, hasPassword, linkIssuedHoursAgo });
 
+/** The two seed users the verify skill and the e2e suite sign in as, with made-up passwords. */
+export const SIGN_IN_EMAILS = {
+	admin: 'admin@dev.local',
+	viewer: 'pimchanok.s@sso-mcr.example'
+} as const;
+
 /**
  * Inserted in this order, so a fresh database gives ids 1 to 10. A link issued 90 hours ago has
  * expired; one issued 20 hours ago still works.
  */
 export const madeUpUsers: readonly SeedUser[] = [
 	// Created by the server command from an email alone (FR-09, OQ-38).
-	person('admin@dev.local', null, null, 'admin', true),
+	person(SIGN_IN_EMAILS.admin, null, null, 'admin', true),
 	person('kanokwan.s@ssj-cr.example', 'กนกวรรณ ศรีสุข', 'สสจ.เชียงราย', 'admin', true),
 	person('prasert.j@sso-wc.example', 'ประเสริฐ ใจดี', 'สสอ.เวียงชัย', 'viewer', false, 20),
 	person('wilaiwan.k@rpst-dk.example', 'วิไลวรรณ คำแสน', 'รพ.สต.บ้านดอนแก้ว', 'viewer', false, 90),
@@ -65,7 +71,7 @@ export const madeUpUsers: readonly SeedUser[] = [
 	person('anucha.p@sso-wcr.example', 'อนุชา ปัญญาดี', 'สสอ.เวียงเชียงรุ้ง', 'viewer', true),
 	person('nongluck.t@rpst-rk.example', 'นงลักษณ์ ทองดี', 'รพ.สต.บ้านริมกก', 'viewer', true),
 	person('sakchai.w@ssj-cr.example', 'ศักดิ์ชัย วงศ์ใหญ่', 'สสจ.เชียงราย', 'viewer', true),
-	person('pimchanok.s@sso-mcr.example', 'พิมพ์ชนก แสงทอง', 'สสอ.เมืองเชียงราย', 'viewer', true)
+	person(SIGN_IN_EMAILS.viewer, 'พิมพ์ชนก แสงทอง', 'สสอ.เมืองเชียงราย', 'viewer', true)
 ];
 
 const HOUR = 60 * 60 * 1000;

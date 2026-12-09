@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { expect } from 'playwright/test';
+import { expect } from '@playwright/test';
 
 export const role = 'none';
 export const users = 'none';

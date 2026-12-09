@@ -67,3 +67,5 @@ export type ImportOutcome =
 
 /** OQ-12. The production server's BODY_SIZE_LIMIT must sit above this, or the upload never arrives. */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** OQ-12, OQ-20. Data rows in the whole file: every list and result sheet together. */
+export const MAX_ROWS = 50_000;
