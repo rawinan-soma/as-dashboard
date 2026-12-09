@@ -3,6 +3,9 @@
 # `docker compose pull && docker compose up -d`. app and migrate run the image CI published to GHCR
 # for the commit named by APP_IMAGE_TAG; to deploy another version, change that tag and run the same
 # two commands. Nothing is built on the server.
+# Once, after CI first publishes the image: GHCR makes a new package private, so `docker compose pull`
+# needs a login until the owner opens the as-dashboard package on GitHub and sets Package settings,
+# Change visibility, Public.
 # db starts, migrate applies the migrations once as the schema owner, and only then does app start.
 # No service publishes a port (NFR-03). In the tunnel's public hostname settings on Cloudflare, set
 # the service to http://app:3000: cloudflared reaches the app by its service name. Without
