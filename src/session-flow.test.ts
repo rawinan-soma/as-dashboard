@@ -39,7 +39,7 @@ async function signIn(email = EMAIL, password = PASSWORD): Promise<string | null
 	const cookies = { set: (_: string, value: string) => (token = value) };
 	const request = new Request('https://map.example.org/login', { method: 'POST', body: form });
 	try {
-		await loginActions.default({ request, cookies } as never);
+		await loginActions.default({ request, cookies, getClientAddress: () => '192.0.2.1' } as never);
 	} catch (thrown) {
 		if (!isRedirect(thrown)) throw thrown;
 	}

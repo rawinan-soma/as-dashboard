@@ -6,6 +6,7 @@ import type { SignInRefusal } from '$lib/auth/contract';
 import { accessContact } from '$lib/server/access-contact';
 import { formText as text } from '$lib/server/form';
 import { MAX_AGE_MS, SESSION_COOKIE, signIn } from '$lib/server/session';
+import { signInThrottle } from '$lib/server/sign-in-throttle';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ cookies }) => {
@@ -17,13 +18,27 @@ export const load: PageServerLoad = ({ cookies }) => {
 export const actions = {
 	/**
 	 * FR-01. A sign-in goes to the container log only, never the audit log (FR-24). A refusal is not
-	 * logged: what was typed may be someone else's email, a password, or a forged log line.
+	 * logged: what was typed may be someone else's email, a password, or a forged log line. Nor is
+	 * a throttled one (FR-04).
+	 *
+	 * The client IP is SvelteKit's client address, which adapter-node reads from `CF-Connecting-IP`
+	 * when `ADDRESS_HEADER=cf-connecting-ip` (C3).
 	 */
-	default: async ({ request, cookies }) => {
+	default: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const email = text(form, 'email').trim();
-		const session = await signIn(email, text(form, 'password'), new Date());
-		if (!session) return fail(400, { reason: 'credentials', email } satisfies SignInRefusal);
+		const now = new Date();
+		const answer = await signInThrottle.attempt(email, getClientAddress(), now, () =>
+			signIn(email, text(form, 'password'), now)
+		);
+		if (answer.kind === 'refused') {
+			return fail(400, { reason: 'credentials', email } satisfies SignInRefusal);
+		}
+		if (answer.kind === 'throttled') {
+			const refusal = { reason: 'throttled', email, waitMinutes: answer.waitMinutes } as const;
+			return fail(429, refusal satisfies SignInRefusal);
+		}
+		const session = answer.value;
 		console.info(`sign-in: ${session.user.email}`);
 		cookies.set(SESSION_COOKIE, session.token, {
 			path: '/',

@@ -19,6 +19,8 @@
 	let pending = $state(false);
 	// A field typed in since the refusal drops its red border; the message stays until the next submit.
 	let edited = $state<{ email?: boolean; password?: boolean }>({});
+	// A throttled sign-in (FR-04) is not a wrong field, so only a credentials refusal marks them.
+	const wrong = $derived(form?.reason === 'credentials');
 	let password: HTMLInputElement;
 
 	const focus: Attachment<HTMLElement> = (element) => element.focus();
@@ -62,7 +64,7 @@
 					autocomplete="username"
 					spellcheck="false"
 					required
-					aria-invalid={form && !edited.email ? 'true' : undefined}
+					aria-invalid={wrong && !edited.email ? 'true' : undefined}
 					oninput={() => (edited.email = true)}
 					aria-describedby={form ? 'refusal' : undefined}
 					bind:value={email}
@@ -79,7 +81,7 @@
 					type="password"
 					autocomplete="current-password"
 					required
-					aria-invalid={form && !edited.password ? 'true' : undefined}
+					aria-invalid={wrong && !edited.password ? 'true' : undefined}
 					oninput={() => (edited.password = true)}
 					aria-describedby={form ? 'refusal' : undefined}
 					class={field}
