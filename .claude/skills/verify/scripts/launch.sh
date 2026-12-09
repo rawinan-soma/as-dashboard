@@ -20,11 +20,18 @@ fi
 
 mkdir -p "$run"
 cd "$root"
+# Its own database, migrated and seeded fresh, so every launch starts from the seed data.
+database_url=$(node "$root/.claude/skills/verify/scripts/database.mjs" create "$port") || {
+	rm -rf "$run"
+	echo "could not create the database for port $port; is compose.dev.yaml up?" >&2
+	exit 1
+}
+echo "$database_url" >"$run/database"
 dev_role=""
 [[ $role == admin ]] && dev_role=admin
 # setsid -f gives the server its own session; stop.sh kills that session, which also holds the
 # vite child that pnpm puts in a process group of its own. The inner shell writes the id first.
-DEV_ROLE=$dev_role setsid -f bash -c 'echo $$ >"$1/pid"; exec pnpm exec vite dev --port "$2" --strictPort --host 127.0.0.1' _ "$run" "$port" >"$run/log" 2>&1 </dev/null
+DATABASE_URL=$database_url DEV_ROLE=$dev_role setsid -f bash -c 'echo $$ >"$1/pid"; exec pnpm exec vite dev --port "$2" --strictPort --host 127.0.0.1' _ "$run" "$port" >"$run/log" 2>&1 </dev/null
 for _ in $(seq 1 20); do [[ -s $run/pid ]] && break; sleep 0.1; done
 echo "$role" >"$run/role"
 git rev-parse HEAD >"$run/head"

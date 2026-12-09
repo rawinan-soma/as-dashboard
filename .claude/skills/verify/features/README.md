@@ -4,7 +4,7 @@ This directory is the maintained source for verifying what users of as-dashboard
 
 ## Baseline preconditions
 
-- Start the dev server with `.claude/skills/verify/scripts/launch.sh <port> <admin|viewer>`. A fresh launch holds only the seed data: 15 villages and the made-up sampling sites, 10 seed users (2 admins), and an empty audit log.
+- Start the development PostgreSQL (`docker compose -f compose.dev.yaml up -d --wait`), then the dev server with `.claude/skills/verify/scripts/launch.sh <port> <admin|viewer>`. A fresh launch has its own freshly migrated and seeded database, so it holds only the seed data: 15 villages and the made-up sampling sites, no import, 10 seed users (2 admins) in memory, and an empty audit log.
 - Run `.claude/skills/verify/scripts/doctor.sh <port>` and require `HEALTHY` with the role the feature needs.
 - Drive only an instance this run started. One instance per checkout.
 
