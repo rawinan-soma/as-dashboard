@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 
 # Impeccable per-session detector cache
 .impeccable/hook.cache.json
+
+# Verification runs and evidence (.claude/skills/verify)
+/.verify

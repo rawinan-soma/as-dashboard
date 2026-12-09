@@ -1,0 +1,39 @@
+# as-dashboard verification map
+
+This directory is the maintained source for verifying what users of as-dashboard can see and do. Read this index first, then use the matching feature file as the recipe. Each feature has a journey in `../journeys/` with the same name.
+
+## Baseline preconditions
+
+- Start the dev server with `.claude/skills/verify/scripts/launch.sh <port> <admin|viewer>`. A fresh launch holds only the seed data: 15 villages and the made-up sampling sites, 10 seed users (2 admins), and an empty audit log.
+- Run `.claude/skills/verify/scripts/doctor.sh <port>` and require `HEALTHY` with the role the feature needs.
+- Drive only an instance this run started. One instance per checkout.
+
+## Driving conventions
+
+- Run each journey with `node .claude/skills/verify/scripts/drive.mjs <port> <journey>`.
+- Prefer ARIA roles with their Thai accessible names, then existing element ids. Never use coordinates.
+- Open pages with `open(path)`, so clicks land after hydration.
+- Journeys that change state pick their own fresh input (a timestamped email) or flip state, so they pass on a reused instance too. For a seed-exact baseline, stop and relaunch.
+
+## Proof and skip reporting
+
+- A run is proved only by a `PASS` line and its evidence folder with screenshots, `trace.zip` and `summary.json`.
+- Proof of a change includes a second view of the stored result (another page, a download, the audit log).
+- Report a journey that could not run with the command, its output and the unmet precondition. Do not report a feature as verified through a different entry point.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and a paragraph on the user-visible behavior, then four H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with Playwright`, `Gotchas`.
+
+## Features
+
+- [Map dashboard](./map.md) covers the markers, the layer checkboxes and the place list for any visitor.
+- [Admin guard](./admin-guard.md) covers how a viewer is refused every admin page, form action and endpoint.
+- [Users and setup links](./users.md) covers adding a user, the one-time setup link and setting a password.
+- [Data import](./import.md) covers uploading an xlsx, the check, the confirm, the stored file and the map after it.
+- [Audit log](./audit.md) covers the append-only record of admin actions.
+
+## Not mapped yet
+
+- Sign-in at `/login` shows the form only. The page has no form action until the sign-in tickets land.
+- The time-range brush, place history panel and import refusals (a file with errors) have no journey yet.
