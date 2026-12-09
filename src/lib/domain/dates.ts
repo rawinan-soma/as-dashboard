@@ -108,3 +108,16 @@ export function formatThaiDateTime(instant: Date): string {
 	const month = THAI_MONTHS_SHORT[Number(part('month')) - 1];
 	return `${Number(part('day'))} ${month} ${year} ${part('hour')}:${part('minute')}`;
 }
+
+const bangkokDay = new Intl.DateTimeFormat('en-CA', {
+	timeZone: 'Asia/Bangkok',
+	calendar: 'gregory',
+	year: 'numeric',
+	month: '2-digit',
+	day: '2-digit'
+});
+
+/** The calendar date in Asia/Bangkok at `instant`: UTC 2026-12-08T17:30Z is 2026-12-09. */
+export function bangkokDate(instant: Date): IsoDate {
+	return parseIsoDate(bangkokDay.format(instant));
+}

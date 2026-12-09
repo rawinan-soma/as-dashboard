@@ -4,6 +4,8 @@ declare global {
 	namespace App {
 		interface Locals {
 			role: UserRole;
+			/** Who is acting; stored on each import. A fixed dev address until sign-in exists. */
+			email: string;
 		}
 	}
 }
