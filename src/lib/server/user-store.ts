@@ -13,7 +13,7 @@ import { and, asc, eq, gt, lte, or } from 'drizzle-orm';
 import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
 import { appendAudit, type Context } from './audit-log';
-import { db, READ_SNAPSHOT, type Transaction } from './db/client';
+import { db, type Transaction } from './db/client';
 import { authorizedUsers as users, passwordSetupLinks as links } from './db/schema';
 import { hashToken, newSetupLink } from './setup-link';
 
@@ -32,22 +32,18 @@ const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Admins first, then by email (SC-05). */
 export async function userRows(actor: string): Promise<UserRow[]> {
-	const rows = await db().transaction(
-		(tx) =>
-			tx
-				.select({
-					id: users.id,
-					email: users.email,
-					realName: users.realName,
-					agency: users.agency,
-					role: users.role,
-					passwordHash: users.passwordHash,
-					linkExpiresAt: links.expiresAt
-				})
-				.from(users)
-				.leftJoin(links, eq(links.userId, users.id)),
-		READ_SNAPSHOT
-	);
+	const rows = await db()
+		.select({
+			id: users.id,
+			email: users.email,
+			realName: users.realName,
+			agency: users.agency,
+			role: users.role,
+			passwordHash: users.passwordHash,
+			linkExpiresAt: links.expiresAt
+		})
+		.from(users)
+		.leftJoin(links, eq(links.userId, users.id));
 	return rows
 		.map(({ passwordHash, linkExpiresAt, ...user }) => ({
 			...user,
