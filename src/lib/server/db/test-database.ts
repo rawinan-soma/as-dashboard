@@ -2,10 +2,11 @@
  * Each test gets its own clone of the migrated template, and the app connects to it as the app
  * role, as in production (TD-16).
  */
-import type postgres from 'postgres';
+import postgres from 'postgres';
 import { afterEach, beforeEach } from 'vitest';
-import { closeDb } from './client.ts';
+import { closeDb, db } from './client.ts';
 import { asOwner, localUrls, withDatabase } from './local.ts';
+import { seedAuthorizedUsers } from './seed.ts';
 import { TEMPLATE } from './testing.ts';
 
 let created = 0;
@@ -19,6 +20,24 @@ export interface TestDatabase {
 	ownerUrl(): string;
 	/** Makes every later audit insert fail inside PostgreSQL, as a broken write would. */
 	refuseAuditInserts(): Promise<void>;
+	/**
+	 * Replaces the users with the seed users, ids 1 to 10 again, links timed from `now`. The audit
+	 * log is left as it is: it is append-only even here.
+	 */
+	seedUsers(now?: Date): Promise<void>;
+	/**
+	 * Holds every audit insert until `release`, by taking `audit_log` in EXCLUSIVE mode on a
+	 * connection of its own. A change then stops at its audit insert with its row locks held.
+	 */
+	holdAuditInserts(): Promise<AuditHold>;
+}
+
+export interface AuditHold {
+	/** Resolves once `count` of the app's connections to this database wait for a lock. */
+	waitForBlocked(count: number): Promise<void>;
+	/** How many of the app's connections to this database wait for a lock now. */
+	blocked(): Promise<number>;
+	release(): Promise<void>;
 }
 
 /** Gives every test in the file its own migrated, empty database. */
@@ -48,6 +67,50 @@ export function useTestDatabase(): TestDatabase {
 						FOR EACH ROW EXECUTE FUNCTION refuse_audit_insert();`.simple(),
 				name
 			);
+		},
+		seedUsers: async (now = new Date()) => {
+			await asOwner(
+				(sql) => sql`TRUNCATE authorized_users, password_setup_links RESTART IDENTITY`,
+				name
+			);
+			await seedAuthorizedUsers(db(), now);
+		},
+		holdAuditInserts: () => holdAuditInserts(withDatabase(localUrls().owner, name))
+	};
+}
+
+async function holdAuditInserts(ownerUrl: string): Promise<AuditHold> {
+	const holder = postgres(ownerUrl, { max: 1, onnotice: () => {} });
+	const watcher = postgres(ownerUrl, { max: 1, onnotice: () => {} });
+	let release!: () => void;
+	const released = new Promise<void>((resolve) => (release = resolve));
+	let locked!: () => void;
+	const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+	const holding = holder.begin(async (tx) => {
+		await tx`LOCK TABLE audit_log IN EXCLUSIVE MODE`;
+		locked();
+		await released;
+	});
+	await Promise.race([lockTaken, holding]);
+	const blocked = async () => {
+		const [{ waiting }] = await watcher<{ waiting: number }[]>`
+			SELECT count(DISTINCT l.pid)::int AS waiting
+			FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+			WHERE NOT l.granted AND a.datname = current_database() AND a.pid <> pg_backend_pid()`;
+		return waiting;
+	};
+	return {
+		blocked,
+		waitForBlocked: async (count) => {
+			for (let tries = 0; (await blocked()) !== count; tries++) {
+				if (tries > 500) throw new Error(`expected ${count} blocked connections`);
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			}
+		},
+		release: async () => {
+			release();
+			await holding;
+			await Promise.all([holder.end(), watcher.end()]);
 		}
 	};
 }

@@ -24,10 +24,11 @@ export const actions = {
 			return fail(410, { reason: 'link' } satisfies SetupRefusal);
 		}
 		const form = await request.formData();
-		const refusal = passwordRefusal(text(form, 'password'), text(form, 'confirm'));
+		const password = text(form, 'password');
+		const refusal = passwordRefusal(password, text(form, 'confirm'));
 		if (refusal) return fail(400, refusal satisfies SetupRefusal);
 
-		const email = await useLink(params.token, new Date());
+		const email = await useLink(params.token, password, new Date());
 		if (!email) return fail(410, { reason: 'link' } satisfies SetupRefusal);
 		cookies.set(PASSWORD_SET_COOKIE, email, {
 			path: '/login',
