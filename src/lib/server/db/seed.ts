@@ -1,6 +1,7 @@
 /**
  * Made-up data (NFR-06) for the dev seed and the tests: the district as sample-data rows, and the
- * authorized users on the reserved `.example` domain. Neither writes an import or an audit entry,
+ * authorized users: the dev identity `admin@dev.local` and nine people on the reserved `.example`
+ * domain. Neither writes an import or an audit entry,
  * so every kind still reads as never imported and the audit log stays empty.
  */
 import { randomBytes } from 'node:crypto';
@@ -42,8 +43,8 @@ interface SeedUser {
 
 const person = (
 	email: string,
-	realName: string,
-	agency: string,
+	realName: string | null,
+	agency: string | null,
 	role: UserRole,
 	hasPassword: boolean,
 	linkIssuedHoursAgo: number | null = null
@@ -53,16 +54,9 @@ const person = (
  * Inserted in this order, so a fresh database gives ids 1 to 10. A link issued 90 hours ago has
  * expired; one issued 20 hours ago still works.
  */
-export const seedUsers: readonly SeedUser[] = [
+export const madeUpUsers: readonly SeedUser[] = [
 	// Created by the server command from an email alone (FR-09, OQ-38).
-	{
-		email: 'admin@dev.local',
-		realName: null,
-		agency: null,
-		role: 'admin',
-		hasPassword: true,
-		linkIssuedHoursAgo: null
-	},
+	person('admin@dev.local', null, null, 'admin', true),
 	person('kanokwan.s@ssj-cr.example', 'กนกวรรณ ศรีสุข', 'สสจ.เชียงราย', 'admin', true),
 	person('prasert.j@sso-wc.example', 'ประเสริฐ ใจดี', 'สสอ.เวียงชัย', 'viewer', false, 20),
 	person('wilaiwan.k@rpst-dk.example', 'วิไลวรรณ คำแสน', 'รพ.สต.บ้านดอนแก้ว', 'viewer', false, 90),
@@ -83,15 +77,17 @@ const HOUR = 60 * 60 * 1000;
  */
 let passwordHashes: Promise<(string | null)[]> | undefined;
 
-/** Replaces every user and link with `seedUsers`, in one transaction; links are timed from `now`. */
-export async function seedAuthorizedUsers(ex: Executor, now: Date): Promise<void> {
+/** Replaces every user and link with `madeUpUsers`, in one transaction; links are timed from `now`. */
+export async function seedUsers(ex: Executor, now: Date): Promise<void> {
 	passwordHashes ??= Promise.all(
-		seedUsers.map((user) => (user.hasPassword ? hash(randomBytes(24).toString('base64url')) : null))
+		madeUpUsers.map((user) =>
+			user.hasPassword ? hash(randomBytes(24).toString('base64url')) : null
+		)
 	);
 	const hashes = await passwordHashes;
 	await ex.transaction(async (tx) => {
 		await tx.delete(authorizedUsers);
-		for (const [i, user] of seedUsers.entries()) {
+		for (const [i, user] of madeUpUsers.entries()) {
 			const [{ id }] = await tx
 				.insert(authorizedUsers)
 				.values({

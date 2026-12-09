@@ -6,7 +6,7 @@ import postgres from 'postgres';
 import { afterEach, beforeEach } from 'vitest';
 import { closeDb, db } from './client.ts';
 import { asOwner, localUrls, withDatabase } from './local.ts';
-import { seedAuthorizedUsers } from './seed.ts';
+import { seedUsers } from './seed.ts';
 import { TEMPLATE } from './testing.ts';
 
 let created = 0;
@@ -73,7 +73,7 @@ export function useTestDatabase(): TestDatabase {
 				(sql) => sql`TRUNCATE authorized_users, password_setup_links RESTART IDENTITY`,
 				name
 			);
-			await seedAuthorizedUsers(db(), now);
+			await seedUsers(db(), now);
 		},
 		holdAuditInserts: () => holdAuditInserts(withDatabase(localUrls().owner, name))
 	};

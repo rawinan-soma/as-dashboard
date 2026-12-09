@@ -14,7 +14,7 @@ import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
 import { appendAudit, type Context } from './audit-log';
 import { db, type Transaction } from './db/client';
-import { authorizedUsers as users, passwordSetupLinks as links } from './db/schema';
+import { authorizedUsers, passwordSetupLinks } from './db/schema';
 import { hashToken, newSetupLink } from './setup-link';
 
 export type { Context };
@@ -34,16 +34,16 @@ const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export async function userRows(actor: string): Promise<UserRow[]> {
 	const rows = await db()
 		.select({
-			id: users.id,
-			email: users.email,
-			realName: users.realName,
-			agency: users.agency,
-			role: users.role,
-			passwordHash: users.passwordHash,
-			linkExpiresAt: links.expiresAt
+			id: authorizedUsers.id,
+			email: authorizedUsers.email,
+			realName: authorizedUsers.realName,
+			agency: authorizedUsers.agency,
+			role: authorizedUsers.role,
+			passwordHash: authorizedUsers.passwordHash,
+			linkExpiresAt: passwordSetupLinks.expiresAt
 		})
-		.from(users)
-		.leftJoin(links, eq(links.userId, users.id));
+		.from(authorizedUsers)
+		.leftJoin(passwordSetupLinks, eq(passwordSetupLinks.userId, authorizedUsers.id));
 	return rows
 		.map(({ passwordHash, linkExpiresAt, ...user }) => ({
 			...user,
@@ -59,13 +59,17 @@ export async function userRows(actor: string): Promise<UserRow[]> {
 		);
 }
 
+/** A link that was neither used nor replaced (its row exists) and has not expired at `now`. */
+const usableLink = (tokenHash: string, now: Date) =>
+	and(eq(passwordSetupLinks.tokenHash, tokenHash), gt(passwordSetupLinks.expiresAt, now));
+
 /** The user a usable link belongs to, or null for a link that was replaced, used or expired. */
 export async function linkHolder(token: string, now: Date): Promise<string | null> {
 	const [row] = await db()
-		.select({ email: users.email })
-		.from(links)
-		.innerJoin(users, eq(users.id, links.userId))
-		.where(and(eq(links.tokenHash, hashToken(token)), gt(links.expiresAt, now)));
+		.select({ email: authorizedUsers.email })
+		.from(passwordSetupLinks)
+		.innerJoin(authorizedUsers, eq(authorizedUsers.id, passwordSetupLinks.userId))
+		.where(usableLink(hashToken(token), now));
 	return row?.email ?? null;
 }
 
@@ -79,22 +83,25 @@ export async function useLink(token: string, password: string, now: Date): Promi
 	const passwordHash = await hash(password);
 	return db().transaction(async (tx) => {
 		const [link] = await tx
-			.select({ userId: links.userId })
-			.from(links)
-			.where(eq(links.tokenHash, tokenHash));
+			.select({ userId: passwordSetupLinks.userId })
+			.from(passwordSetupLinks)
+			.where(eq(passwordSetupLinks.tokenHash, tokenHash));
 		if (!link) return null;
 		const [user] = await tx
-			.select({ email: users.email })
-			.from(users)
-			.where(eq(users.id, link.userId))
+			.select({ email: authorizedUsers.email })
+			.from(authorizedUsers)
+			.where(eq(authorizedUsers.id, link.userId))
 			.for('update');
 		if (!user) return null;
 		const used = await tx
-			.delete(links)
-			.where(and(eq(links.tokenHash, tokenHash), gt(links.expiresAt, now)))
-			.returning({ userId: links.userId });
+			.delete(passwordSetupLinks)
+			.where(usableLink(tokenHash, now))
+			.returning({ userId: passwordSetupLinks.userId });
 		if (used.length === 0) return null;
-		await tx.update(users).set({ passwordHash }).where(eq(users.id, link.userId));
+		await tx
+			.update(authorizedUsers)
+			.set({ passwordHash })
+			.where(eq(authorizedUsers.id, link.userId));
 		return user.email;
 	});
 }
@@ -103,13 +110,17 @@ const NOT_FOUND: Refusal = { ok: false, message: 'ไม่พบผู้ใช
 
 type Locked = { id: number; email: string; role: UserRole };
 
-const lockedColumns = { id: users.id, email: users.email, role: users.role };
+const lockedColumns = {
+	id: authorizedUsers.id,
+	email: authorizedUsers.email,
+	role: authorizedUsers.role
+};
 
 async function lockUser(tx: Transaction, userId: number): Promise<Locked | undefined> {
 	const [user] = await tx
 		.select(lockedColumns)
-		.from(users)
-		.where(eq(users.id, userId))
+		.from(authorizedUsers)
+		.where(eq(authorizedUsers.id, userId))
 		.for('update');
 	return user;
 }
@@ -130,9 +141,9 @@ async function lockUserAndAdmins(
 	const lock = () =>
 		tx
 			.select(lockedColumns)
-			.from(users)
-			.where(or(eq(users.role, 'admin'), eq(users.id, userId)))
-			.orderBy(asc(users.id))
+			.from(authorizedUsers)
+			.where(or(eq(authorizedUsers.role, 'admin'), eq(authorizedUsers.id, userId)))
+			.orderBy(asc(authorizedUsers.id))
 			.for('update');
 	await lock();
 	const rows = await lock();
@@ -145,8 +156,10 @@ async function lockUserAndAdmins(
 /** Replaces the user's link and deletes every expired link of anyone (FR-06, OQ-42). */
 async function replaceLink(tx: Transaction, userId: number, now: Date) {
 	const { token, tokenHash, expiresAt } = newSetupLink(now);
-	await tx.delete(links).where(or(eq(links.userId, userId), lte(links.expiresAt, now)));
-	await tx.insert(links).values({ tokenHash, userId, expiresAt });
+	await tx
+		.delete(passwordSetupLinks)
+		.where(or(eq(passwordSetupLinks.userId, userId), lte(passwordSetupLinks.expiresAt, now)));
+	await tx.insert(passwordSetupLinks).values({ tokenHash, userId, expiresAt });
 	return { token, expiresAt };
 }
 
@@ -170,9 +183,9 @@ export async function addUser(
 		else if (!values.email.includes('@')) fieldErrors.email = 'อีเมลต้องมี @';
 		else {
 			const [existing] = await tx
-				.select({ id: users.id })
-				.from(users)
-				.where(eq(users.email, values.email));
+				.select({ id: authorizedUsers.id })
+				.from(authorizedUsers)
+				.where(eq(authorizedUsers.email, values.email));
 			if (existing) fieldErrors.email = taken.fieldErrors.email;
 		}
 		if (values.realName === '') fieldErrors.realName = 'กรอกชื่อ-นามสกุล';
@@ -181,10 +194,10 @@ export async function addUser(
 
 		// A concurrent add of the same email commits first: the unique index refuses this one.
 		const [user] = await tx
-			.insert(users)
+			.insert(authorizedUsers)
 			.values({ ...values, role: input.role })
-			.onConflictDoNothing({ target: users.email })
-			.returning({ id: users.id });
+			.onConflictDoNothing({ target: authorizedUsers.email })
+			.returning({ id: authorizedUsers.id });
 		if (!user) return taken;
 		const { token, expiresAt } = await replaceLink(tx, user.id, context.now);
 		await appendAudit(tx, context, {
@@ -221,7 +234,7 @@ export async function removeUser(context: Context, userId: number): Promise<Resu
 		if (user.role === 'admin' && admins === 1) {
 			return { ok: false, message: 'ลบไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
 		}
-		await tx.delete(users).where(eq(users.id, userId));
+		await tx.delete(authorizedUsers).where(eq(authorizedUsers.id, userId));
 		await appendAudit(tx, context, { action: 'remove_user', targetEmail: user.email });
 		return { ok: true };
 	});
@@ -243,7 +256,7 @@ export async function changeRole(
 			return { ok: false, message: 'เปลี่ยนเป็นผู้ดูไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
 		}
 		if (user.role === role) return { ok: true };
-		await tx.update(users).set({ role }).where(eq(users.id, userId));
+		await tx.update(authorizedUsers).set({ role }).where(eq(authorizedUsers.id, userId));
 		await appendAudit(tx, context, { action: 'change_role', targetEmail: user.email, role });
 		return { ok: true };
 	});
@@ -262,7 +275,10 @@ export async function editUser(
 		if (realName === '' || agency === '') {
 			return { ok: false, message: 'กรอกทั้งชื่อ-นามสกุลและหน่วยงาน' };
 		}
-		await tx.update(users).set({ realName, agency }).where(eq(users.id, userId));
+		await tx
+			.update(authorizedUsers)
+			.set({ realName, agency })
+			.where(eq(authorizedUsers.id, userId));
 		return { ok: true };
 	});
 }

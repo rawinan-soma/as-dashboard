@@ -1,7 +1,8 @@
 /**
  * The tables, enums and constraints of Backend Schema §4 to §6 that the imports, the audit log,
- * the authorized users and their password setup links need. drizzle-kit generates the SQL migrations from this file. Grants and the `audit_log`
- * triggers are hand-written in their own migration (Backend Schema §8).
+ * the authorized users and their password setup links need. drizzle-kit generates the SQL
+ * migrations from this file. Grants and the `audit_log` triggers are hand-written in their own
+ * migration (Backend Schema §8).
  *
  * Imported by the migration and seed commands, which Node runs without SvelteKit's aliases, so
  * this file and what it imports use relative paths only.

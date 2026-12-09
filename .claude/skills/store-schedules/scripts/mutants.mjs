@@ -14,8 +14,8 @@ const MUTANTS = [
 	{
 		name: 'the last-admin check takes no row locks',
 		file: STORE,
-		from: "\t\t\t.orderBy(asc(users.id))\n\t\t\t.for('update');",
-		to: '\t\t\t.orderBy(asc(users.id));',
+		from: "\t\t\t.orderBy(asc(authorizedUsers.id))\n\t\t\t.for('update');",
+		to: '\t\t\t.orderBy(asc(authorizedUsers.id));',
 		breaks: /the answer it gets one at a time/
 	},
 	{
@@ -29,21 +29,21 @@ const MUTANTS = [
 		name: 'issuing a link takes no lock on the user',
 		file: STORE,
 		from: '\t\tconst user = await lockUser(tx, userId);\n\t\tif (!user) return NOT_FOUND;\n\t\tconst { token, expiresAt } = await replaceLink(',
-		to: '\t\tconst [user] = await tx.select(lockedColumns).from(users).where(eq(users.id, userId));\n\t\tif (!user) return NOT_FOUND;\n\t\tconst { token, expiresAt } = await replaceLink(',
+		to: '\t\tconst [user] = await tx.select(lockedColumns).from(authorizedUsers).where(eq(authorizedUsers.id, userId));\n\t\tif (!user) return NOT_FOUND;\n\t\tconst { token, expiresAt } = await replaceLink(',
 		breaks: /the answer it gets one at a time/
 	},
 	{
 		name: 'adding a user ignores a concurrent add of the same email',
 		file: STORE,
-		from: '\t\t\t.onConflictDoNothing({ target: users.email })\n',
+		from: '\t\t\t.onConflictDoNothing({ target: authorizedUsers.email })\n',
 		to: '',
 		breaks: /the answer it gets one at a time/
 	},
 	{
 		name: 'a new user commits before its audit insert',
 		file: STORE,
-		from: '\t\tconst [user] = await tx\n\t\t\t.insert(users)',
-		to: '\t\tconst [user] = await db()\n\t\t\t.insert(users)',
+		from: '\t\tconst [user] = await tx\n\t\t\t.insert(authorizedUsers)',
+		to: '\t\tconst [user] = await db()\n\t\t\t.insert(authorizedUsers)',
 		breaks: /invisible until its audit insert commits/
 	}
 ];
