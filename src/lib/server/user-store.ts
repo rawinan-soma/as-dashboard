@@ -9,13 +9,13 @@
  * cannot deadlock.
  */
 import { hash } from '@node-rs/argon2';
-import { and, asc, eq, gt, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gt, or } from 'drizzle-orm';
 import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
 import { appendAudit, type Context } from './audit-log';
 import { db, type Transaction } from './db/client';
 import { authorizedUsers, passwordSetupLinks, sessions } from './db/schema';
-import { hashToken, newSetupLink } from './setup-link';
+import { hashToken, replaceLink } from './setup-link';
 
 export type { Context };
 
@@ -152,16 +152,6 @@ async function lockUserAndAdmins(
 		user: rows.find((row) => row.id === userId),
 		admins: rows.filter((row) => row.role === 'admin').length
 	};
-}
-
-/** Replaces the user's link and deletes every expired link of anyone (FR-06, OQ-42). */
-async function replaceLink(tx: Transaction, userId: number, now: Date) {
-	const { token, tokenHash, expiresAt } = newSetupLink(now);
-	await tx
-		.delete(passwordSetupLinks)
-		.where(or(eq(passwordSetupLinks.userId, userId), lte(passwordSetupLinks.expiresAt, now)));
-	await tx.insert(passwordSetupLinks).values({ tokenHash, userId, expiresAt });
-	return { token, expiresAt };
 }
 
 /** FR-05: the new user starts with no password and one link. */

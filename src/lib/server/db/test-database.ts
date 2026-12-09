@@ -35,6 +35,11 @@ export interface TestDatabase {
 	 * connection of its own. A change then stops at its audit insert with its row locks held.
 	 */
 	holdAuditInserts(): Promise<AuditHold>;
+	/**
+	 * The same hold on `password_setup_links`. A first-admin command writes no audit entry; this
+	 * stops it at its link write, after it decided, with its locks held.
+	 */
+	holdLinkWrites(): Promise<AuditHold>;
 }
 
 export interface AuditHold {
@@ -80,11 +85,15 @@ export function useTestDatabase(): TestDatabase {
 			);
 			await seedUsers(db(), now);
 		},
-		holdAuditInserts: () => holdAuditInserts(withDatabase(localUrls().owner, name))
+		holdAuditInserts: () => holdWrites(withDatabase(localUrls().owner, name), 'audit_log'),
+		holdLinkWrites: () => holdWrites(withDatabase(localUrls().owner, name), 'password_setup_links')
 	};
 }
 
-async function holdAuditInserts(ownerUrl: string): Promise<AuditHold> {
+async function holdWrites(
+	ownerUrl: string,
+	table: 'audit_log' | 'password_setup_links'
+): Promise<AuditHold> {
 	const holder = postgres(ownerUrl, { max: 1, onnotice: () => {} });
 	const watcher = postgres(ownerUrl, { max: 1, onnotice: () => {} });
 	let release!: () => void;
@@ -92,7 +101,7 @@ async function holdAuditInserts(ownerUrl: string): Promise<AuditHold> {
 	let locked!: () => void;
 	const lockTaken = new Promise<void>((resolve) => (locked = resolve));
 	const holding = holder.begin(async (tx) => {
-		await tx`LOCK TABLE audit_log IN EXCLUSIVE MODE`;
+		await tx.unsafe(`LOCK TABLE ${table} IN EXCLUSIVE MODE`);
 		locked();
 		await released;
 	});

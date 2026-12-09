@@ -1,6 +1,6 @@
 ---
 name: store-schedules
-description: Concurrency check of as-dashboard's user store and sign-in in PostgreSQL (authorized users, password setup links and sessions) and of the in-memory sign-in throttle. It runs the real store code against a real database with every start order of up to three concurrent admin requests, setup-link uses or sign-ins, holds each at its audit insert so they overlap, and compares each run with the same requests one at a time; it runs the real throttle under every order of up to three sign-in attempts and their password checks. Use when a change touches src/lib/server/user-store.ts, src/lib/server/session.ts or src/lib/server/sign-in-throttle.ts, their locks, queues or transactions, the audit writer in audit-log.ts, or the schema of authorized_users, password_setup_links or sessions, or when asked whether concurrent admin actions can lose a change, show an unaudited one, remove the last admin, leave a session alive after a password change or a removal, or whether a burst of guesses can get past the throttle.
+description: Concurrency check of as-dashboard's user store, sign-in and first-admin command in PostgreSQL (authorized users, password setup links and sessions) and of the in-memory sign-in throttle. It runs the real store code against a real database with every start order of up to three concurrent admin requests, setup-link uses or sign-ins, holds each at its audit insert so they overlap, and compares each run with the same requests one at a time; it runs the real throttle under every order of up to three sign-in attempts and their password checks. Use when a change touches src/lib/server/user-store.ts, src/lib/server/session.ts, src/lib/server/first-admin.ts or src/lib/server/sign-in-throttle.ts, their locks, queues or transactions, the audit writer in audit-log.ts, or the schema of authorized_users, password_setup_links or sessions, or when asked whether concurrent admin actions can lose a change, show an unaudited one, remove the last admin, create two first admins, leave a session alive after a password change or a removal, or whether a burst of guesses can get past the throttle.
 ---
 
 # Store schedules
@@ -12,6 +12,8 @@ The user store keeps authorized users and their setup links in PostgreSQL (#26).
 Sessions (#27): using a link also deletes every session of the user in its transaction (FR-02), and removing a user deletes them through the foreign key's cascade (FR-07). A sign-in verifies the password with argon2 before it takes any lock, then holds the user's row `FOR SHARE` and inserts the session only if the password hash is still the one it verified.
 
 The sign-in throttle (#28, FR-04, TD-08) counts failures in memory per (lower-cased email, IP) pair and per IP. A sign-in awaits password verification between reading the counts and recording its failure, so `SignInThrottle.attempt` runs the attempts from one IP one after another: without that, a burst of concurrent guesses would all pass the check before any failure counted. A blocked attempt never reaches verification and counts nothing; an attempt that signs in or throws counts nothing.
+
+The first-admin command (#29, FR-09) takes the `firstAdmin` advisory lock, so two commands run one after another and only one can find no admin. Then it locks the admins' rows and the email's row `FOR UPDATE` in ascending id, so an admin demoting or issuing a link for that admin waits for it or it waits for them. It writes no audit entry (OQ-07).
 
 Imports run one after another through `pg_advisory_xact_lock`. `src/lib/server/data-store.test.ts` covers them against a real database: two concurrent imports of the same sites, a constraint failure and a forced audit insert failure.
 
@@ -27,7 +29,7 @@ For each scenario below, for every start order of its requests, the real code ag
 2. **Same answers as one at a time.** Each request returns what it returns when the requests run one after another in that start order. This rules out lost updates, stale reads, and a duplicate email or a second link turning into an error.
 3. **Same end state.** The users table (as the Users page reads it), the number of sessions each user has, and the run's audit entries equal that one-at-a-time run. Audit entries are compared without ids and times, because two inserts released together may take ids in either order.
 4. **Nothing shows before its audit.** While the requests are held at their audit inserts, a reader sees exactly the state the requests that already finished leave when run one at a time: no held change shows, and no audit entry yet.
-5. **An admin always remains.** Both while held and at the end.
+5. **An admin always remains.** Both while held and at the end. A scenario that starts with no user instead ends with **exactly one first admin**.
 6. **No session outlives a password set through a link.** User 3 signs in only with his seeded password. Whenever he has a session, that password still signs him in: held, at the end, and in the one-at-a-time run. This one does not compare with a one-at-a-time run, so it also catches a break that the one-at-a-time run shares.
 7. **The requests overlap.** In at least one order of each scenario, two or more requests are held at once. Otherwise the scenario would test nothing concurrent.
 
@@ -56,7 +58,7 @@ To show the check can still fail, run the mutants after any change to the check 
 node .claude/skills/store-schedules/scripts/mutants.mjs
 ```
 
-It breaks the real code one way at a time, runs the check, and restores the file. The twelve mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, a new user commits before its audit insert, setting a password through a link leaves the sessions, sign-in does not check the password is unchanged under the lock, sign-in takes no lock on the user, the throttle does not queue attempts from one IP, it records a failure before verification ends, it skips the per-IP count, and a blocked sign-in still reaches password verification. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
+It breaks the real code one way at a time, runs the check, and restores the file. The fourteen mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, a new user commits before its audit insert, setting a password through a link leaves the sessions, sign-in does not check the password is unchanged under the lock, sign-in takes no lock on the user, the throttle does not queue attempts from one IP, it records a failure before verification ends, it skips the per-IP count, a blocked sign-in still reaches password verification, the first-admin command takes no advisory lock, and it takes no row locks. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
 
 - `WRONG` means the check failed for another reason.
 - `SURVIVED` means the check no longer catches that break.
@@ -71,10 +73,10 @@ The first mutant (no row locks) fails on property 2, not 5: each scenario's thir
 
 The check runs the real store against a real database. The ordering it controls is when each request starts and when the held audit inserts may go on.
 
-- `holdAuditInserts` in `src/lib/server/db/test-database.ts` takes `audit_log` in EXCLUSIVE mode on a connection of its own. A request then stops at its audit insert with its row locks held, and a request that needs one of those rows waits for that lock. SELECT still reads the audit log, so readers are not held.
+- `holdAuditInserts` in `src/lib/server/db/test-database.ts` takes `audit_log` in EXCLUSIVE mode on a connection of its own. A first-admin command writes no audit entry, so the scenario that starts with no user uses `holdLinkWrites` instead, the same hold on `password_setup_links`: a command stops at its link write, after it decided and inserted the admin, with its locks held. A request then stops at its audit insert with its row locks held, and a request that needs one of those rows waits for that lock. SELECT still reads the audit log, so readers are not held.
 - `src/lib/server/schedules/users.schedules.test.ts` starts the requests in one order. After each start it polls `pg_locks` until every request that has not finished waits for a lock, so the next request starts against a known state. It then reads the users and the audit log (property 4), releases the hold, and awaits every request.
 - For the same order it runs the requests one at a time on a fresh seed, and the finished-before-release subset one at a time, and compares (properties 2 to 4).
-- `reset` reseeds the users with `TRUNCATE … RESTART IDENTITY` as the owner (sessions included), so ids are 1 to 10 again, and gives user 3 a link with a known token and a known password. The audit log is append-only even for tests, so `reset` notes its last id and a run reads only the entries after it.
+- `reset` reseeds the users, or for a scenario that starts `empty`, truncates them, with `TRUNCATE … RESTART IDENTITY` as the owner (sessions included), so ids are 1 to 10 again, and gives user 3 a link with a known token and a known password. The audit log is append-only even for tests, so `reset` notes its last id and a run reads only the entries after it.
 - Each scenario runs on its own database from the test harness (`useTestDatabase`).
 
 Scenarios (seed users: 1 `admin@dev.local` and 2 `kanokwan.s@ssj-cr.example` are admins, 3 and 4 are viewers):
@@ -87,6 +89,8 @@ Scenarios (seed users: 1 `admin@dev.local` and 2 `kanokwan.s@ssj-cr.example` are
 | a link used while two admins replace it     | set a password through user 3's link, admin@dev.local issues user 3 a link, kanokwan does too |
 | a password set through a link while that user signs in | set a new password through user 3's link, user 3 signs in with his old password, set user 3 to admin |
 | a user removed while signing in             | remove user 3, user 3 signs in, set a new password through user 3's link                      |
+| three first-admin commands on an empty database (no user, link-write hold) | the command for `first@test.example`, for `second@test.example`, for ` FIRST@test.example ` |
+| a first-admin command while admins demote that admin and issue a link | the command for kanokwan, admin@dev.local sets user 2 to viewer, admin@dev.local issues user 2 a link |
 
 Throttle scenarios (IP A `198.51.100.7`, IP B `203.0.113.9`, all at one time T unless named; `schedules` in the test is the number of complete orders, so a change in it means the explorer explores differently):
 
@@ -101,7 +105,7 @@ Throttle scenarios (IP A `198.51.100.7`, IP B `203.0.113.9`, all at one time T u
 
 ## Bounds and what it does not cover
 
-- Up to three requests per scenario, only the four scenarios above, and only start orders. A bug that needs four requests, another mix of actions, or an interleaving inside one request's queries before its first lock is not covered.
+- Up to three requests per scenario, only the scenarios above, and only start orders. A bug that needs four requests, another mix of actions, or an interleaving inside one request's queries before its first lock is not covered.
 - A request is held only at its audit insert or at a lock. Two requests that touch no common row and are not audited run to the end without overlapping. That is correct, and property 6 makes sure each scenario still overlaps somewhere.
 - A failing audit insert is not a scenario here. `src/lib/server/user-store-audit.test.ts` makes every audit insert fail inside PostgreSQL and checks that each audited action leaves the users as they were.
 - One server process with one pool. Two app processes behave the same at the database, but nothing here runs two.
@@ -130,6 +134,7 @@ Decide whether it is a bug or drift:
 | Code                              | What the check covers                                                                                                   |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/server/user-store.ts`    | `addUser`, `issueLink`, `removeUser`, `changeRole`, `editUser`, `useLink` (with the sessions it ends), the row locks, the last-admin and self checks |
+| `src/lib/server/first-admin.ts`   | `createFirstAdmin`: the advisory lock, the row locks, created, reissued and refused against concurrent commands and admin actions |
 | `src/lib/server/session.ts`       | `signIn`: the share lock on the user and the unchanged-hash check before the session insert                              |
 | `src/lib/server/sign-in-throttle.ts` | `SignInThrottle.attempt`: the per-IP queue, the block check before verification, the pair and IP counts and blocks      |
 | `src/lib/server/audit-log.ts`     | `appendAudit` inside the caller's transaction                                                                           |
@@ -140,7 +145,7 @@ Synced at commit `2485bcd5042eec0438ea6cc6a3e0a2490fe74c3c`: the check describes
 To see whether the check needs another look:
 
 ```sh
-git log --oneline 2485bcd5042eec0438ea6cc6a3e0a2490fe74c3c..HEAD -- src/lib/server/user-store.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts src/lib/server/sign-in-throttle.ts
+git log --oneline 2485bcd5042eec0438ea6cc6a3e0a2490fe74c3c..HEAD -- src/lib/server/user-store.ts src/lib/server/first-admin.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts src/lib/server/sign-in-throttle.ts
 ```
 
 Move the sync commit forward only after you read those commits, confirm the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
@@ -156,5 +161,5 @@ Move the sync commit forward only after you read those commits, confirm the scen
 
 Change this skill in the same pull request as the ticket. Never leave it passing against code that no longer runs.
 
-- **#29, the first-admin command.** It runs in its own process, but its store function can run here as a request. Add a scenario of two first-admin commands at once and one racing an admin action, so exactly one first admin is created.
+- **#29, the first-admin command.** Done: `createFirstAdmin` runs here as a request in the last two scenarios. The command's own process, its output and its exit codes are in `src/lib/server/first-admin.test.ts`.
 - **#31, CI.** The schedule test is part of `pnpm test`, so CI's Vitest step runs it, with the PostgreSQL service the rest of the suite needs. The hold reads `pg_locks` and `pg_stat_activity`, which every role may read. `mutants.mjs` does not run in CI. It edits source files and runs the check once per mutant. Run it on your machine when the check or the covered code changes, and give its result in the pull request.

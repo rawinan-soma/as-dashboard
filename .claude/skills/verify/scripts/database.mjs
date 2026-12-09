@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Usage: database.mjs create <port> | drop <port> | url <port>
+// Usage: database.mjs create <port> [--users=none] | drop <port> | url <port>
 // One PostgreSQL database per launch, as_dashboard_verify_<port>, on the server named in .env.
 // `create` makes it fresh, runs the real migration and seed commands on it, gives the two
-// accounts in accounts.mjs their passwords, and prints the app's DATABASE_URL for it. `drop`
+// accounts in accounts.mjs their passwords, and prints the app's DATABASE_URL for it. With
+// `--users=none` it then deletes every user instead, as on a fresh install. `drop`
 // removes it. The app's own helpers refuse any server not on this
 // machine.
 import { execFileSync } from 'node:child_process';
@@ -10,7 +11,8 @@ import { join } from 'node:path';
 import { hash } from '@node-rs/argon2';
 import { ACCOUNTS } from './accounts.mjs';
 
-const [command, port] = process.argv.slice(2);
+const [command, port] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const noUsers = process.argv.includes('--users=none');
 if (!['create', 'drop', 'url'].includes(command) || !/^\d+$/.test(port ?? '')) {
 	console.error('usage: database.mjs create|drop|url <port>');
 	process.exit(2);
@@ -43,6 +45,10 @@ if (command === 'create') {
 	run('migrate.ts', { MIGRATE_DATABASE_URL: withDatabase(owner, name) });
 	run('seed.ts', { DATABASE_URL: withDatabase(app, name) });
 	await asOwner(async (sql) => {
+		if (noUsers) {
+			await sql`TRUNCATE authorized_users, password_setup_links, sessions RESTART IDENTITY`;
+			return;
+		}
 		for (const { email, password } of Object.values(ACCOUNTS)) {
 			const [user] =
 				await sql`UPDATE authorized_users SET password_hash = ${await hash(password)} WHERE email = ${email} RETURNING id`;

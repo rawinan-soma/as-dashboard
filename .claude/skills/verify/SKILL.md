@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive the as-dashboard SvelteKit web app (arsenic map dashboard, sign-in and its admin pages) in a real headless Chromium through Playwright, and capture screenshots, a trace and asserted facts as proof. Use to prove a change to the map, sign-in or the session guard, the admin import, users, setup-link or audit pages, or the admin guard works for a user, not only in unit tests, or that a change survives a server restart.
+description: Drive the as-dashboard SvelteKit web app (arsenic map dashboard, sign-in and its admin pages) in a real headless Chromium through Playwright, and capture screenshots, a trace and asserted facts as proof. Use to prove a change to the map, sign-in or the session guard, the admin import, users, setup-link or audit pages, the admin guard or the first-admin server command works for a user, not only in unit tests, or that a change survives a server restart.
 ---
 
 # Verify as-dashboard
@@ -33,6 +33,12 @@ It creates the launch's database, starts `pnpm exec vite dev --port 5301 --stric
 ```sh
 .claude/skills/verify/scripts/launch.sh 5301 --built
 ```
+
+```sh
+.claude/skills/verify/scripts/launch.sh 5301 --no-users
+```
+
+`--no-users` deletes every user after the seed, as on a fresh install, so the `first-admin` journey can create the first admin with the server command. Only that journey runs on it, and it runs only there (`drive.mjs` checks `.verify/run/<port>/users`). It combines with `--built`.
 
 `--built` runs `pnpm build` (output in `build/`, log in `.verify/run/<port>/build-log`) and starts `node build` with `PORT`, `HOST=127.0.0.1`, `ORIGIN=http://127.0.0.1:<port>` and `ADDRESS_HEADER=cf-connecting-ip`. It does not reload source: relaunch after a change. Every journey runs on it. It refuses when this checkout already runs an instance or the port belongs to someone else. Run state goes to `.verify/run/<port>/` (pid, log, database URL, the HEAD it started from, and the saved sign-ins).
 
@@ -70,6 +76,7 @@ Journeys (each signs in as its role; `none` has no session):
 | `audit`       | admin  | a role change appears as the newest audit entry and the earlier entries stay        |
 | `users-changes` | admin | add a user, issue a link, remove a user, change a role, edit a name and agency (fresh launch) |
 | `users-kept`  | admin  | after `users-changes` and `restart.sh`: every change is still there, with one audit entry each and none for the edit |
+| `first-admin` | none   | (`--no-users` only) the server command creates the first admin and prints a link on stdout only, refuses a second new email, prints a new link for that admin that replaces the first; the admin sets a password through it, signs in, sees one user on the Users page and an empty audit log |
 | `throttle`    | none   | (`--built` only) the 5th wrong password from IP A gives the throttled refusal with 15 minutes; the right password from A is still refused; from IP B the same account gets the usual refusal and signs in; the log holds nothing typed |
 
 A journey is a module in `journeys/` that exports `role` (`admin`, `viewer` or `none`) and `run({ page, context, base, evidence, run, open, step, note })`, where `run` is the launch's `.verify/run/<port>` folder (its `log` is the server log). Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose, and `launch = 'built'` when it needs the built server. To act from another client IP, call `context.setExtraHTTPHeaders({ 'cf-connecting-ip': '<made-up IP>' })`. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
@@ -105,15 +112,16 @@ $S/launch.sh 5301 && $S/doctor.sh 5301 && node $S/drive.mjs 5301 sign-in && node
 $S/launch.sh 5301 && node $S/drive.mjs 5301 users && node $S/drive.mjs 5301 import; $S/stop.sh 5301
 $S/launch.sh 5301 && node $S/drive.mjs 5301 users-changes && $S/restart.sh 5301 && node $S/drive.mjs 5301 users-kept; $S/stop.sh 5301
 $S/launch.sh 5301 --built && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttle; $S/stop.sh 5301
+$S/launch.sh 5301 --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
 ```
 
 The throttle journey blocks the viewer from its two IPs for 15 minutes, so relaunch before you run it again. The other journeys sign in from `192.0.2.10` and are not affected.
 
 ## When the app changes
 
-Tickets #29 to #32 change how the app starts and how it is deployed. Change this skill in the same pull request as the ticket, and update the feature map with it.
+Tickets #30 to #32 change how the app starts and how it is deployed. Change this skill in the same pull request as the ticket, and update the feature map with it.
 
-- **#30, the Compose project.** Add a `--compose` mode to `launch.sh`. It runs the production Compose file under its own project name, `as-dashboard-verify-<port>`, without `cloudflared`. An override file publishes the app on `127.0.0.1:<port>`. The production file keeps no `ports:` (NFR-03). Ready means `docker compose -p <project> up -d --wait` returned with the app healthy. Then seed made-up data, and create the first admin with `docker compose -p <project> exec app` and the first-admin command. `stop.sh` runs `docker compose -p <project> down -v`, which removes only that project and its volume. `doctor.sh` checks the project's health and that the port belongs to its app container. The app container needs `ADDRESS_HEADER=cf-connecting-ip` as in production, so `throttle` runs there too. To drive a published image from #31, set the app service's `image:` to `ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` in the override. The journeys do not change, because they only know a base URL.
+- **#30, the Compose project.** Add a `--compose` mode to `launch.sh`. It runs the production Compose file under its own project name, `as-dashboard-verify-<port>`, without `cloudflared`. An override file publishes the app on `127.0.0.1:<port>`. The production file keeps no `ports:` (NFR-03). Ready means `docker compose -p <project> up -d --wait` returned with the app healthy. Then seed made-up data, and create the first admin with `docker compose -p <project> exec app node src/lib/server/db/cli/create-admin.ts <email>` (#29), or whatever path the image gives that file. `stop.sh` runs `docker compose -p <project> down -v`, which removes only that project and its volume. `doctor.sh` checks the project's health and that the port belongs to its app container. The app container needs `ADDRESS_HEADER=cf-connecting-ip` as in production, so `throttle` runs there too. To drive a published image from #31, set the app service's `image:` to `ghcr.io/rawinan-soma/as-dashboard:sha-<short commit>` in the override. The journeys do not change, because they only know a base URL.
 - **#31, CI.** This skill does not run in CI. It lets an agent prove one change on demand and keep the evidence. CI's browser tests are #32's suite.
 - **#32, the Playwright flows.** #32 keeps its own `@playwright/test` suite, and does not reuse `drive.mjs`. That suite is a test runner's job: browser projects (Chromium and Firefox), retries, a CI reporter, timing budgets (NFR-14, NFR-15), and the built app with PostgreSQL. This skill needs what a runner does not give: a dev server it starts and stops per checkout, one journey at a time, and an evidence folder an agent reads. Share these instead:
   - **One Playwright version.** #32 adds `@playwright/test` at the version of `playwright` here. In the same change, switch `drive.mjs` and the journeys to import from `@playwright/test`, which exports `chromium` and `expect`, and remove the `playwright` devDependency. Then there is one browser download and one version to update.

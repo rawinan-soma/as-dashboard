@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Usage: launch.sh <port> [--built] [--keep-database]
+# Usage: launch.sh <port> [--built] [--keep-database] [--no-users]
 # --built builds the app and runs adapter-node's server with ADDRESS_HEADER=cf-connecting-ip, so
 # the client IP comes from that header as in production (FR-04); the dev server ignores it.
 # --keep-database starts on the launch's existing database instead of a fresh one (restart.sh),
 # in the mode it was launched with.
+# --no-users starts with no user at all, as a fresh install does, for the first-admin command (FR-09).
 set -euo pipefail
-port=${1:?usage: launch.sh <port> [--built] [--keep-database]}
+port=${1:?usage: launch.sh <port> [--built] [--keep-database] [--no-users]}
 shift
 keep=
 mode=dev
+users=seed
 for flag in "$@"; do
 	case $flag in
 		--keep-database) keep=--keep-database ;;
 		--built) mode=built ;;
+		--no-users) users=none ;;
 		*) echo "unknown flag $flag" >&2; exit 2 ;;
 	esac
 done
@@ -41,12 +44,13 @@ fi
 if [[ $keep == --keep-database ]]; then
 	database_url=$(cat "$run/database")
 else
-	database_url=$(node "$root/.claude/skills/verify/scripts/database.mjs" create "$port") || {
+	database_url=$(node "$root/.claude/skills/verify/scripts/database.mjs" create "$port" "--users=$users") || {
 		rm -rf "$run"
 		echo "could not create the database for port $port; is compose.dev.yaml up?" >&2
 		exit 1
 	}
 	echo "$database_url" >"$run/database"
+	echo "$users" >"$run/users"
 fi
 # setsid -f gives the server its own session; stop.sh kills that session, which also holds the
 # vite child that pnpm puts in a process group of its own. The inner shell writes the id first.
