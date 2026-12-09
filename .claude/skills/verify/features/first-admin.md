@@ -19,9 +19,9 @@ The operator creates the first admin from a shell, with the command `node src/li
 
 Preconditions:
 
-- A fresh launch with no user: `launch.sh <port> --no-users`. `drive.mjs` refuses `first-admin` on any other launch, and refuses every other journey on this one.
+- A fresh launch with no user: `launch.sh <port> --no-users`, or `launch.sh <port> --compose --no-users` for the production project's empty database. `drive.mjs` refuses `first-admin` on any other launch, and refuses every other journey on this one.
 
-- **Run it.** `drive.mjs <port> first-admin`. The journey runs the command the way the container does (plain `node`, `ORIGIN` set to the instance's base URL, `DATABASE_URL` from `.verify/run/<port>/database`) for `first.admin@verify.example`, then for `second.admin@verify.example`, then for the first email again.
+- **Run it.** `drive.mjs <port> first-admin`. On a `--compose` launch the journey runs `docker compose -p <project> exec -T app node src/lib/server/db/cli/create-admin.ts <email>`, in the app container with its own `ORIGIN` and `DATABASE_URL`. Otherwise it runs the same command the way the container does (plain `node`, `ORIGIN` set to the instance's base URL, `DATABASE_URL` from `.verify/run/<port>/database`) for `first.admin@verify.example`, then for `second.admin@verify.example`, then for the first email again.
 - **Proof of the command.** The facts `created` and `reissued` hold the masked stdout (`<base>/setup/<token>`) and the stderr line; `secondEmailRefused` holds the refusal. The journey asserts stderr never holds the token.
 - **Proof in the app.** Screenshot `01` shows the first link refused. `02` and `03` set the password through the second link and sign in. `04` shows the Users page with that one admin and `ตั้งรหัสผ่านแล้ว`. `05` shows the audit page's `ยังไม่มีการกระทำของผู้ดูแล`.
 
