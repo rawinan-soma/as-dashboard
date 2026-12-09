@@ -7,7 +7,7 @@
 | **Date** | 2026-12-09 |
 | **Status** | Draft |
 | **Derived from** | GitHub issues #1 to #16 of `rawinan-soma/as-dashboard` and `GLOSSARY.md` on `main` at commit 193b17b. No upstream document. |
-| **Documents derived from this one** | [SRS](srs.en.md) v0.3 and [App Flow](app-flow.en.md) v0.4, both Draft. The TRD and the Backend Schema derive from it through the SRS. |
+| **Documents derived from this one** | [SRS](srs.en.md) v0.5 and [App Flow](app-flow.en.md) v0.6, both Draft. The TRD and the Backend Schema derive from it through the SRS. |
 
 > **This document answers "what are we building, for whom, why, and how far does the scope go".** Testable requirements (FR, NFR), constraints, assumptions, risks and open questions live in the SRS and are not restated here.
 

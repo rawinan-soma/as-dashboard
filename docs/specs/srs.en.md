@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| **SRS version** | 0.3 |
+| **SRS version** | 0.5 |
 | **Date** | 2026-12-09 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
 | **Derived from** | [PRD](prd.en.md) v0.3 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
-| **Feeds** | [TRD](trd.en.md) v0.3, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.4, all Draft |
+| **Feeds** | [TRD](trd.en.md) v0.5, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n), a closed issue (#n) or a question the repo owner answered (OQ-nn, §6.4), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.
@@ -644,13 +644,16 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Alternate conditions:**
 
 - **The file is an earlier original** → FR-13. It is imported like any other file (OQ-41).
+- **The admin cancels at the confirm step** → no data changes. The file is not kept and the audit log has no entry (OQ-23, OQ-46).
 
 **Workflow:**
 
-1. The admin uploads the file.
+1. The admin uploads the file to be checked.
 2. The system finds the sheet pairs present.
-3. The system checks every row (FR-11).
-4. In one transaction, the system replaces the data of each present type, stores the original file, and writes the audit entry (OQ-26).
+3. The system checks every row (FR-11). It writes nothing.
+4. The system shows, for each sample type in the file, the rows in the dashboard now and the rows in the file, and asks the admin to confirm (OQ-46, OQ-53).
+5. On confirm, the page sends the same file again, and the system repeats steps 2 and 3 (OQ-53).
+6. In one transaction, the system replaces the data of each present type, stores the original file, and writes the audit entry (OQ-26).
 
 > ⚠️ **There is no row update and no row edit.** *Do not "fix" this.* A file must hold every screening date of each type it contains, not only new rounds (#6, template Ref-5, X7).
 
@@ -1518,7 +1521,7 @@ Every item here was **put explicitly, weighed, and adopted. None is an oversight
 
 ### 6.4 Open questions
 
-As of 2026-12-09. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. OQ-11 to OQ-26 were raised by this SRS, OQ-27 to OQ-36 by the TRD, OQ-37 to OQ-44 by the Backend Schema and OQ-45 to OQ-52 by the App Flow. **The repo owner answered every question on 2026-12-09.** Two stay open in a narrower form: OQ-04 (milestone dates) and OQ-13 (how many operators). Neither blocks building. The three conflicts between the issues and `GLOSSARY.md` (OQ-06, OQ-07, OQ-10) are decided, and the documents now follow the answer. **This is the single open-question register for the PRD, SRS, TRD, Backend Schema and App Flow.** Other documents cite OQ-nn at the point it affects them.
+As of 2026-12-09. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. OQ-11 to OQ-26 were raised by this SRS, OQ-27 to OQ-36 by the TRD, OQ-37 to OQ-44 by the Backend Schema, OQ-45 to OQ-52 by the App Flow, OQ-53 and OQ-54 by the Import page design brief, and OQ-55 by the Users page design brief. **The repo owner answered every question on 2026-12-09.** Two stay open in a narrower form: OQ-04 (milestone dates) and OQ-13 (how many operators). Neither blocks building. The three conflicts between the issues and `GLOSSARY.md` (OQ-06, OQ-07, OQ-10) are decided, and the documents now follow the answer. **This is the single open-question register for the PRD, SRS, TRD, Backend Schema and App Flow.** Other documents cite OQ-nn at the point it affects them.
 
 #### 6.4.1 Still open
 
@@ -1581,6 +1584,9 @@ As of 2026-12-09. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. 
 | **OQ-50** | `load` rows for the Users and Import pages | Closed. The Import page `load` in TRD §6 also lists earlier import files with a download action (OQ-24). | 2026-12-09 | TRD §6 |
 | **OQ-51** | Audit log order and filter | Newest first, no filter, 50 entries per page. | 2026-12-09 | SRS FR-25; App Flow FL-11; TRD §6 |
 | **OQ-52** | Look of a site with no samples in the range | The shape of its sample type, hollow, with a grey outline. Shown in the legend. OQ-56 replaces the shape: a white pin with a grey outline and a grey type icon. | 2026-12-09 | SRS §3.1, FR-16, FR-21, FR-22; App Flow FL-03 |
+| **OQ-53** | How the import confirm step reaches the server, and what it shows | Two form actions. `check` reads and checks the file and writes nothing. It returns every error, or, for each sample type in the file, the rows in the dashboard now and the rows in the file; types not in the file are marked untouched. On confirm the page sends the same file to `import`, which runs every check again and then writes in one transaction. The server never holds an unconfirmed file (OQ-23). Accepted cost: a confirmed import reads and checks the file twice, and each action may take up to 60 seconds (NFR-15). | 2026-12-09 | SRS FR-10; TRD §2, §6, §5; App Flow SC-06, FL-09 |
+| **OQ-54** | Loading indicator during an import | The one exception to "no loading indicator": while `check` or `import` runs, the button that sent it shows that it is working and is disabled, so the admin cannot send the file twice. No percentage and no progress bar. | 2026-12-09 | App Flow SC-06, §7 |
+| **OQ-55** | Whether the Users page shows who has not set a password yet | Yes. Each row with no password shows "ยังไม่ได้ตั้งรหัสผ่าน" under the email, so the admin knows who still needs a link. The page `load` returns a yes/no from `password_hash IS NULL`, never the hash or a link. | 2026-12-09 | TRD §6; App Flow SC-05 |
 | **OQ-56** | How a marker shows the sample type | Markers use lucide icons in a status-coloured circular pin instead of shapes (owner, 2026-12-09): house = village, droplet = water, fish = aquatic animal, layers = sediment. A site with no samples in the range is a white pin with a grey outline and a grey icon. Replaces the shape rule of issue #8. | 2026-12-09 | SRS §3.1, FR-21, R9; PRD S1; TRD §2, §3, TD-14; App Flow §1 |
 
 ### 6.5 Dev-cycle asks, restated as a checklist
@@ -1617,4 +1623,6 @@ And, at deployment:
 |---|---|---|
 | 0.1 | 2026-12-08 | **First draft, from PRD v0.1 (Draft), `GLOSSARY.md` and issues #1 to #16.** *Why:* the owner's `complete-document as-dashboard` command. *Added:* FR-01 to FR-25, NFR-01 to NFR-13, OQ-11 to OQ-26, R1 to R9, context and use case diagrams. *Final consistency pass for the document set:* registered OQ-27 to OQ-52 from the TRD, Backend Schema and App Flow; filled the TD, screen and flow, table and "Met by" columns of §6.2; renamed the references R1 to R6 to Ref-1 to Ref-6, so R-n means only an accepted risk; added issue #1 to §6.2.3; aligned the traces of NFR-05 and FR-21; wrote urine values in mcg/L, as `GLOSSARY.md` does. *Corrected:* none. *Declined:* performance NFRs, because no source gives a number (OQ-12). **25 functional requirements, 13 non-functional requirements, 52 open questions, 9 accepted risks, 0 ADRs.** |
 | 0.2 | 2026-12-09 | **Resolved open questions per the repo owner's answers (OQ-01 to OQ-52).** *Author:* Document-writer (AI agent). *Added:* FR-26 (edit a user's real name and agency, OQ-38); NFR-14 and NFR-15 (pilot performance defaults, OQ-12); NFR-16 (Thai UI, พ.ศ. dates, Bangkok time, OQ-18); R10 (Cloudflare outage, no alerting, OQ-31, OQ-35) and R11 (database volume not encrypted, OQ-33); the hollow grey marker (OQ-52); sign-out to the functions the product does not have (OQ-14). *Changed:* each "Unknown (OQ-nn)" now states the decision; the colour rules follow OQ-06 and OQ-11 instead of the orange, purple and grey in #8; FR-09 and FR-24 follow `GLOSSARY.md` instead of #13 item 8 (OQ-07); §6.4 split into still open and resolved. *Still open:* OQ-04 (milestone dates) and OQ-13 (operator count). **26 functional requirements, 16 non-functional requirements, 52 open questions (2 open), 11 accepted risks, 0 ADRs.** |
-| 0.3 | 2026-12-09 | **Markers show the sample type by icon instead of shape (OQ-56).** *Author:* Document-writer (AI agent). *Why:* the owner chose lucide icons in a status-coloured circular pin after reviewing the built map page. *Changed:* §3.1 (the sample-type rule and the hollow grey marker), FR-21, R9; OQ-52 notes that OQ-56 replaces its shape. *Added:* OQ-56. OQ-56 assumes that OQ-53 to OQ-55 arrive with PR #20. |
+| 0.3 | 2026-12-09 | **Recorded two decisions from the Import page design brief (OQ-53, OQ-54).** *Author:* Document-writer (AI agent). *Changed:* FR-10's workflow gains the check-then-confirm step, where the confirm sends the file again and every check runs again (OQ-53), and a cancel alternate condition; OQ-54 allows a working state on the Import page's buttons. **26 functional requirements, 16 non-functional requirements, 54 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.4 | 2026-12-09 | **Recorded one decision from the Users page design brief (OQ-55).** *Author:* Document-writer (AI agent). *Changed:* the Users page shows which users have not set a password yet; the TRD §6 `load` row returns that as a yes/no. No FR changed. **26 functional requirements, 16 non-functional requirements, 55 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.5 | 2026-12-09 | **Markers show the sample type by icon instead of shape (OQ-56).** *Author:* Document-writer (AI agent). *Why:* the owner chose lucide icons in a status-coloured circular pin after reviewing the built map page. *Changed:* §3.1 (the sample-type rule and the hollow grey marker), FR-21, R9; OQ-52 notes that OQ-56 replaces its shape. *Added:* OQ-56. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
