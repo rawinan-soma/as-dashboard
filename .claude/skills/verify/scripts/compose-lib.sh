@@ -1,9 +1,10 @@
 # Sourced by the verify scripts that drive the production Compose project (launch.sh --compose).
 # Names and helpers live here once, so the scripts cannot drift apart.
 
-# The Compose project and the image a --compose launch on port $1 owns.
+# The Compose project and the image a --compose launch on port $1 owns. The image has compose.yaml's
+# GHCR name so compose.yaml alone runs it, but it is built here and never pushed.
 verify_project() { echo "as-dashboard-verify-$1"; }
-verify_image() { echo "as-dashboard:verify-$1"; }
+verify_image() { echo "ghcr.io/rawinan-soma/as-dashboard:verify-$1"; }
 
 # write_compose_env <file> <origin> <image tag> [<line>...]: the .env of one project, with made-up
 # database passwords that exist only in <file>.
