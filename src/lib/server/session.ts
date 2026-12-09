@@ -9,6 +9,7 @@ import { and, eq, gt, not, sql } from 'drizzle-orm';
 import type { UserRole } from '$lib/domain/model';
 import { db } from './db/client';
 import { authorizedUsers, sessions } from './db/schema';
+import { normalEmail } from './email';
 import { hashToken } from './setup-link';
 
 export const SESSION_COOKIE = 'session';
@@ -52,7 +53,7 @@ export async function signIn(
 	const [user] = await db()
 		.select({ id: authorizedUsers.id, passwordHash: authorizedUsers.passwordHash })
 		.from(authorizedUsers)
-		.where(eq(authorizedUsers.email, email.trim().toLowerCase()));
+		.where(eq(authorizedUsers.email, normalEmail(email)));
 	if (!user?.passwordHash) {
 		decoy ??= hash(randomBytes(24).toString('base64url'));
 		await verify(await decoy, password);

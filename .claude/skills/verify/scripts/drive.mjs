@@ -39,6 +39,14 @@ if (journey.launch === 'built' && mode !== 'built') {
 	process.exit(2);
 }
 
+// A journey that needs a database with no user exports `users = 'none'` (launch.sh --no-users).
+const users = (await readFile(join(run, 'users'), 'utf8').catch(() => 'seed')).trim();
+if ((journey.users ?? 'seed') !== users) {
+	const want = journey.users === 'none' ? 'launch.sh <port> --no-users' : 'launch.sh <port> without --no-users';
+	console.error(`journey ${name} needs an instance from ${want}; this one has users=${users}`);
+	process.exit(2);
+}
+
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const evidence = join(root, '.verify', 'evidence', `${stamp}-${name}`);
 await mkdir(evidence, { recursive: true });

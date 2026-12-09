@@ -8,6 +8,8 @@
  * all pass the check before any failure counts.
  */
 
+import { normalEmail } from './email';
+
 export interface ThrottleRule {
 	/** This many failures inside `windowMs` block the key. */
 	limit: number;
@@ -75,7 +77,7 @@ class Counter {
 }
 
 /** The key of one (account, IP) pair: the lower-cased email and the IP. */
-export const pairKey = (email: string, ip: string) => `${email.trim().toLowerCase()} ${ip}`;
+export const pairKey = (email: string, ip: string) => `${normalEmail(email)} ${ip}`;
 
 export type ThrottledAnswer<T> =
 	| { kind: 'signed-in'; value: T }

@@ -12,6 +12,7 @@ import {
 } from '$lib/server/user-store';
 import { formText as text } from '$lib/server/form';
 import { signedIn } from '$lib/server/session-guard';
+import { setupLinkUrl } from '$lib/server/setup-link';
 import {
 	USER_ROLES,
 	type IssuedLink,
@@ -43,7 +44,7 @@ const context = (locals: App.Locals): Context => ({
 
 const linkFor = (origin: string, issued: IssuedToken): IssuedLink => ({
 	email: issued.email,
-	url: `${origin}/setup/${issued.token}`,
+	url: setupLinkUrl(origin, issued.token),
 	expiresAt: issued.expiresAt.toISOString()
 });
 

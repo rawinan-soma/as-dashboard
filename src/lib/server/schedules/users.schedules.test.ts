@@ -1,6 +1,6 @@
 /**
- * Concurrent admin requests, setup-link uses and sign-ins against the user store and the sessions
- * in PostgreSQL, in every order up to three requests. See `.claude/skills/store-schedules/SKILL.md`.
+ * Concurrent admin requests, setup-link uses, sign-ins and first-admin commands against the user
+ * store and the sessions in PostgreSQL, in every order up to three requests. See `.claude/skills/store-schedules/SKILL.md`.
  */
 import { hash, verify } from '@node-rs/argon2';
 import { asc, eq, gt } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { UserRole } from '$lib/domain/model';
 import type { UserRow } from '$lib/users/contract';
 import { db } from '../db/client';
+import { createFirstAdmin } from '../first-admin';
 import { auditLog, authorizedUsers, sessions } from '../db/schema';
 import { useTestDatabase, type AuditHold } from '../db/test-database';
 import { signIn } from '../session';
@@ -43,6 +44,12 @@ interface Op {
 	run: () => Promise<unknown>;
 }
 
+/**
+ * `seeded` starts from the seed users and holds requests at their audit inserts. `empty` starts with
+ * no user and holds them at their setup-link writes, because first-admin commands write no audit.
+ */
+type Start = 'seeded' | 'empty';
+
 type Settled = { status: 'ok'; value: unknown } | { status: 'error'; message: string };
 
 interface Seen {
@@ -60,13 +67,17 @@ interface Seen {
 
 let before = 0;
 
-async function reset(): Promise<void> {
+async function reset(start: Start): Promise<void> {
 	await database.seedUsers(NOW);
 	await database.asOwner(async (sql) => {
-		await sql`DELETE FROM password_setup_links WHERE user_id = ${SEED.prasert}`;
-		await sql`UPDATE authorized_users SET password_hash = ${await prasertHash} WHERE id = ${SEED.prasert}`;
-		await sql`INSERT INTO password_setup_links (token_hash, user_id, expires_at)
-			VALUES (${hashToken(PRASERT_TOKEN)}, ${SEED.prasert}, ${new Date(NOW.getTime() + LINK_LIFETIME_MS)})`;
+		if (start === 'empty') {
+			await sql`TRUNCATE authorized_users, password_setup_links, sessions RESTART IDENTITY`;
+		} else {
+			await sql`DELETE FROM password_setup_links WHERE user_id = ${SEED.prasert}`;
+			await sql`UPDATE authorized_users SET password_hash = ${await prasertHash} WHERE id = ${SEED.prasert}`;
+			await sql`INSERT INTO password_setup_links (token_hash, user_id, expires_at)
+				VALUES (${hashToken(PRASERT_TOKEN)}, ${SEED.prasert}, ${new Date(NOW.getTime() + LINK_LIFETIME_MS)})`;
+		}
 		const [{ last }] = await sql`SELECT coalesce(max(id), 0)::int AS last FROM audit_log`;
 		before = last;
 	});
@@ -110,8 +121,8 @@ const settle = (run: Promise<unknown>): Promise<Settled> =>
 const comparable = (settled: Settled): unknown =>
 	JSON.parse(JSON.stringify(settled, (key, value) => (key === 'token' ? '<token>' : value)));
 
-async function oneAtATime(ops: Op[], order: number[]) {
-	await reset();
+async function oneAtATime(ops: Op[], order: number[], start: Start) {
+	await reset(start);
 	const results: Settled[] = [];
 	for (const op of order) results[op] = await settle(ops[op].run());
 	return { results, seen: await observe() };
@@ -121,9 +132,10 @@ async function oneAtATime(ops: Op[], order: number[]) {
  * Starts the requests in `order` while audit inserts are held. After each start it waits until
  * every request not yet finished waits for a lock, so the next one starts against a known state.
  */
-async function concurrently(ops: Op[], order: number[]) {
-	await reset();
-	const hold: AuditHold = await database.holdAuditInserts();
+async function concurrently(ops: Op[], order: number[], start: Start) {
+	await reset(start);
+	const hold: AuditHold =
+		start === 'empty' ? await database.holdLinkWrites() : await database.holdAuditInserts();
 	const running: Promise<Settled>[] = [];
 	const done = new Set<number>();
 	try {
@@ -175,7 +187,12 @@ const add = (email: string, agency: string, userRole: UserRole): Op => ({
 	run: () => addUser(as(ME), { email, realName: 'มาลี', agency, role: userRole })
 });
 
-const SCENARIOS: { name: string; ops: Op[] }[] = [
+const command = (email: string): Op => ({
+	label: `the first-admin command for ${email.trim()}`,
+	run: () => createFirstAdmin(db(), email, NOW)
+});
+
+const SCENARIOS: { name: string; start?: Start; ops: Op[] }[] = [
 	{
 		name: 'three admin actions on one user',
 		ops: [
@@ -241,26 +258,50 @@ const SCENARIOS: { name: string; ops: Op[] }[] = [
 				run: () => useLink(PRASERT_TOKEN, NEW_PASSWORD, NOW)
 			}
 		]
+	},
+	{
+		name: 'three first-admin commands on an empty database',
+		start: 'empty',
+		ops: [
+			command('first@test.example'),
+			command('second@test.example'),
+			command(' FIRST@test.example ')
+		]
+	},
+	{
+		name: 'a first-admin command while admins demote that admin and issue a link',
+		ops: [
+			command(OTHER_ADMIN),
+			role(SEED.otherAdmin, 'viewer'),
+			{
+				label: 'admin@dev.local issues user 2 a link',
+				run: () => issueLink(as(ME), SEED.otherAdmin)
+			}
+		]
 	}
 ];
 
-describe('user store changes and sign-ins in every order (FR-01, FR-02, FR-05 to FR-08, OQ-26)', () => {
-	for (const { name, ops } of SCENARIOS) {
+describe('user store changes and sign-ins in every order (FR-01, FR-02, FR-05 to FR-09, OQ-26)', () => {
+	for (const { name, start = 'seeded', ops } of SCENARIOS) {
 		it(name, { timeout: 120_000 }, async () => {
 			const orders = permutations(ops.length);
 			let overlapped = 0;
 			for (const order of orders) {
 				const where = order.map((op) => `"${ops[op].label}"`).join(' -> ');
-				const alone = await oneAtATime(ops, order);
-				const run = await concurrently(ops, order);
-				const heldAlone = await oneAtATime(ops, run.held.done);
+				const alone = await oneAtATime(ops, order, start);
+				const run = await concurrently(ops, order, start);
+				const heldAlone = await oneAtATime(ops, run.held.done, start);
 
 				overlapped = Math.max(overlapped, run.held.waiting);
-				expect(
-					adminCount(run.held.seen),
-					`an admin remains while held, in: ${where}`
-				).toBeGreaterThan(0);
-				expect(adminCount(run.seen), `an admin remains, in: ${where}`).toBeGreaterThan(0);
+				if (start === 'seeded') {
+					expect(
+						adminCount(run.held.seen),
+						`an admin remains while held, in: ${where}`
+					).toBeGreaterThan(0);
+					expect(adminCount(run.seen), `an admin remains, in: ${where}`).toBeGreaterThan(0);
+				} else {
+					expect(adminCount(run.seen), `exactly one first admin, in: ${where}`).toBe(1);
+				}
 				expect(
 					run.held.seen,
 					`a change is invisible until its audit insert commits, in: ${where}`

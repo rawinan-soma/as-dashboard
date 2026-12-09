@@ -12,6 +12,7 @@ const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: '
 const STORE = 'src/lib/server/user-store.ts';
 const SESSION = 'src/lib/server/session.ts';
 const THROTTLE = 'src/lib/server/sign-in-throttle.ts';
+const FIRST_ADMIN = 'src/lib/server/first-admin.ts';
 const MUTANTS = [
 	{
 		name: 'the last-admin check takes no row locks',
@@ -96,6 +97,20 @@ const MUTANTS = [
 		from: "\t\tif (blocked) return { kind: 'throttled', waitMinutes: waitMinutes(blocked, now) };",
 		to: '',
 		breaks: /the answers FR-04 gives in order|refused for a block it found/
+	},
+	{
+		name: 'the first-admin command takes no advisory lock',
+		file: FIRST_ADMIN,
+		from: "\t\tawait lockForTransaction(tx, 'firstAdmin');\n",
+		to: '',
+		breaks: /the answer it gets one at a time|exactly one first admin/
+	},
+	{
+		name: 'the first-admin command takes no row locks',
+		file: FIRST_ADMIN,
+		from: "\t\t\t.orderBy(asc(authorizedUsers.id))\n\t\t\t.for('update');",
+		to: '\t\t\t.orderBy(asc(authorizedUsers.id));',
+		breaks: /the answer it gets one at a time/
 	}
 ];
 

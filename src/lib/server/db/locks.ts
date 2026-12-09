@@ -11,7 +11,9 @@ const NAMESPACE = 0x4153;
 
 const KEYS = {
 	/** Imports run one after another (Backend Schema §5). */
-	import: 1
+	import: 1,
+	/** First-admin commands run one after another, so two cannot both find no admin (FR-09). */
+	firstAdmin: 2
 } as const;
 
 /** Waits for the lock; PostgreSQL releases it when the caller's transaction ends. */
