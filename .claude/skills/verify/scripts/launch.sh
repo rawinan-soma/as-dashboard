@@ -53,16 +53,13 @@ ready() {
 }
 
 if [[ $mode == compose ]]; then
-	project=as-dashboard-verify-$port
+	. .claude/skills/verify/scripts/compose-lib.sh
+	project=$(verify_project "$port")
 	compose=(docker compose -p "$project" -f compose.yaml -f .claude/skills/verify/compose.verify.yaml --env-file "$run/compose.env")
 	# Made-up secrets for this launch only. They live in the run folder, which stop.sh deletes.
 	if [[ $keep != --keep-database ]]; then
-		printf '%s\n' \
-			"OWNER_DATABASE_PASSWORD=$(openssl rand -hex 24)" \
-			"APP_DATABASE_PASSWORD=$(openssl rand -hex 24)" \
-			"ORIGIN=http://127.0.0.1:$port" \
-			"APP_IMAGE_TAG=verify-$port" \
-			"VERIFY_PORT=$port" >"$run/compose.env"
+		image=$(verify_image "$port")
+		write_compose_env "$run/compose.env" "http://127.0.0.1:$port" "${image#*:}" "VERIFY_PORT=$port"
 		echo "$project" >"$run/project"
 		echo "$users" >"$run/users"
 	fi

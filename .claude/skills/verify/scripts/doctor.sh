@@ -18,11 +18,12 @@ http_checks() {
 }
 
 if [[ -f $run/project ]]; then
+	. "$root/.claude/skills/verify/scripts/compose-lib.sh"
 	project=$(cat "$run/project")
-	state() { docker compose -p "$project" ps -a --format '{{.State}} {{.Health}} {{.ExitCode}}' "$1" 2>/dev/null; }
+	state() { service_state "$project" "$1"; }
 	[[ $(state db) == 'running healthy '* ]] || fail "db of $project is '$(state db)', expected running and healthy"
 	echo "ok   db running and healthy"
-	[[ $(state migrate) == 'exited  0' ]] || fail "migrate of $project is '$(state migrate)', expected exited with 0"
+	[[ $(state migrate) == 'exited - 0' ]] || fail "migrate of $project is '$(state migrate)', expected exited with 0"
 	echo "ok   migrate exited 0"
 	[[ $(state app) == 'running healthy '* ]] || fail "app of $project is '$(state app)', expected running and healthy"
 	echo "ok   app running and healthy"
