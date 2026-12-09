@@ -7,7 +7,6 @@ import {
 	editUser,
 	issueLink,
 	removeUser,
-	resetUsers,
 	useLink,
 	userRows
 } from './user-store';
@@ -24,7 +23,7 @@ const idOf = async (email: string) => (await userRows(ME)).find((r) => r.email =
 const entries = async () => (await auditPage(1))!.entries;
 const newUser = { email: ' Malee.R@Test.example ', realName: 'มาลี', agency: 'สสอ.ทดสอบ' };
 
-beforeEach(() => resetUsers());
+beforeEach(() => database.seedUsers(NOW));
 
 describe('user actions write the audit log (FR-24)', () => {
 	it('records adding a user with the stored email and role', async () => {
@@ -60,7 +59,7 @@ describe('user actions write the audit log (FR-24)', () => {
 		expect((await editUser(context, viewer, { realName: 'ใหม่', agency: 'ใหม่' })).ok).toBe(true);
 		const added = await addUser(context, { ...newUser, role: 'viewer' });
 		if (!added.ok) throw new Error('could not add the test user');
-		expect(await useLink(added.issued.token, NOW)).toBe('malee.r@test.example');
+		expect(await useLink(added.issued.token, 'kp4-ralu-9xw', NOW)).toBe('malee.r@test.example');
 
 		expect((await addUser(context, { ...newUser, email: VIEWER, role: 'viewer' })).ok).toBe(false);
 		expect((await issueLink(context, 999)).ok).toBe(false);
@@ -100,25 +99,40 @@ describe('user actions write the audit log (FR-24)', () => {
 		expect(results.every((result) => result.ok)).toBe(true);
 
 		const rows = await userRows(ME);
-		expect(rows.filter((r) => r.email.endsWith('@test.example')).map((r) => r.id)).toEqual([
-			11, 12
+		expect(rows.filter((r) => r.email.endsWith('@test.example')).map((r) => r.email)).toEqual([
+			'a@test.example',
+			'b@test.example'
 		]);
 		expect(rows.find((r) => r.email === VIEWER)).toMatchObject({ role: 'admin', realName: 'ใหม่' });
-		expect((await entries()).map((e) => e.action)).toEqual(['change_role', 'add_user', 'add_user']);
+		expect((await entries()).map((e) => e.action).sort()).toEqual([
+			'add_user',
+			'add_user',
+			'change_role'
+		]);
 	});
 
-	it('checks each overlapping action against the state the one before it left', async () => {
-		const [first, second] = await Promise.all([
+	it('lets exactly one of two overlapping conflicting actions through', async () => {
+		const adds = await Promise.all([
 			addUser(context, { ...newUser, role: 'viewer' }),
 			addUser(context, { ...newUser, role: 'viewer' })
 		]);
-		expect([first.ok, second.ok]).toEqual([true, false]);
+		expect(adds.map((r) => r.ok).sort()).toEqual([false, true]);
+		expect(adds.find((r) => !r.ok)).toEqual({
+			ok: false,
+			fieldErrors: { email: 'อีเมลนี้เป็นผู้ใช้อยู่แล้ว' }
+		});
 
 		const removals = await Promise.all([
 			removeUser({ actor: OTHER_ADMIN, now: NOW }, await idOf(ME)),
 			removeUser(context, await idOf(OTHER_ADMIN))
 		]);
-		expect(removals.map((r) => r.ok)).toEqual([true, false]);
+		expect(removals.map((r) => r.ok).sort()).toEqual([false, true]);
 		expect((await userRows(OTHER_ADMIN)).filter((r) => r.role === 'admin')).toHaveLength(1);
+		expect((await entries()).map((e) => e.action).sort()).toEqual(['add_user', 'remove_user']);
+	});
+
+	it('does not audit editing a name and agency', async () => {
+		await editUser(context, await idOf(ME), { realName: 'ปรีชา', agency: 'สสจ.ทดสอบ' });
+		expect(await entries()).toEqual([]);
 	});
 });

@@ -55,6 +55,7 @@
 	"dependencies": {
 		"@fontsource/anuphan": "^5.3.1",
 		"@fontsource/noto-sans-thai": "^5.3.1",
+		"@node-rs/argon2": "^2.2.2",
 		"d3-brush": "^3.0.1",
 		"d3-scale": "^4.0.3",
 		"d3-selection": "^3.0.1",

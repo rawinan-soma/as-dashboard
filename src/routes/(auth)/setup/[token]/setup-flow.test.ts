@@ -1,6 +1,6 @@
 import { isActionFailure, isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addUser, linkHolder, resetUsers } from '$lib/server/user-store';
+import { addUser, linkHolder } from '$lib/server/user-store';
 import { actions, load } from './+page.server';
 import { useTestDatabase } from '$lib/server/db/test-database';
 
@@ -55,9 +55,9 @@ const pageData = async (token: string) =>
 		email: string | null;
 	};
 
-useTestDatabase();
+const database = useTestDatabase();
 
-beforeEach(() => resetUsers());
+beforeEach(() => database.seedUsers());
 
 describe('set-password page (FR-02)', () => {
 	it('shows whose link it is, or no email for a link that does not work', async () => {

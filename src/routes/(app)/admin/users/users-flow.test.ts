@@ -1,6 +1,6 @@
 import { isActionFailure } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { linkHolder, resetUsers } from '$lib/server/user-store';
+import { linkHolder } from '$lib/server/user-store';
 import type { UsersOutcome } from '$lib/users/contract';
 import { actions, load } from './+page.server';
 import { useTestDatabase } from '$lib/server/db/test-database';
@@ -43,9 +43,9 @@ const newUser = {
 	role: 'viewer'
 };
 
-useTestDatabase();
+const database = useTestDatabase();
 
-beforeEach(() => resetUsers());
+beforeEach(() => database.seedUsers());
 
 describe('users page list', () => {
 	it('lists admins first, then everyone by email, and marks only the actor’s own row', async () => {
