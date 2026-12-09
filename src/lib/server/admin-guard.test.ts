@@ -32,33 +32,36 @@ describe('admin route guard (SC-08)', () => {
 });
 
 describe('the hook gate in front of the admin page guard (SC-08)', () => {
-	const viewer = {
+	const usersPage = {
 		routeId: '/(app)/admin/users',
-		role: 'viewer',
 		isEndpoint: false,
 		isDataRequest: false
 	} as const;
 
 	it('lets a viewer opening an admin page through to the page guard', () => {
-		expect(passesHook({ ...viewer, method: 'GET' })).toBe(true);
-		expect(passesHook({ ...viewer, method: 'HEAD' })).toBe(true);
+		expect(passesHook({ ...usersPage, method: 'GET' }, 'viewer')).toBe(true);
+		expect(passesHook({ ...usersPage, method: 'HEAD' }, 'viewer')).toBe(true);
 	});
 
 	it("refuses a viewer a client navigation's page data", () => {
-		expect(passesHook({ ...viewer, method: 'GET', isDataRequest: true })).toBe(false);
+		expect(passesHook({ ...usersPage, method: 'GET', isDataRequest: true }, 'viewer')).toBe(false);
 	});
 
 	it('refuses a viewer posting to an admin form action', () => {
-		expect(passesHook({ ...viewer, method: 'POST' })).toBe(false);
+		expect(passesHook({ ...usersPage, method: 'POST' }, 'viewer')).toBe(false);
 	});
 
 	it('refuses a viewer every method on an admin endpoint', () => {
-		const download = { ...viewer, routeId: '/(app)/admin/import/[id=integer]', isEndpoint: true };
-		expect(passesHook({ ...download, method: 'GET' })).toBe(false);
-		expect(passesHook({ ...download, method: 'POST' })).toBe(false);
+		const download = {
+			...usersPage,
+			routeId: '/(app)/admin/import/[id=integer]',
+			isEndpoint: true
+		};
+		expect(passesHook({ ...download, method: 'GET' }, 'viewer')).toBe(false);
+		expect(passesHook({ ...download, method: 'POST' }, 'viewer')).toBe(false);
 	});
 
 	it('lets an admin post to an admin form action', () => {
-		expect(passesHook({ ...viewer, role: 'admin', method: 'POST' })).toBe(true);
+		expect(passesHook({ ...usersPage, method: 'POST' }, 'admin')).toBe(true);
 	});
 });

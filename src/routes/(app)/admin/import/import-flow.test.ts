@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditPage } from '$lib/server/audit-log';
 import { db } from '$lib/server/db/client';
 import { seedDistrict } from '$lib/server/db/seed';
-import { useTestDatabase } from '$lib/server/db/test-database';
+import { adminLocals, useTestDatabase } from '$lib/server/db/test-database';
 import { loadMapData } from '$lib/server/map-data';
 import { validSheets, workbookBytes } from '$lib/server/import/test-workbook';
 import { actions, load } from './+page.server';
@@ -19,7 +19,7 @@ async function post(action: 'check' | 'import', fileName: string, bytes: Uint8Ar
 	const request = new Request('http://local/admin/import', { method: 'POST', body: form });
 	const event = {
 		request,
-		locals: { user: { id: 1, email: 'admin@test.local', role: 'admin' } }
+		locals: adminLocals('admin@test.local')
 	} as ActionEvent;
 	const result = await actions[action](event);
 	return isActionFailure(result) ? Object.assign({ status: result.status }, result.data) : result;

@@ -11,6 +11,11 @@ import { TEMPLATE } from './testing.ts';
 
 let created = 0;
 
+/** `locals` as the Session guard sets them for a signed-in admin, for tests that call a route. */
+export const adminLocals = (email: string): App.Locals => ({
+	user: { id: 1, email, role: 'admin' }
+});
+
 export interface TestDatabase {
 	/** Runs SQL on this test's database as the schema owner, for setup the app role may not do. */
 	asOwner<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T>;

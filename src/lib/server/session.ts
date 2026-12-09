@@ -5,7 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { hash, verify } from '@node-rs/argon2';
-import { and, eq, gt, lte, or } from 'drizzle-orm';
+import { and, eq, gt, not, sql } from 'drizzle-orm';
 import type { UserRole } from '$lib/domain/model';
 import { db } from './db/client';
 import { authorizedUsers, sessions } from './db/schema';
@@ -24,6 +24,10 @@ export interface SessionUser {
 }
 
 const before = (now: Date, ms: number) => new Date(now.getTime() - ms);
+
+/** A session still in force at `now`: less than 8 hours idle and less than 7 days old (FR-03). */
+const live = (now: Date) =>
+	sql`(${gt(sessions.lastSeenAt, before(now, IDLE_LIMIT_MS))} AND ${gt(sessions.createdAt, before(now, MAX_AGE_MS))})`;
 
 /**
  * Compared against when the email is unknown or has no password yet, so those refusals take as
@@ -58,14 +62,9 @@ export async function signIn(
 
 	await db()
 		.delete(sessions)
-		.where(
-			or(
-				lte(sessions.lastSeenAt, before(now, IDLE_LIMIT_MS)),
-				lte(sessions.createdAt, before(now, MAX_AGE_MS))
-			)
-		);
+		.where(not(live(now)));
 	const token = randomBytes(32).toString('base64url');
-	const signedIn = await db().transaction(async (tx) => {
+	const created = await db().transaction(async (tx) => {
 		const [locked] = await tx
 			.select({
 				id: authorizedUsers.id,
@@ -82,7 +81,7 @@ export async function signIn(
 			.values({ tokenHash: hashToken(token), userId: user.id, createdAt: now, lastSeenAt: now });
 		return { id: locked.id, email: locked.email, role: locked.role };
 	});
-	return signedIn ? { token, user: signedIn } : null;
+	return created ? { token, user: created } : null;
 }
 
 /**
@@ -97,12 +96,7 @@ export async function validateSession(token: string, now: Date): Promise<Session
 		.set({ lastSeenAt: now })
 		.from(authorizedUsers)
 		.where(
-			and(
-				eq(sessions.tokenHash, tokenHash),
-				eq(authorizedUsers.id, sessions.userId),
-				gt(sessions.lastSeenAt, before(now, IDLE_LIMIT_MS)),
-				gt(sessions.createdAt, before(now, MAX_AGE_MS))
-			)
+			and(eq(sessions.tokenHash, tokenHash), eq(authorizedUsers.id, sessions.userId), live(now))
 		)
 		.returning({
 			id: authorizedUsers.id,

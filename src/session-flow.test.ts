@@ -218,6 +218,21 @@ describe('a signed-in session (FR-03)', () => {
 		]);
 	});
 
+	it('deletes a session 7 days old when a new one is created, even if it was used just now', async () => {
+		await viewer();
+		const cookie = (await signIn())!;
+		const week = 7 * 24 * HOUR;
+		for (let at = 7 * HOUR; at < week; at += 7 * HOUR) {
+			vi.setSystemTime(T0.getTime() + at);
+			await visit({ routeId: MAP, cookie });
+		}
+		vi.setSystemTime(T0.getTime() + week);
+		await signIn();
+		expect(await database.asOwner((sql) => sql`SELECT created_at FROM sessions`)).toEqual([
+			{ created_at: new Date(T0.getTime() + week) }
+		]);
+	});
+
 	it('ends on the next request once the user is removed', async () => {
 		const id = await viewer();
 		const cookie = (await signIn())!;

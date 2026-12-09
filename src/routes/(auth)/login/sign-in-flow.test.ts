@@ -1,5 +1,6 @@
 import { isActionFailure, isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { dev } from '$app/environment';
 import { useTestDatabase } from '$lib/server/db/test-database';
 import { addUser, useLink } from '$lib/server/user-store';
 import { actions } from './+page.server';
@@ -49,7 +50,13 @@ describe('sign-in (FR-01)', () => {
 		const outcome = await signIn(EMAIL, PASSWORD);
 		expect(outcome).toMatchObject({ code: 303, location: '/' });
 		expect(outcome.cookies.session).toMatchObject({
-			options: { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 }
+			options: {
+				path: '/',
+				httpOnly: true,
+				sameSite: 'lax',
+				secure: !dev,
+				maxAge: 7 * 24 * 60 * 60
+			}
 		});
 		expect(outcome.cookies.session.value).toMatch(/^[\w-]{43}$/);
 	});
