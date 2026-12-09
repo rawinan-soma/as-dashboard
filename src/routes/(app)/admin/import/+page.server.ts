@@ -62,13 +62,10 @@ export const actions = {
 		const checked = await readAndCheck(request);
 		if ('outcome' in checked) return fail(400, checked.outcome);
 		try {
-			const record = await replaceKinds({
-				fileName: checked.fileName,
-				content: checked.bytes,
-				data: checked.ready.data,
-				importedBy: locals.email,
-				now: new Date()
-			});
+			const record = await replaceKinds(
+				{ actor: locals.email, now: new Date() },
+				{ fileName: checked.fileName, content: checked.bytes, data: checked.ready.data }
+			);
 			return {
 				step: 'done',
 				fileName: checked.fileName,

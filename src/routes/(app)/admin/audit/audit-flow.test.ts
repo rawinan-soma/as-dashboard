@@ -24,10 +24,14 @@ useTestDatabase();
 
 beforeEach(async () => {
 	for (let i = 1; i <= 51; i++) {
-		await appendAudit(db(), 'admin@dev.local', new Date(), {
-			action: 'issue_link',
-			targetEmail: `u${i}@x.example`
-		});
+		await appendAudit(
+			db(),
+			{ actor: 'admin@dev.local', now: new Date() },
+			{
+				action: 'issue_link',
+				targetEmail: `u${i}@x.example`
+			}
+		);
 	}
 });
 

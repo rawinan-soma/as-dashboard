@@ -1,13 +1,7 @@
--- Hand-written (Backend Schema §4, §8; NFR-10, OQ-43). The app connects as its own role, which may
--- read and insert the audit log but never change it. The migration runner gives this role its
--- login and password from DATABASE_URL; no password is written here.
-DO $$
-BEGIN
-	IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'as_dashboard_app') THEN
-		CREATE ROLE as_dashboard_app NOLOGIN;
-	END IF;
-END
-$$;--> statement-breakpoint
+-- Hand-written (Backend Schema §4, §8; NFR-10, OQ-43). The app connects as its own role,
+-- as_dashboard_app, which may read and insert the audit log but never change it. The database's
+-- init step creates that role with its password (#23; docker/db-init in development). No role and
+-- no password are created here, so the migrate service never holds the app's password.
 GRANT USAGE ON SCHEMA public TO as_dashboard_app;--> statement-breakpoint
 -- An import deletes and reloads whole kinds (FR-10); no row is ever updated.
 GRANT SELECT, INSERT, DELETE ON villages, village_screenings, sampling_sites, environmental_samples TO as_dashboard_app;--> statement-breakpoint

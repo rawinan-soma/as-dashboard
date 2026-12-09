@@ -6,8 +6,9 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { DATA_KINDS, type DataKind } from '$lib/domain/model';
 import type { CurrentKind, ImportRecord } from '$lib/import/contract';
-import { appendAudit } from './audit-log';
-import { db } from './db/client';
+import { appendAudit, type Context } from './audit-log';
+import { db, READ_SNAPSHOT } from './db/client';
+import { lockForTransaction } from './db/locks';
 import { countKind, readKind, replaceKind } from './db/sample-data';
 import { imports } from './db/schema';
 import type { Dataset, KindData } from './rows';
@@ -15,11 +16,6 @@ import type { Dataset, KindData } from './rows';
 export interface StoredImport extends ImportRecord {
 	content: Uint8Array;
 }
-
-/** Any fixed key: every import takes it, so imports run one after another (Backend Schema §5). */
-const IMPORT_LOCK = 25;
-
-const snapshot = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const;
 
 const record = {
 	id: imports.id,
@@ -39,7 +35,7 @@ export async function currentData(): Promise<Dataset> {
 		const entries: [DataKind, KindData<DataKind>][] = [];
 		for (const kind of DATA_KINDS) entries.push([kind, await readKind(tx, kind)]);
 		return Object.fromEntries(entries) as Dataset;
-	}, snapshot);
+	}, READ_SNAPSHOT);
 }
 
 export async function currentKinds(): Promise<CurrentKind[]> {
@@ -59,7 +55,7 @@ export async function currentKinds(): Promise<CurrentKind[]> {
 			});
 		}
 		return kinds;
-	}, snapshot);
+	}, READ_SNAPSHOT);
 }
 
 /** Newest first, without file content. */
@@ -77,33 +73,37 @@ export async function storedImport(id: number): Promise<StoredImport | undefined
 	return row && { ...toRecord(row), content: row.content };
 }
 
+/** One checked file and the rows it replaces. */
 export interface Replacement {
 	fileName: string;
 	content: Uint8Array;
 	data: Partial<Dataset>;
-	importedBy: string;
-	/** The app's clock, for the import and its audit entry. */
-	now: Date;
 }
 
-/** Replaces every kind in `data`, stores the original file and audits it, all or nothing. */
-export async function replaceKinds({
-	fileName,
-	content,
-	data,
-	importedBy,
-	now
-}: Replacement): Promise<ImportRecord> {
+/**
+ * Replaces every kind in `data`, stores the original file and audits it, all or nothing. The
+ * context's actor and clock go on both the import and its audit entry.
+ */
+export async function replaceKinds(
+	context: Context,
+	{ fileName, content, data }: Replacement
+): Promise<ImportRecord> {
 	const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
 	if (kinds.length === 0) throw new Error('An import must replace at least one kind');
 	return db().transaction(async (tx) => {
-		await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK})`);
+		await lockForTransaction(tx, 'import');
 		for (const kind of kinds) await replaceKind(tx, kind, data[kind]!);
 		const [stored] = await tx
 			.insert(imports)
-			.values({ fileName, content, dataKinds: kinds, importedByEmail: importedBy, importedAt: now })
+			.values({
+				fileName,
+				content,
+				dataKinds: kinds,
+				importedByEmail: context.actor,
+				importedAt: context.now
+			})
 			.returning(record);
-		await appendAudit(tx, importedBy, now, { action: 'import', importId: stored.id });
+		await appendAudit(tx, context, { action: 'import', importId: stored.id });
 		return toRecord(stored);
 	});
 }

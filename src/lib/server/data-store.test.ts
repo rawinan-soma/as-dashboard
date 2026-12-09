@@ -32,12 +32,12 @@ const water: KindData<'water'> = {
 	]
 };
 
+const ADMIN = { actor: 'admin@test.local', now: new Date('2026-12-09T03:00:00Z') };
+
 const replacement = (fileName = 'water.xlsx'): Replacement => ({
 	fileName,
 	content: new TextEncoder().encode(fileName),
-	data: { water },
-	importedBy: 'admin@test.local',
-	now: new Date('2026-12-09T03:00:00Z')
+	data: { water }
 });
 
 /** Everything an import may change: the data, the stored files and the audit log. */
@@ -64,8 +64,8 @@ describe('data store on PostgreSQL', () => {
 
 	it('replaces only the kinds given, keeps the rest, and stores each file', async () => {
 		await seedDistrict(db());
-		await replaceKinds(replacement('first.xlsx'));
-		const record = await replaceKinds(replacement('second.xlsx'));
+		await replaceKinds(ADMIN, replacement('first.xlsx'));
+		const record = await replaceKinds(ADMIN, replacement('second.xlsx'));
 
 		expect((await currentData()).water).toEqual(water);
 		expect((await currentData()).village).toEqual(district.village);
@@ -93,13 +93,13 @@ describe('data store on PostgreSQL', () => {
 
 	it('changes nothing when a row inside the transaction breaks a constraint', async () => {
 		await seedDistrict(db());
-		await replaceKinds(replacement('first.xlsx'));
+		await replaceKinds(ADMIN, replacement('first.xlsx'));
 		const before = await everything();
 
 		const village = structuredClone(district.village);
 		village.results[0].highCount = village.results[0].testedCount + 1;
 		await expect(
-			replaceKinds({ ...replacement('bad.xlsx'), data: { water, village } })
+			replaceKinds(ADMIN, { ...replacement('bad.xlsx'), data: { water, village } })
 		).rejects.toThrow();
 
 		expect(await everything()).toEqual(before);
@@ -110,14 +110,14 @@ describe('data store on PostgreSQL', () => {
 		const before = await everything();
 		await database.refuseAuditInserts();
 
-		await expect(replaceKinds(replacement())).rejects.toThrow();
+		await expect(replaceKinds(ADMIN, replacement())).rejects.toThrow();
 		expect(await everything()).toEqual(before);
 	});
 
 	it('runs two concurrent imports of the same sites one after the other', async () => {
 		const records = await Promise.all([
-			replaceKinds(replacement('first.xlsx')),
-			replaceKinds(replacement('second.xlsx'))
+			replaceKinds(ADMIN, replacement('first.xlsx')),
+			replaceKinds(ADMIN, replacement('second.xlsx'))
 		]);
 		expect(records.map((r) => r.fileName).sort()).toEqual(['first.xlsx', 'second.xlsx']);
 		expect((await currentData()).water).toEqual(water);
@@ -126,7 +126,9 @@ describe('data store on PostgreSQL', () => {
 	});
 
 	it('refuses an import with no kind before it touches the database', async () => {
-		await expect(replaceKinds({ ...replacement(), data: {} })).rejects.toThrow('at least one kind');
+		await expect(replaceKinds(ADMIN, { ...replacement(), data: {} })).rejects.toThrow(
+			'at least one kind'
+		);
 		expect(await importHistory()).toEqual([]);
 	});
 

@@ -8,7 +8,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
-import { appendAudit, type AuditWrite } from './audit-log';
+import { appendAudit, type AuditWrite, type Context } from './audit-log';
 import { db } from './db/client';
 import { oneAtATime } from './one-at-a-time';
 
@@ -36,11 +36,7 @@ interface State {
 	nextId: number;
 }
 
-/** Who acts and when. The actor is the signed-in admin's email. */
-export interface Context {
-	actor: string;
-	now: Date;
-}
+export type { Context };
 
 export interface IssuedToken {
 	email: string;
@@ -164,8 +160,8 @@ function withUser(id: number, change: (user: StoredUser) => StoredUser | null): 
 	};
 }
 
-async function commit(next: State, { actor, now }: Context, event: AuditWrite): Promise<void> {
-	await appendAudit(db(), actor, now, event);
+async function commit(next: State, context: Context, event: AuditWrite): Promise<void> {
+	await appendAudit(db(), context, event);
 	state = next;
 }
 

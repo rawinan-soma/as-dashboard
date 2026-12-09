@@ -9,7 +9,10 @@ import { useTestDatabase } from './test-database';
 
 const database = useTestDatabase();
 
-/** Runs the real `pnpm db:migrate` command against this test's (already migrated) database. */
+/**
+ * Runs the real `pnpm db:migrate` command against this test's (already migrated) database. It gets
+ * no `DATABASE_URL`: the runner signs in as the owner only and never needs the app's password.
+ */
 async function migrateCommand(migrationsFolder = MIGRATIONS) {
 	try {
 		const { stdout } = await promisify(execFile)(
@@ -19,7 +22,7 @@ async function migrateCommand(migrationsFolder = MIGRATIONS) {
 				env: {
 					...process.env,
 					MIGRATE_DATABASE_URL: database.ownerUrl(),
-					DATABASE_URL: database.appUrl(),
+					DATABASE_URL: '',
 					MIGRATIONS_FOLDER: migrationsFolder
 				}
 			}
@@ -66,17 +69,5 @@ describe('migration runner (TD-05, NFR-09)', () => {
 		expect(run.code).toBe(1);
 		expect(run.output).toContain('division by zero');
 		expect(await tableExists('half_done')).toBe(false);
-	});
-
-	it('refuses to start when DATABASE_URL does not name the app role', async () => {
-		const run = await promisify(execFile)(process.execPath, ['src/lib/server/db/cli/migrate.ts'], {
-			env: {
-				...process.env,
-				MIGRATE_DATABASE_URL: database.ownerUrl(),
-				DATABASE_URL: database.ownerUrl()
-			}
-		}).catch((failed: { code: number; stderr: string }) => failed);
-		expect(run).toMatchObject({ code: 1 });
-		expect((run as { stderr: string }).stderr).toContain('must sign in as as_dashboard_app');
 	});
 });

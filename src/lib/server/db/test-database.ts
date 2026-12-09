@@ -5,7 +5,8 @@
 import type postgres from 'postgres';
 import { afterEach, beforeEach } from 'vitest';
 import { closeDb } from './client.ts';
-import { asOwner, baseUrls, TEMPLATE, withDatabase } from './testing.ts';
+import { asOwner, localUrls, withDatabase } from './local.ts';
+import { TEMPLATE } from './testing.ts';
 
 let created = 0;
 
@@ -27,7 +28,7 @@ export function useTestDatabase(): TestDatabase {
 		name = `as_dashboard_test_${process.pid}_${++created}`;
 		await asOwner((sql) => sql.unsafe(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE}`));
 		await closeDb();
-		process.env.DATABASE_URL = withDatabase(baseUrls().app, name);
+		process.env.DATABASE_URL = withDatabase(localUrls().app, name);
 	});
 	afterEach(async () => {
 		await closeDb();
@@ -35,8 +36,8 @@ export function useTestDatabase(): TestDatabase {
 	});
 	return {
 		asOwner: (run) => asOwner(run, name),
-		appUrl: () => withDatabase(baseUrls().app, name),
-		ownerUrl: () => withDatabase(baseUrls().owner, name),
+		appUrl: () => withDatabase(localUrls().app, name),
+		ownerUrl: () => withDatabase(localUrls().owner, name),
 		refuseAuditInserts: async () => {
 			await asOwner(
 				(sql) =>

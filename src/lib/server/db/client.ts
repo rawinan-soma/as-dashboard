@@ -11,7 +11,32 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 /** The pool or an open transaction: a writer runs inside whichever its caller gives it. */
 export type Executor = Database | Transaction;
 
+/** One consistent read: a reader never sees half of a transaction that commits meanwhile. */
+export const READ_SNAPSHOT = {
+	isolationLevel: 'repeatable read',
+	accessMode: 'read only'
+} as const;
+
 let open: { client: postgres.Sql; db: Database } | null = null;
+
+/**
+ * `DATABASE_URL`, or a throw naming what is wrong. The server calls it at start, so it refuses to
+ * start without a usable URL (#23) instead of failing on the first page that reads data.
+ */
+export function requireDatabaseUrl(env: Record<string, string | undefined> = process.env): string {
+	const url = env.DATABASE_URL;
+	if (!url) throw new Error('DATABASE_URL is not set; see .env.example');
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		throw new Error('DATABASE_URL is not a URL; see .env.example');
+	}
+	if (!['postgres:', 'postgresql:'].includes(parsed.protocol)) {
+		throw new Error(`DATABASE_URL must be a postgres:// URL, not ${parsed.protocol}`);
+	}
+	return url;
+}
 
 export function connect(url: string, options: postgres.Options<never> = {}) {
 	const client = postgres(url, { onnotice: () => {}, ...options });
@@ -19,11 +44,7 @@ export function connect(url: string, options: postgres.Options<never> = {}) {
 }
 
 export function db(): Database {
-	if (!open) {
-		const url = process.env.DATABASE_URL;
-		if (!url) throw new Error('DATABASE_URL is not set; see .env.example');
-		open = connect(url);
-	}
+	open ??= connect(requireDatabaseUrl());
 	return open.db;
 }
 

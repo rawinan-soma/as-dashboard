@@ -10,7 +10,7 @@ import {
 	type AuditEvent,
 	type AuditPageData
 } from '$lib/audit/contract';
-import { db, type Executor } from './db/client';
+import { db, READ_SNAPSHOT, type Executor } from './db/client';
 import { auditLog, imports } from './db/schema';
 
 /**
@@ -20,11 +20,16 @@ import { auditLog, imports } from './db/schema';
 export type AuditWrite =
 	Exclude<AuditEvent, { action: 'import' }> | { action: 'import'; importId: number };
 
-/** `now` is the app's clock, never the database's (the column default is not used). */
+/** Who acts and when. The actor is the signed-in admin's email; `now` is the app's clock. */
+export interface Context {
+	actor: string;
+	now: Date;
+}
+
+/** The time is the app's `now`, never the database's (the column default is not used). */
 export async function appendAudit(
 	ex: Executor,
-	actor: string,
-	now: Date,
+	{ actor, now }: Context,
 	event: AuditWrite
 ): Promise<number> {
 	const [{ id }] = await ex
@@ -76,30 +81,27 @@ function toEntry(row: Row): AuditEntry {
 
 /** Newest first. Null for a page that is not a whole number from 1 to `pageCount`. */
 export async function auditPage(page: number): Promise<AuditPageData | null> {
-	return db().transaction(
-		async (tx) => {
-			const [{ total }] = await tx.select({ total: count() }).from(auditLog);
-			const pageCount = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
-			if (!Number.isSafeInteger(page) || page < 1 || page > pageCount) return null;
-			const rows = await tx
-				.select({
-					id: auditLog.id,
-					createdAt: auditLog.createdAt,
-					actorEmail: auditLog.actorEmail,
-					action: auditLog.action,
-					targetEmail: auditLog.targetEmail,
-					role: auditLog.role,
-					importId: auditLog.importId,
-					fileName: imports.fileName,
-					kinds: imports.dataKinds
-				})
-				.from(auditLog)
-				.leftJoin(imports, eq(auditLog.importId, imports.id))
-				.orderBy(desc(auditLog.id))
-				.limit(AUDIT_PAGE_SIZE)
-				.offset((page - 1) * AUDIT_PAGE_SIZE);
-			return { entries: rows.map(toEntry), page, pageCount, total };
-		},
-		{ isolationLevel: 'repeatable read', accessMode: 'read only' }
-	);
+	return db().transaction(async (tx) => {
+		const [{ total }] = await tx.select({ total: count() }).from(auditLog);
+		const pageCount = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
+		if (!Number.isSafeInteger(page) || page < 1 || page > pageCount) return null;
+		const rows = await tx
+			.select({
+				id: auditLog.id,
+				createdAt: auditLog.createdAt,
+				actorEmail: auditLog.actorEmail,
+				action: auditLog.action,
+				targetEmail: auditLog.targetEmail,
+				role: auditLog.role,
+				importId: auditLog.importId,
+				fileName: imports.fileName,
+				kinds: imports.dataKinds
+			})
+			.from(auditLog)
+			.leftJoin(imports, eq(auditLog.importId, imports.id))
+			.orderBy(desc(auditLog.id))
+			.limit(AUDIT_PAGE_SIZE)
+			.offset((page - 1) * AUDIT_PAGE_SIZE);
+		return { entries: rows.map(toEntry), page, pageCount, total };
+	}, READ_SNAPSHOT);
 }

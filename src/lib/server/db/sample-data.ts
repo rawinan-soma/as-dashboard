@@ -9,6 +9,43 @@ import type { Dataset, KindData } from '../rows.ts';
 import type { Executor } from './client.ts';
 import { environmentalSamples, samplingSites, villages, villageScreenings } from './schema.ts';
 
+/** Keeps each insert well under PostgreSQL's 65,535 bind parameters (9 columns at most). */
+const CHUNK = 1000;
+
+async function insertChunked<R>(rows: R[], insert: (chunk: R[]) => Promise<unknown>) {
+	for (let start = 0; start < rows.length; start += CHUNK) {
+		await insert(rows.slice(start, start + CHUNK));
+	}
+}
+
+/** What the data store does with one kind's rows: its list table and its result table. */
+interface KindTables<K extends DataKind> {
+	read(ex: Executor): Promise<KindData<K>>;
+	count(ex: Executor): Promise<KindCount>;
+	/** Deletes every row of the kind, which cascades to its results, then inserts `data`. */
+	replace(ex: Executor, data: KindData<K>): Promise<void>;
+}
+
+const villageTables: KindTables<'village'> = {
+	read: async (ex) => ({
+		places: await ex.select().from(villages).orderBy(asc(villages.villageCode)),
+		results: await ex
+			.select()
+			.from(villageScreenings)
+			.orderBy(asc(villageScreenings.villageCode), asc(villageScreenings.screeningDate))
+	}),
+	count: async (ex) => {
+		const [{ places }] = await ex.select({ places: count() }).from(villages);
+		const [{ results }] = await ex.select({ results: count() }).from(villageScreenings);
+		return { places, results };
+	},
+	replace: async (ex, { places, results }) => {
+		await ex.delete(villages);
+		await insertChunked(places, (chunk) => ex.insert(villages).values(chunk));
+		await insertChunked(results, (chunk) => ex.insert(villageScreenings).values(chunk));
+	}
+};
+
 /** A sample row as the app speaks it: every column but the row id. */
 const sampleColumns = {
 	medium: environmentalSamples.medium,
@@ -21,79 +58,58 @@ const sampleColumns = {
 	arsenicForm: environmentalSamples.arsenicForm
 };
 
-/** Keeps each insert well under PostgreSQL's 65,535 bind parameters (9 columns at most). */
-const CHUNK = 1000;
-
-async function insertChunked<R>(rows: R[], insert: (chunk: R[]) => Promise<unknown>) {
-	for (let start = 0; start < rows.length; start += CHUNK) {
-		await insert(rows.slice(start, start + CHUNK));
-	}
-}
-
-export async function readKind<K extends DataKind>(ex: Executor, kind: K): Promise<KindData<K>> {
-	if (kind === 'village') {
-		return {
-			places: await ex.select().from(villages).orderBy(asc(villages.villageCode)),
-			results: await ex
-				.select()
-				.from(villageScreenings)
-				.orderBy(asc(villageScreenings.villageCode), asc(villageScreenings.screeningDate))
-		} as KindData<K>;
-	}
-	const medium = kind as SampleMedium;
+/** The sites and samples of one medium: both tables, filtered by `medium`. */
+function mediumTables<M extends SampleMedium>(medium: M): KindTables<M> {
+	const isSite = eq(samplingSites.medium, medium);
+	const isSample = eq(environmentalSamples.medium, medium);
 	return {
-		places: await ex
-			.select()
-			.from(samplingSites)
-			.where(eq(samplingSites.medium, medium))
-			.orderBy(asc(samplingSites.siteCode)),
-		results: await ex
-			.select(sampleColumns)
-			.from(environmentalSamples)
-			.where(eq(environmentalSamples.medium, medium))
-			.orderBy(asc(environmentalSamples.id))
-	} as KindData<K>;
+		read: async (ex) =>
+			({
+				places: await ex
+					.select()
+					.from(samplingSites)
+					.where(isSite)
+					.orderBy(asc(samplingSites.siteCode)),
+				results: await ex
+					.select(sampleColumns)
+					.from(environmentalSamples)
+					.where(isSample)
+					.orderBy(asc(environmentalSamples.id))
+			}) as KindData<M>,
+		count: async (ex) => {
+			const [{ places }] = await ex.select({ places: count() }).from(samplingSites).where(isSite);
+			const [{ results }] = await ex
+				.select({ results: count() })
+				.from(environmentalSamples)
+				.where(isSample);
+			return { places, results };
+		},
+		replace: async (ex, data) => {
+			const { places, results } = data as KindData<SampleMedium>;
+			await ex.delete(samplingSites).where(isSite);
+			await insertChunked(places, (chunk) => ex.insert(samplingSites).values(chunk));
+			await insertChunked(results, (chunk) => ex.insert(environmentalSamples).values(chunk));
+		}
+	};
 }
 
-export async function countKind(ex: Executor, kind: DataKind): Promise<KindCount> {
-	if (kind === 'village') {
-		const [{ places }] = await ex.select({ places: count() }).from(villages);
-		const [{ results }] = await ex.select({ results: count() }).from(villageScreenings);
-		return { places, results };
-	}
-	const medium = kind as SampleMedium;
-	const [{ places }] = await ex
-		.select({ places: count() })
-		.from(samplingSites)
-		.where(eq(samplingSites.medium, medium));
-	const [{ results }] = await ex
-		.select({ results: count() })
-		.from(environmentalSamples)
-		.where(eq(environmentalSamples.medium, medium));
-	return { places, results };
-}
+const TABLES: { [K in DataKind]: KindTables<K> } = {
+	village: villageTables,
+	water: mediumTables('water'),
+	aquatic_animal: mediumTables('aquatic_animal'),
+	sediment: mediumTables('sediment')
+};
 
-/**
- * Deletes every row of one kind, which cascades to its results, then inserts the given rows.
- * Kinds not named are not touched. Run it inside the caller's transaction.
- */
-export async function replaceKind<K extends DataKind>(
-	ex: Executor,
-	kind: K,
-	data: KindData<K>
-): Promise<void> {
-	if (kind === 'village') {
-		const { places, results } = data as KindData<'village'>;
-		await ex.delete(villages);
-		await insertChunked(places, (chunk) => ex.insert(villages).values(chunk));
-		await insertChunked(results, (chunk) => ex.insert(villageScreenings).values(chunk));
-		return;
-	}
-	const { places, results } = data as KindData<SampleMedium>;
-	await ex.delete(samplingSites).where(eq(samplingSites.medium, kind as SampleMedium));
-	await insertChunked(places, (chunk) => ex.insert(samplingSites).values(chunk));
-	await insertChunked(results, (chunk) => ex.insert(environmentalSamples).values(chunk));
-}
+/** TypeScript cannot narrow a mapped type by a generic key, hence the cast. */
+const tablesOf = <K extends DataKind>(kind: K) => TABLES[kind] as KindTables<K>;
+
+export const readKind = <K extends DataKind>(ex: Executor, kind: K) => tablesOf(kind).read(ex);
+
+export const countKind = (ex: Executor, kind: DataKind) => tablesOf(kind).count(ex);
+
+/** Kinds not named are not touched. Run it inside the caller's transaction. */
+export const replaceKind = <K extends DataKind>(ex: Executor, kind: K, data: KindData<K>) =>
+	tablesOf(kind).replace(ex, data);
 
 export async function replaceDataset(ex: Executor, data: Partial<Dataset>): Promise<void> {
 	for (const [kind, rows] of Object.entries(data) as [DataKind, KindData<DataKind>][]) {

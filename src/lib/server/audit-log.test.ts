@@ -11,10 +11,14 @@ const AT = new Date('2026-03-01T02:00:00.000Z');
 
 async function appendMany(count: number): Promise<void> {
 	for (let i = 1; i <= count; i++) {
-		await appendAudit(db(), 'admin@dev.local', AT, {
-			action: 'issue_link',
-			targetEmail: `u${i}@x.example`
-		});
+		await appendAudit(
+			db(),
+			{ actor: 'admin@dev.local', now: AT },
+			{
+				action: 'issue_link',
+				targetEmail: `u${i}@x.example`
+			}
+		);
 	}
 }
 
@@ -30,18 +34,23 @@ describe('audit log (FR-24, SC-07)', () => {
 	});
 
 	it('keeps who, what and when, and names an import by its file and kinds', async () => {
-		await appendAudit(db(), 'kanokwan.s@ssj-cr.example', AT, {
-			action: 'change_role',
-			targetEmail: 'prasert.j@sso-wc.example',
-			role: 'admin'
-		});
-		await replaceKinds({
-			fileName: 'รอบ 2.xlsx',
-			content: new Uint8Array([1]),
-			data: { village: { places: [], results: [] }, water: { places: [], results: [] } },
-			importedBy: 'admin@dev.local',
-			now: AT
-		});
+		await appendAudit(
+			db(),
+			{ actor: 'kanokwan.s@ssj-cr.example', now: AT },
+			{
+				action: 'change_role',
+				targetEmail: 'prasert.j@sso-wc.example',
+				role: 'admin'
+			}
+		);
+		await replaceKinds(
+			{ actor: 'admin@dev.local', now: AT },
+			{
+				fileName: 'รอบ 2.xlsx',
+				content: new Uint8Array([1]),
+				data: { village: { places: [], results: [] }, water: { places: [], results: [] } }
+			}
+		);
 		expect((await auditPage(1))!.entries).toEqual([
 			{
 				id: 2,
