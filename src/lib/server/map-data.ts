@@ -7,8 +7,8 @@ import type {
 	Village,
 	VillageScreening
 } from '$lib/domain/model';
-import * as fixture from './fixtures/district';
-import type { EnvironmentalSampleRow } from './fixtures/district';
+import { currentData } from './data-store';
+import type { EnvironmentalSampleRow } from './rows';
 
 function required<T>(value: T | null, what: string): T {
 	if (value === null) throw new Error(`Missing ${what}`);
@@ -35,12 +35,13 @@ function toSample(row: EnvironmentalSampleRow): EnvironmentalSample {
 const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date);
 
 /**
- * Every place with every result, sent once (TD-21). Reads the made-up fixture until the database
- * exists; the database version returns the same shape.
+ * Every place with every result, sent once (TD-21). Reads the in-memory store, which starts as the
+ * made-up fixture, until the database exists; the database version returns the same shape.
  */
 export function loadMapData(): MapData {
+	const data = currentData();
 	const screenings = new Map<string, VillageScreening[]>();
-	for (const row of fixture.villageScreenings) {
+	for (const row of data.village.results) {
 		const list = screenings.get(row.villageCode) ?? [];
 		list.push({
 			date: parseIsoDate(row.screeningDate),
@@ -50,7 +51,7 @@ export function loadMapData(): MapData {
 		screenings.set(row.villageCode, list);
 	}
 
-	const villages: Village[] = fixture.villages.map((row) => ({
+	const villages: Village[] = data.village.places.map((row) => ({
 		kind: 'village',
 		code: row.villageCode,
 		name: row.villageName,
@@ -64,14 +65,24 @@ export function loadMapData(): MapData {
 	}));
 
 	const samples = new Map<PlaceKey, EnvironmentalSample[]>();
-	for (const row of fixture.environmentalSamples) {
+	const environmentalSamples = [
+		...data.water.results,
+		...data.aquatic_animal.results,
+		...data.sediment.results
+	];
+	for (const row of environmentalSamples) {
 		const key: PlaceKey = `${row.medium}:${row.siteCode}`;
 		const list = samples.get(key) ?? [];
 		list.push(toSample(row));
 		samples.set(key, list);
 	}
 
-	const sites = fixture.samplingSites.flatMap((row): SamplingSite[] => {
+	const samplingSites = [
+		...data.water.places,
+		...data.aquatic_animal.places,
+		...data.sediment.places
+	];
+	const sites = samplingSites.flatMap((row): SamplingSite[] => {
 		const own = samples.get(`${row.medium}:${row.siteCode}`)?.sort(byDate);
 		// A site with no result at all is never shown, even with the no-samples switch on (OQ-17).
 		if (!own?.length) return [];

@@ -5,44 +5,12 @@
  * Schema tables so the loader can later read the database instead.
  */
 import type { AquaticTissue, ArsenicForm, SampleMedium } from '$lib/domain/model';
-
-export interface VillageRow {
-	villageCode: string;
-	villageName: string;
-	moo: number | null;
-	subdistrict: string;
-	district: string;
-	province: string;
-	lat: number;
-	lon: number;
-}
-
-export interface VillageScreeningRow {
-	villageCode: string;
-	screeningDate: string;
-	testedCount: number;
-	highCount: number;
-}
-
-export interface SamplingSiteRow {
-	medium: SampleMedium;
-	siteCode: string;
-	siteName: string;
-	lat: number;
-	lon: number;
-}
-
-export interface EnvironmentalSampleRow {
-	medium: SampleMedium;
-	siteCode: string;
-	sampleDate: string;
-	/** Null exactly when belowDetection is true. */
-	result: number | null;
-	belowDetection: boolean;
-	species: string | null;
-	tissue: AquaticTissue | null;
-	arsenicForm: ArsenicForm | null;
-}
+import type {
+	EnvironmentalSampleRow,
+	SamplingSiteRow,
+	VillageRow,
+	VillageScreeningRow
+} from '../rows';
 
 const PROVINCE = 'เชียงราย';
 
