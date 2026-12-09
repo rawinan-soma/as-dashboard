@@ -1,11 +1,14 @@
 /**
  * Authorized users until the database exists. Like the data store, every change builds a whole new
  * state and swaps one reference. A link token is kept only as its SHA-256 hash (NFR-01, TD-06), so
- * the token a function returns is the one chance to show it.
+ * the token a function returns is the one chance to show it. An admin action's audit entry is
+ * appended before its swap, so a failed append leaves the users as they were (FR-24, OQ-26).
  */
 import { createHash, randomBytes } from 'node:crypto';
+import type { AuditEvent } from '$lib/audit/contract';
 import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
+import { appendAudit } from './audit-log';
 
 const LINK_LIFETIME_MS = 72 * 60 * 60 * 1000;
 
@@ -141,12 +144,12 @@ export function linkHolder(token: string, now: Date): string | null {
 export function useLink(token: string, now: Date): string | null {
 	const user = usableLinkHolder(token, now);
 	if (!user) return null;
-	replaceUser(user.id, (u) => ({ ...u, hasPassword: true, link: null }));
+	state = withUser(user.id, (u) => ({ ...u, hasPassword: true, link: null }));
 	return user.email;
 }
 
-function replaceUser(id: number, change: (user: StoredUser) => StoredUser | null): void {
-	state = {
+function withUser(id: number, change: (user: StoredUser) => StoredUser | null): State {
+	return {
 		...state,
 		users: state.users.flatMap((user) => {
 			if (user.id !== id) return [user];
@@ -154,6 +157,11 @@ function replaceUser(id: number, change: (user: StoredUser) => StoredUser | null
 			return next ? [next] : [];
 		})
 	};
+}
+
+function commit(next: State, { actor, now }: Context, event: AuditEvent): void {
+	appendAudit(actor, now, event);
+	state = next;
 }
 
 const NOT_FOUND: Refusal = { ok: false, message: 'ไม่พบผู้ใช้นี้แล้ว อาจมีผู้ดูแลคนอื่นลบไปก่อน' };
@@ -165,7 +173,7 @@ const isLastAdmin = (user: StoredUser) =>
 
 /** FR-05: the new user starts with no password and one link. */
 export function addUser(
-	{ now }: Context,
+	context: Context,
 	input: NewUser
 ):
 	| { ok: true; issued: IssuedToken }
@@ -185,7 +193,7 @@ export function addUser(
 	if (values.agency === '') fieldErrors.agency = 'กรอกหน่วยงาน';
 	if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
-	const { token, link } = createLink(now);
+	const { token, link } = createLink(context.now);
 	const user: StoredUser = {
 		id: state.nextId,
 		...values,
@@ -193,44 +201,61 @@ export function addUser(
 		hasPassword: false,
 		link
 	};
-	state = { users: [...state.users, user], nextId: state.nextId + 1 };
+	commit({ users: [...state.users, user], nextId: state.nextId + 1 }, context, {
+		action: 'add_user',
+		targetEmail: user.email,
+		role: user.role
+	});
 	return { ok: true, issued: { email: user.email, token, expiresAt: link.expiresAt } };
 }
 
 /** FR-06: the new link replaces any earlier one; a set password keeps working until it is used. */
-export function issueLink({ now }: Context, userId: number): Result<{ issued: IssuedToken }> {
+export function issueLink(context: Context, userId: number): Result<{ issued: IssuedToken }> {
 	const user = findUser(userId);
 	if (!user) return NOT_FOUND;
-	const { token, link } = createLink(now);
-	replaceUser(userId, (u) => ({ ...u, link }));
+	const { token, link } = createLink(context.now);
+	commit(
+		withUser(userId, (u) => ({ ...u, link })),
+		context,
+		{ action: 'issue_link', targetEmail: user.email }
+	);
 	return { ok: true, issued: { email: user.email, token, expiresAt: link.expiresAt } };
 }
 
 /** FR-07: the user goes with their link. Sessions do not exist yet. */
-export function removeUser({ actor }: Context, userId: number): Result {
+export function removeUser(context: Context, userId: number): Result {
 	const user = findUser(userId);
 	if (!user) return NOT_FOUND;
-	if (sameEmail(user.email, actor)) {
+	if (sameEmail(user.email, context.actor)) {
 		return { ok: false, message: 'ลบบัญชีของตัวเองไม่ได้ ผู้ดูแลคนอื่นต้องลบให้' };
 	}
 	if (isLastAdmin(user)) {
 		return { ok: false, message: 'ลบไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
 	}
-	replaceUser(userId, () => null);
+	commit(
+		withUser(userId, () => null),
+		context,
+		{ action: 'remove_user', targetEmail: user.email }
+	);
 	return { ok: true };
 }
 
-/** FR-08. Choosing the role the user already has changes nothing and succeeds. */
-export function changeRole({ actor }: Context, userId: number, role: UserRole): Result {
+/** FR-08. Choosing the role the user already has changes nothing, writes no audit entry, and succeeds. */
+export function changeRole(context: Context, userId: number, role: UserRole): Result {
 	const user = findUser(userId);
 	if (!user) return NOT_FOUND;
-	if (sameEmail(user.email, actor)) {
+	if (sameEmail(user.email, context.actor)) {
 		return { ok: false, message: 'เปลี่ยนบทบาทของตัวเองไม่ได้ ผู้ดูแลคนอื่นต้องเปลี่ยนให้' };
 	}
 	if (role === 'viewer' && isLastAdmin(user)) {
 		return { ok: false, message: 'เปลี่ยนเป็นผู้ดูไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
 	}
-	replaceUser(userId, (u) => ({ ...u, role }));
+	if (user.role === role) return { ok: true };
+	commit(
+		withUser(userId, (u) => ({ ...u, role })),
+		context,
+		{ action: 'change_role', targetEmail: user.email, role }
+	);
 	return { ok: true };
 }
 
@@ -246,7 +271,7 @@ export function editUser(
 	if (realName === '' || agency === '') {
 		return { ok: false, message: 'กรอกทั้งชื่อ-นามสกุลและหน่วยงาน' };
 	}
-	replaceUser(userId, (u) => ({ ...u, realName, agency }));
+	state = withUser(userId, (u) => ({ ...u, realName, agency }));
 	return { ok: true };
 }
 

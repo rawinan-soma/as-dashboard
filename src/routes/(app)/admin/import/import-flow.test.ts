@@ -1,5 +1,6 @@
 import { isActionFailure } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { auditPage, resetAuditLog } from '$lib/server/audit-log';
 import { loadMapData } from '$lib/server/map-data';
 import { resetStore } from '$lib/server/data-store';
 import { validSheets, workbookBytes } from '$lib/server/import/test-workbook';
@@ -21,7 +22,10 @@ async function post(action: 'check' | 'import', fileName: string, bytes: Uint8Ar
 
 const pageData = () => load();
 
-beforeEach(resetStore);
+beforeEach(() => {
+	resetStore();
+	resetAuditLog();
+});
 
 describe('import page', () => {
 	it('checks, then imports on confirm, then lists and serves the original file', async () => {
@@ -49,6 +53,9 @@ describe('import page', () => {
 			{ id: 1, fileName, kinds: ['village'], importedBy: 'admin@test.local' }
 		]);
 		expect(loadMapData().villages.map((v) => v.code)).toEqual(['88000001', '88000002']);
+		expect(auditPage(1)!.entries).toMatchObject([
+			{ id: 1, actor: 'admin@test.local', action: 'import', fileName, kinds: ['village'] }
+		]);
 
 		const response = await download({ params: { id: '1' } } as DownloadEvent);
 		expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
@@ -69,6 +76,7 @@ describe('import page', () => {
 		});
 		expect(pageData().history).toEqual([]);
 		expect(pageData().current.every((k) => k.importedAt === null)).toBe(true);
+		expect(auditPage(1)!.total).toBe(0);
 	});
 
 	it('rejects a request with no file', async () => {

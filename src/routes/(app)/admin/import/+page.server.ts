@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { bangkokDate } from '$lib/domain/dates';
 import { DATA_KINDS } from '$lib/domain/model';
 import type { ImportOutcome, ImportPageData } from '$lib/import/contract';
+import { appendAudit } from '$lib/server/audit-log';
 import { currentKinds, importHistory, replaceKinds } from '$lib/server/data-store';
 import type { CheckResult } from '$lib/server/import/check';
 import { checkFile } from '$lib/server/import/check-file';
@@ -62,13 +63,16 @@ export const actions = {
 	import: async ({ request, locals }) => {
 		const checked = await readAndCheck(request);
 		if ('outcome' in checked) return fail(400, checked.outcome);
+		const now = new Date();
 		try {
 			const record = replaceKinds({
 				fileName: checked.fileName,
 				content: checked.bytes,
 				data: checked.ready.data,
 				importedBy: locals.email,
-				now: new Date()
+				now,
+				audit: ({ fileName, kinds }) =>
+					appendAudit(locals.email, now, { action: 'import', fileName, kinds: [...kinds] })
 			});
 			return {
 				step: 'done',
