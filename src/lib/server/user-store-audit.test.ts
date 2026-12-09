@@ -91,4 +91,37 @@ describe('user actions write the audit log (FR-24)', () => {
 		expect(await userRows(ME)).toEqual(before);
 		expect(await entries()).toEqual([]);
 	});
+
+	it('keeps every change and its entry when admin actions overlap', async () => {
+		const viewer = await idOf(VIEWER);
+		const results = await Promise.all([
+			addUser(context, { ...newUser, email: 'a@test.example', role: 'viewer' }),
+			addUser(context, { ...newUser, email: 'b@test.example', role: 'viewer' }),
+			changeRole(context, viewer, 'admin'),
+			editUser(context, viewer, { realName: 'ใหม่', agency: 'ใหม่' })
+		]);
+		expect(results.every((result) => result.ok)).toBe(true);
+
+		const rows = await userRows(ME);
+		expect(rows.filter((r) => r.email.endsWith('@test.example')).map((r) => r.id)).toEqual([
+			11, 12
+		]);
+		expect(rows.find((r) => r.email === VIEWER)).toMatchObject({ role: 'admin', realName: 'ใหม่' });
+		expect((await entries()).map((e) => e.action)).toEqual(['change_role', 'add_user', 'add_user']);
+	});
+
+	it('checks each overlapping action against the state the one before it left', async () => {
+		const [first, second] = await Promise.all([
+			addUser(context, { ...newUser, role: 'viewer' }),
+			addUser(context, { ...newUser, role: 'viewer' })
+		]);
+		expect([first.ok, second.ok]).toEqual([true, false]);
+
+		const removals = await Promise.all([
+			removeUser({ actor: OTHER_ADMIN, now: NOW }, await idOf(ME)),
+			removeUser(context, await idOf(OTHER_ADMIN))
+		]);
+		expect(removals.map((r) => r.ok)).toEqual([true, false]);
+		expect((await userRows(OTHER_ADMIN)).filter((r) => r.role === 'admin')).toHaveLength(1);
+	});
 });

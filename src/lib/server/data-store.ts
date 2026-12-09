@@ -6,6 +6,7 @@
 import { DATA_KINDS, type DataKind, type SampleMedium } from '$lib/domain/model';
 import type { CurrentKind, ImportRecord } from '$lib/import/contract';
 import * as fixture from './fixtures/district';
+import { oneAtATime } from './one-at-a-time';
 import type { Dataset, KindData } from './rows';
 
 export interface StoredImport extends ImportRecord {
@@ -40,6 +41,7 @@ function initialState(): State {
 }
 
 let state: State = initialState();
+const changes = oneAtATime();
 
 export async function currentData(): Promise<Dataset> {
 	return state.data;
@@ -92,29 +94,31 @@ export async function replaceKinds({
 	now,
 	audit
 }: Replacement): Promise<ImportRecord> {
-	const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
-	if (kinds.length === 0) throw new Error('An import must replace at least one kind');
+	return changes(async () => {
+		const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
+		if (kinds.length === 0) throw new Error('An import must replace at least one kind');
 
-	const importedAt = now.toISOString();
-	const record: StoredImport = {
-		id: (state.imports.at(-1)?.id ?? 0) + 1,
-		fileName,
-		kinds,
-		importedBy,
-		importedAt,
-		content: content.slice()
-	};
-	const next: State = {
-		data: { ...state.data, ...Object.fromEntries(kinds.map((kind) => [kind, data[kind]])) },
-		importedAt: {
-			...state.importedAt,
-			...Object.fromEntries(kinds.map((kind) => [kind, importedAt]))
-		},
-		imports: [...state.imports, record]
-	};
-	await audit?.(record);
-	state = next;
-	return (await importHistory())[0];
+		const importedAt = now.toISOString();
+		const record: StoredImport = {
+			id: (state.imports.at(-1)?.id ?? 0) + 1,
+			fileName,
+			kinds,
+			importedBy,
+			importedAt,
+			content: content.slice()
+		};
+		const next: State = {
+			data: { ...state.data, ...Object.fromEntries(kinds.map((kind) => [kind, data[kind]])) },
+			importedAt: {
+				...state.importedAt,
+				...Object.fromEntries(kinds.map((kind) => [kind, importedAt]))
+			},
+			imports: [...state.imports, record]
+		};
+		await audit?.(record);
+		state = next;
+		return (await importHistory())[0];
+	});
 }
 
 /** Test-only: back to the fixture with no imports. */

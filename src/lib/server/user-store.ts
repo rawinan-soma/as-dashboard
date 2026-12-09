@@ -9,6 +9,7 @@ import type { AuditEvent } from '$lib/audit/contract';
 import type { UserRole } from '$lib/domain/model';
 import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
 import { appendAudit } from './audit-log';
+import { oneAtATime } from './one-at-a-time';
 
 const LINK_LIFETIME_MS = 72 * 60 * 60 * 1000;
 
@@ -113,6 +114,7 @@ function initialState(now: Date): State {
 }
 
 let state: State = initialState(new Date());
+const changes = oneAtATime();
 
 /** Admins first, then by email (SC-05). */
 export async function userRows(actor: string): Promise<UserRow[]> {
@@ -142,10 +144,12 @@ export async function linkHolder(token: string, now: Date): Promise<string | nul
 
 /** FR-02: uses up a usable link and marks the password set. Returns the email, or null and changes nothing. */
 export async function useLink(token: string, now: Date): Promise<string | null> {
-	const user = usableLinkHolder(token, now);
-	if (!user) return null;
-	state = withUser(user.id, (u) => ({ ...u, hasPassword: true, link: null }));
-	return user.email;
+	return changes(async () => {
+		const user = usableLinkHolder(token, now);
+		if (!user) return null;
+		state = withUser(user.id, (u) => ({ ...u, hasPassword: true, link: null }));
+		return user.email;
+	});
 }
 
 function withUser(id: number, change: (user: StoredUser) => StoredUser | null): State {
@@ -179,35 +183,37 @@ export async function addUser(
 	| { ok: true; issued: IssuedToken }
 	| { ok: false; fieldErrors: Partial<Record<NewUserField, string>> }
 > {
-	const values = {
-		email: input.email.trim().toLowerCase(),
-		realName: input.realName.trim(),
-		agency: input.agency.trim()
-	};
-	const fieldErrors: Partial<Record<NewUserField, string>> = {};
-	if (values.email === '') fieldErrors.email = 'กรอกอีเมล';
-	else if (!values.email.includes('@')) fieldErrors.email = 'อีเมลต้องมี @';
-	else if (state.users.some((u) => sameEmail(u.email, values.email))) {
-		fieldErrors.email = 'อีเมลนี้เป็นผู้ใช้อยู่แล้ว';
-	}
-	if (values.realName === '') fieldErrors.realName = 'กรอกชื่อ-นามสกุล';
-	if (values.agency === '') fieldErrors.agency = 'กรอกหน่วยงาน';
-	if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
+	return changes(async () => {
+		const values = {
+			email: input.email.trim().toLowerCase(),
+			realName: input.realName.trim(),
+			agency: input.agency.trim()
+		};
+		const fieldErrors: Partial<Record<NewUserField, string>> = {};
+		if (values.email === '') fieldErrors.email = 'กรอกอีเมล';
+		else if (!values.email.includes('@')) fieldErrors.email = 'อีเมลต้องมี @';
+		else if (state.users.some((u) => sameEmail(u.email, values.email))) {
+			fieldErrors.email = 'อีเมลนี้เป็นผู้ใช้อยู่แล้ว';
+		}
+		if (values.realName === '') fieldErrors.realName = 'กรอกชื่อ-นามสกุล';
+		if (values.agency === '') fieldErrors.agency = 'กรอกหน่วยงาน';
+		if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
-	const { token, link } = createLink(context.now);
-	const user: StoredUser = {
-		id: state.nextId,
-		...values,
-		role: input.role,
-		hasPassword: false,
-		link
-	};
-	await commit({ users: [...state.users, user], nextId: state.nextId + 1 }, context, {
-		action: 'add_user',
-		targetEmail: user.email,
-		role: user.role
+		const { token, link } = createLink(context.now);
+		const user: StoredUser = {
+			id: state.nextId,
+			...values,
+			role: input.role,
+			hasPassword: false,
+			link
+		};
+		await commit({ users: [...state.users, user], nextId: state.nextId + 1 }, context, {
+			action: 'add_user',
+			targetEmail: user.email,
+			role: user.role
+		});
+		return { ok: true, issued: { email: user.email, token, expiresAt: link.expiresAt } };
 	});
-	return { ok: true, issued: { email: user.email, token, expiresAt: link.expiresAt } };
 }
 
 /** FR-06: the new link replaces any earlier one; a set password keeps working until it is used. */
@@ -215,33 +221,37 @@ export async function issueLink(
 	context: Context,
 	userId: number
 ): Promise<Result<{ issued: IssuedToken }>> {
-	const user = findUser(userId);
-	if (!user) return NOT_FOUND;
-	const { token, link } = createLink(context.now);
-	await commit(
-		withUser(userId, (u) => ({ ...u, link })),
-		context,
-		{ action: 'issue_link', targetEmail: user.email }
-	);
-	return { ok: true, issued: { email: user.email, token, expiresAt: link.expiresAt } };
+	return changes(async () => {
+		const user = findUser(userId);
+		if (!user) return NOT_FOUND;
+		const { token, link } = createLink(context.now);
+		await commit(
+			withUser(userId, (u) => ({ ...u, link })),
+			context,
+			{ action: 'issue_link', targetEmail: user.email }
+		);
+		return { ok: true, issued: { email: user.email, token, expiresAt: link.expiresAt } };
+	});
 }
 
 /** FR-07: the user goes with their link. Sessions do not exist yet. */
 export async function removeUser(context: Context, userId: number): Promise<Result> {
-	const user = findUser(userId);
-	if (!user) return NOT_FOUND;
-	if (sameEmail(user.email, context.actor)) {
-		return { ok: false, message: 'ลบบัญชีของตัวเองไม่ได้ ผู้ดูแลคนอื่นต้องลบให้' };
-	}
-	if (isLastAdmin(user)) {
-		return { ok: false, message: 'ลบไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
-	}
-	await commit(
-		withUser(userId, () => null),
-		context,
-		{ action: 'remove_user', targetEmail: user.email }
-	);
-	return { ok: true };
+	return changes(async () => {
+		const user = findUser(userId);
+		if (!user) return NOT_FOUND;
+		if (sameEmail(user.email, context.actor)) {
+			return { ok: false, message: 'ลบบัญชีของตัวเองไม่ได้ ผู้ดูแลคนอื่นต้องลบให้' };
+		}
+		if (isLastAdmin(user)) {
+			return { ok: false, message: 'ลบไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
+		}
+		await commit(
+			withUser(userId, () => null),
+			context,
+			{ action: 'remove_user', targetEmail: user.email }
+		);
+		return { ok: true };
+	});
 }
 
 /** FR-08. Choosing the role the user already has changes nothing, writes no audit entry, and succeeds. */
@@ -250,21 +260,23 @@ export async function changeRole(
 	userId: number,
 	role: UserRole
 ): Promise<Result> {
-	const user = findUser(userId);
-	if (!user) return NOT_FOUND;
-	if (sameEmail(user.email, context.actor)) {
-		return { ok: false, message: 'เปลี่ยนบทบาทของตัวเองไม่ได้ ผู้ดูแลคนอื่นต้องเปลี่ยนให้' };
-	}
-	if (role === 'viewer' && isLastAdmin(user)) {
-		return { ok: false, message: 'เปลี่ยนเป็นผู้ดูไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
-	}
-	if (user.role === role) return { ok: true };
-	await commit(
-		withUser(userId, (u) => ({ ...u, role })),
-		context,
-		{ action: 'change_role', targetEmail: user.email, role }
-	);
-	return { ok: true };
+	return changes(async () => {
+		const user = findUser(userId);
+		if (!user) return NOT_FOUND;
+		if (sameEmail(user.email, context.actor)) {
+			return { ok: false, message: 'เปลี่ยนบทบาทของตัวเองไม่ได้ ผู้ดูแลคนอื่นต้องเปลี่ยนให้' };
+		}
+		if (role === 'viewer' && isLastAdmin(user)) {
+			return { ok: false, message: 'เปลี่ยนเป็นผู้ดูไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
+		}
+		if (user.role === role) return { ok: true };
+		await commit(
+			withUser(userId, (u) => ({ ...u, role })),
+			context,
+			{ action: 'change_role', targetEmail: user.email, role }
+		);
+		return { ok: true };
+	});
 }
 
 /** FR-26: any user, the admin's own row included. */
@@ -273,14 +285,16 @@ export async function editUser(
 	userId: number,
 	input: { realName: string; agency: string }
 ): Promise<Result> {
-	const realName = input.realName.trim();
-	const agency = input.agency.trim();
-	if (!findUser(userId)) return NOT_FOUND;
-	if (realName === '' || agency === '') {
-		return { ok: false, message: 'กรอกทั้งชื่อ-นามสกุลและหน่วยงาน' };
-	}
-	state = withUser(userId, (u) => ({ ...u, realName, agency }));
-	return { ok: true };
+	return changes(async () => {
+		const realName = input.realName.trim();
+		const agency = input.agency.trim();
+		if (!findUser(userId)) return NOT_FOUND;
+		if (realName === '' || agency === '') {
+			return { ok: false, message: 'กรอกทั้งชื่อ-นามสกุลและหน่วยงาน' };
+		}
+		state = withUser(userId, (u) => ({ ...u, realName, agency }));
+		return { ok: true };
+	});
 }
 
 /** Test-only: back to the seed users, with seed links timed from `now`. */

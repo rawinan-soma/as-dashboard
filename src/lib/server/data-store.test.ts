@@ -91,4 +91,21 @@ describe('data store', () => {
 		const sites = (await loadMapData()).sites.filter((s) => s.kind === 'water');
 		expect(sites.map((s) => s.code)).toEqual(['W-1']);
 	});
+
+	it('keeps both imports when they overlap', async () => {
+		const village = (await currentData()).village;
+		const records = await Promise.all([
+			replaceKinds(replacement('first.xlsx')),
+			replaceKinds({ ...replacement('second.xlsx'), data: { village } })
+		]);
+		expect(records.map((r) => [r.id, r.fileName])).toEqual([
+			[1, 'first.xlsx'],
+			[2, 'second.xlsx']
+		]);
+		expect((await currentData()).water).toEqual(water);
+		expect((await currentKinds()).filter((k) => k.importedAt).map((k) => k.kind)).toEqual([
+			'village',
+			'water'
+		]);
+	});
 });
