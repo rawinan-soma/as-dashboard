@@ -1,6 +1,6 @@
 /**
- * The tables, enums and constraints of Backend Schema §4 to §6 that the imports and the audit log
- * need. drizzle-kit generates the SQL migrations from this file. Grants and the `audit_log`
+ * The tables, enums and constraints of Backend Schema §4 to §6 that the imports, the audit log,
+ * the authorized users and their password setup links need. drizzle-kit generates the SQL migrations from this file. Grants and the `audit_log`
  * triggers are hand-written in their own migration (Backend Schema §8).
  *
  * Imported by the migration and seed commands, which Node runs without SvelteKit's aliases, so
@@ -21,7 +21,8 @@ import {
 	pgTable,
 	primaryKey,
 	text,
-	timestamp
+	timestamp,
+	uniqueIndex
 } from 'drizzle-orm/pg-core';
 
 /** postgres.js reads `bytea` as a Node Buffer; the app speaks plain bytes. */
@@ -166,4 +167,35 @@ export const auditLog = pgTable(
 			sql`(${t.role} IS NOT NULL) = (${t.action} IN ('add_user', 'change_role'))`
 		)
 	]
+);
+
+export const authorizedUsers = pgTable(
+	'authorized_users',
+	{
+		id: id(),
+		email: text('email').notNull(),
+		realName: text('real_name'),
+		agency: text('agency'),
+		role: userRole('role').notNull(),
+		/** argon2 hash (NFR-01); null until the user sets a password through a link (FR-02). */
+		passwordHash: text('password_hash')
+	},
+	(t) => [
+		uniqueIndex('authorized_users_email_key').on(t.email),
+		check('authorized_users_email_lower_check', sql`${t.email} = lower(${t.email})`),
+		check('authorized_users_email_at_check', sql`${t.email} LIKE '%@%'`)
+	]
+);
+
+/** At most one per user. The token itself is never stored, only its SHA-256 hash in hex (NFR-01). */
+export const passwordSetupLinks = pgTable(
+	'password_setup_links',
+	{
+		tokenHash: text('token_hash').primaryKey(),
+		userId: bigint('user_id', { mode: 'number' })
+			.notNull()
+			.references(() => authorizedUsers.id, { onDelete: 'cascade' }),
+		expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull()
+	},
+	(t) => [uniqueIndex('password_setup_links_user_id_key').on(t.userId)]
 );
