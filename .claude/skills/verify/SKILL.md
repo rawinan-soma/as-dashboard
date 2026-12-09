@@ -42,13 +42,13 @@ node .claude/skills/verify/scripts/drive.mjs 5301 <journey> [--headed]
 
 Journeys (each refuses an instance of the wrong role):
 
-| Journey       | Role   | Proves                                                                                  |
-| ------------- | ------ | --------------------------------------------------------------------------------------- |
-| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers                  |
-| `admin-guard` | viewer | every admin page, a form action and an endpoint answer 403, also through `/%61dmin`     |
-| `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up         |
-| `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes         |
-| `audit`       | admin  | a role change appears as the newest audit entry and the earlier entries stay             |
+| Journey       | Role   | Proves                                                                              |
+| ------------- | ------ | ----------------------------------------------------------------------------------- |
+| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers              |
+| `admin-guard` | viewer | every admin page, a form action and an endpoint answer 403, also through `/%61dmin` |
+| `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up     |
+| `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes    |
+| `audit`       | admin  | a role change appears as the newest audit entry and the earlier entries stay        |
 
 A journey is a module in `journeys/` that exports `role` and `run({ page, context, base, evidence, open, step, note })`. Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
 
