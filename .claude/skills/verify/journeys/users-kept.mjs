@@ -1,4 +1,4 @@
-import { expect } from 'playwright/test';
+import { expect } from '@playwright/test';
 import { CHANGES } from './users-changes.mjs';
 
 export const role = 'admin';

@@ -2,6 +2,9 @@
  * The development PostgreSQL on this machine, for the tests and the verify skill, which create and
  * drop databases on it. Both refuse any server that is not on this machine.
  */
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { hash } from '@node-rs/argon2';
 import postgres from 'postgres';
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -46,4 +49,48 @@ export async function asOwner<T>(
 	} finally {
 		await sql.end();
 	}
+}
+
+/** Who signs in on a seeded database: seed users' emails with made-up passwords. */
+export type Account = { email: string; password: string };
+
+const cli = (script: string, env: Record<string, string>) =>
+	execFileSync(process.execPath, [join(import.meta.dirname, 'cli', script)], {
+		env: { ...process.env, ...env },
+		stdio: ['ignore', 'ignore', 'inherit']
+	});
+
+const checkName = (name: string) => {
+	if (!/^[a-z][a-z0-9_]*$/.test(name)) throw new Error(`not a database name: ${name}`);
+	return name;
+};
+
+export async function dropDatabase(name: string): Promise<void> {
+	await asOwner((sql) => sql.unsafe(`DROP DATABASE IF EXISTS ${checkName(name)} WITH (FORCE)`));
+}
+
+/** Creates `name` fresh and runs the real migration command on it. */
+export async function createDatabase(name: string): Promise<void> {
+	await dropDatabase(name);
+	await asOwner((sql) => sql.unsafe(`CREATE DATABASE ${checkName(name)}`));
+	cli('migrate.ts', { MIGRATE_DATABASE_URL: withDatabase(localUrls().owner, name) });
+}
+
+/**
+ * Runs the real seed command on `database`, then gives each account its password, or with `'none'`
+ * deletes every user, as on a fresh install.
+ */
+export async function seedDatabase(database: string, accounts: Account[] | 'none'): Promise<void> {
+	cli('seed.ts', { DATABASE_URL: withDatabase(localUrls().app, database) });
+	await asOwner(async (sql) => {
+		if (accounts === 'none') {
+			await sql`TRUNCATE authorized_users, password_setup_links, sessions RESTART IDENTITY`;
+			return;
+		}
+		for (const { email, password } of accounts) {
+			const [user] =
+				await sql`UPDATE authorized_users SET password_hash = ${await hash(password)} WHERE email = ${email} RETURNING id`;
+			if (!user) throw new Error(`the seed has no ${email}`);
+		}
+	}, database);
 }

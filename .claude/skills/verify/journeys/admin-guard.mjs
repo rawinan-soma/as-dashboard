@@ -1,4 +1,4 @@
-import { expect } from 'playwright/test';
+import { expect } from '@playwright/test';
 
 export const role = 'viewer';
 export const expectedConsole = /status of 403/;

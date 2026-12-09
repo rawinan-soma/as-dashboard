@@ -1,4 +1,4 @@
-import { expect } from 'playwright/test';
+import { expect } from '@playwright/test';
 import { ACCOUNTS } from '../scripts/accounts.mjs';
 
 export const role = 'none';
