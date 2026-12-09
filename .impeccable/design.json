@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T03:39:41+00:00",
+  "generatedAt": "2026-12-09T08:08:19+00:00",
   "title": "Design System: Dashboard แผนที่สารหนู",
   "extensions": {
     "colorMeta": {
@@ -252,7 +252,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Product name in the header and the selected place's name."
+        "purpose": "Product name in the header, the selected place's name, and dialog titles."
       },
       "heading": {
         "displayName": "Heading",
@@ -268,18 +268,22 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Meta lines, threshold box, captions, table headers, badge."
+        "purpose": "Meta lines, threshold box, captions, table headers, badge. Also visible labels above form fields (in Slate)."
       },
       "chart-label": {
         "displayName": "Chart Label",
         "purpose": "SVG axis values and reference-line labels (12px on the range card axis)."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Title of an admin page, followed by one Slate explanation line."
       }
     },
     "shadows": [
       {
         "name": "floating",
         "value": "0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08)",
-        "purpose": "The two floaters over the map: the side panel (with its collapse tab) and the range card."
+        "purpose": "The two floaters over the map: the side panel (with its collapse tab) and the range card. Off the map: the modal dialog and the row menu on admin pages."
       },
       {
         "name": "dock-edge",
@@ -320,7 +324,7 @@
       "purpose": "Every focusable element."
     },
     "selectionRing": {
-      "size": "35px",
+      "size": "38px",
       "value": "4.5px white halo under a 2.5px accent stroke, r=12.5 on a 30-unit viewBox, own pane at z-index 650",
       "purpose": "Marks the selected place without reordering overlapping markers."
     },
@@ -339,7 +343,7 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single filled action, used on the error page; on the map the primary action is selecting a place.",
+      "description": "The single filled action per view: the error page, an admin page's main action, a form submit, a dialog confirm. On the map the primary action is selecting a place.",
       "html": "<a class=\"ds-btn-primary\" href=\"#\">กลับไปที่แผนที่</a>",
       "css": ".ds-btn-primary { display:inline-flex; font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background: var(--color-accent, #1f5fd6); color:#fff; padding:8px 14px; border-radius:6px; font-size:14px; font-weight:500; text-decoration:none; transition: background-color 180ms; } .ds-btn-primary:hover { background: var(--color-accent-strong, #1849a8); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
     },
@@ -349,7 +353,7 @@
       "refersTo": "button-text",
       "description": "Blue text action inside cards: show all, reset range.",
       "html": "<button class=\"ds-btn-text\" type=\"button\">แสดงทั้งหมด 15</button>",
-      "css": ".ds-btn-text { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background:transparent; border:0; color: var(--color-accent-strong, #1849a8); padding:6px 8px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; transition: background-color 180ms; } .ds-btn-text:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-btn-text:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+      "css": ".ds-btn-text { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background:transparent; border:0; color: var(--color-accent-strong, #1849a8); padding:2px 8px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; transition: background-color 180ms; } .ds-btn-text:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-btn-text:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
     },
     {
       "name": "Header Navigation",
@@ -389,7 +393,7 @@
       "refersTo": "range-card",
       "description": "One of the two floaters: monthly result bars with a blue range brush and slider handles, centred in the map area the side panel leaves visible.",
       "html": "<section class=\"ds-range\"><div class=\"ds-rh\"><h2>ช่วงเวลา</h2><p>ก.พ. 2567 – ต.ค. 2569 <span>· 84 ผลตรวจ</span></p><button type=\"button\">ทั้งหมด</button></div><svg width=\"560\" height=\"66\" viewBox=\"0 0 560 66\"><line x1=\"0\" x2=\"560\" y1=\"48.5\" y2=\"48.5\" stroke=\"var(--color-line-strong, #cdd4dd)\"/><rect x=\"10\" y=\"20\" width=\"30\" height=\"28\" rx=\"1\" fill=\"var(--color-bar, #c3ccd7)\"/><rect x=\"60\" y=\"30\" width=\"30\" height=\"18\" rx=\"1\" fill=\"var(--color-bar, #c3ccd7)\"/><rect x=\"200\" y=\"10\" width=\"30\" height=\"38\" rx=\"1\" fill=\"var(--color-accent, #1f5fd6)\"/><rect x=\"250\" y=\"26\" width=\"30\" height=\"22\" rx=\"1\" fill=\"var(--color-accent, #1f5fd6)\"/><rect x=\"300\" y=\"16\" width=\"30\" height=\"32\" rx=\"1\" fill=\"var(--color-accent, #1f5fd6)\"/><rect x=\"420\" y=\"22\" width=\"30\" height=\"26\" rx=\"1\" fill=\"var(--color-bar, #c3ccd7)\"/><rect x=\"190\" y=\"0\" width=\"150\" height=\"48\" fill=\"var(--color-accent, #1f5fd6)\" fill-opacity=\"0.07\" stroke=\"var(--color-accent, #1f5fd6)\" stroke-width=\"1.5\"/><rect x=\"187\" y=\"14\" width=\"6\" height=\"20\" rx=\"3\" fill=\"#fff\" stroke=\"var(--color-accent, #1f5fd6)\" stroke-width=\"1.5\"/><rect x=\"337\" y=\"14\" width=\"6\" height=\"20\" rx=\"3\" fill=\"#fff\" stroke=\"var(--color-accent, #1f5fd6)\" stroke-width=\"1.5\"/><text x=\"3\" y=\"63\" font-size=\"12\" fill=\"var(--color-ink-subtle, #5d6673)\">2567</text><text x=\"183\" y=\"63\" font-size=\"12\" fill=\"var(--color-ink-subtle, #5d6673)\">2568</text></svg></section>",
-      "css": ".ds-range { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:592px; background: rgb(255 255 255 / 0.97); border:1px solid var(--color-line, #e2e6ec); border-radius:12px; padding:12px 16px 10px; box-shadow: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08); font-variant-numeric: tabular-nums; } .ds-rh { display:flex; align-items:baseline; gap:12px; margin-bottom:8px; } .ds-rh h2 { margin:0; font-size:14px; font-weight:600; } .ds-rh p { margin:0; font-size:14px; color: var(--color-ink, #141a23); } .ds-rh p span { color: var(--color-ink-subtle, #5d6673); } .ds-rh button { margin-left:auto; background:transparent; border:0; border-radius:6px; padding:2px 8px; font:inherit; font-size:14px; color: var(--color-accent-strong, #1849a8); cursor:pointer; transition: background-color 180ms; } .ds-rh button:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-rh button:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+      "css": ".ds-range { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:640px; background: rgb(255 255 255 / 0.97); border:1px solid var(--color-line, #e2e6ec); border-radius:12px; padding:12px 16px 10px; box-shadow: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08); font-variant-numeric: tabular-nums; } .ds-rh { display:flex; align-items:baseline; gap:12px; margin-bottom:8px; } .ds-rh h2 { margin:0; font-size:14px; font-weight:600; } .ds-rh p { margin:0; font-size:14px; color: var(--color-ink, #141a23); } .ds-rh p span { color: var(--color-ink-subtle, #5d6673); } .ds-rh button { margin-left:auto; background:transparent; border:0; border-radius:6px; padding:2px 8px; font:inherit; font-size:14px; color: var(--color-accent-strong, #1849a8); cursor:pointer; transition: background-color 180ms; } .ds-rh button:hover { background: var(--color-accent-tint, #e8f0fd); } .ds-rh button:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
     },
     {
       "name": "Side Panel Collapse Tab",
@@ -422,17 +426,58 @@
       "description": "Status cell in the history table: a 16px pin with the place's own icon, painted by the result's status, beside the status word.",
       "html": "<span class=\"ds-chip\"><svg width=\"16\" height=\"16\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-red, #d7301f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></g></svg>เกินเกณฑ์</span> <span class=\"ds-chip\"><svg width=\"16\" height=\"16\" viewBox=\"-12 -12 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle r=\"11.375\" fill=\"var(--color-status-green, #2e9e4f)\" stroke=\"var(--color-marker-edge, #1b1f24)\" stroke-width=\"1.25\"/><g transform=\"scale(0.625) translate(-12 -12)\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></g></svg>ไม่เกินเกณฑ์</span>",
       "css": ".ds-chip { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:13px; color: var(--color-ink, #141a23); margin-right:12px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined second action with weight: เลือกไฟล์ใหม่, เสร็จ.",
+      "html": "<button class=\"ds-btn-secondary\">เลือกไฟล์ใหม่</button>",
+      "css": ".ds-btn-secondary { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background:#fff; color: var(--color-ink, #141a23); border:1px solid var(--color-line-strong, #cdd4dd); padding:6px 14px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; transition: border-color 180ms, color 180ms; } .ds-btn-secondary:hover { border-color: var(--color-accent, #1f5fd6); color: var(--color-accent-strong, #1849a8); } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Cancel or close, always beside a primary.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn-quiet\">ยกเลิก</button><button class=\"ds-btn-p\">ยืนยัน</button></div>",
+      "css": ".ds-row { display:flex; gap:8px; } .ds-btn-quiet { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background:transparent; border:0; color: var(--color-ink-muted, #4a5361); padding:6px 12px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; transition: background-color 180ms, color 180ms; } .ds-btn-quiet:hover { background: var(--color-panel, #f2f4f7); color: var(--color-ink, #141a23); } .ds-btn-quiet:focus-visible, .ds-btn-p:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; } .ds-btn-p { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; background: var(--color-accent, #1f5fd6); color:#fff; border:0; padding:6px 14px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; } .ds-btn-p:hover { background: var(--color-accent-strong, #1849a8); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "36px field with a visible Slate label; invalid turns the border Ink and adds an Ink message with a neutral alert icon, never red.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-e\">อีเมล</label><input id=\"ds-e\" type=\"email\" value=\"somchai@example.go.th\"></div><div class=\"ds-field\"><label for=\"ds-e2\">อีเมล</label><input id=\"ds-e2\" type=\"email\" aria-invalid=\"true\" value=\"somchai@\"><p class=\"ds-problem\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg>อีเมลไม่ถูกต้อง</p></div>",
+      "css": ".ds-field { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:280px; margin-bottom:12px; } .ds-field label { display:block; font-size:12px; color: var(--color-ink-muted, #4a5361); } .ds-field input { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; box-sizing:border-box; margin-top:4px; height:36px; width:100%; padding:0 12px; font-size:14px; color: var(--color-ink, #141a23); background:#fff; border:1px solid var(--color-line-strong, #cdd4dd); border-radius:6px; } .ds-field input:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; border-color: var(--color-accent, #1f5fd6); } .ds-field input[aria-invalid=true] { border-color: var(--color-ink, #141a23); } .ds-problem { display:flex; align-items:center; gap:6px; margin:4px 0 0; font-size:14px; color: var(--color-ink, #141a23); }"
+    },
+    {
+      "name": "Data Table",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Admin table: hairline box with 10px corners, Panel Grey header row of 12px Slate labels, hairline row rules, tabular figures.",
+      "html": "<div class=\"ds-tbl\"><table><thead><tr><th>วันเวลา</th><th>ไฟล์</th><th class=\"n\">ผลตรวจ</th></tr></thead><tbody><tr><th>9 ธ.ค. 2569 10:42</th><td>arsenic-2569-12.xlsx</td><td class=\"n\">1,284</td></tr><tr class=\"hl\"><th>2 ธ.ค. 2569 15:08</th><td>arsenic-2569-11.xlsx</td><td class=\"n\">1,190</td></tr></tbody></table></div>",
+      "css": ".ds-tbl { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:520px; border:1px solid var(--color-line, #e2e6ec); border-radius:10px; overflow:hidden; } .ds-tbl table { width:100%; border-collapse:collapse; font-size:14px; color: var(--color-ink, #141a23); font-variant-numeric: tabular-nums; } .ds-tbl thead { background: var(--color-panel, #f2f4f7); } .ds-tbl thead th { text-align:left; font-size:12px; font-weight:500; color: var(--color-ink-muted, #4a5361); padding:8px 12px; } .ds-tbl tbody th { text-align:left; font-weight:400; } .ds-tbl tbody th, .ds-tbl td { padding:10px 12px; border-top:1px solid var(--color-line, #e2e6ec); } .ds-tbl th:first-child { padding-left:16px; } .ds-tbl .n { text-align:right; padding-right:16px; } .ds-tbl tr.hl { background: rgb(232 240 253 / 0.6); }"
+    },
+    {
+      "name": "Modal Dialog",
+      "kind": "card",
+      "refersTo": "dialog",
+      "description": "Confirm before a removal or role change: question title, consequence in Slate, quiet cancel then primary confirm; focus starts on cancel.",
+      "html": "<div class=\"ds-dlg\" role=\"dialog\" aria-labelledby=\"ds-dt\"><div class=\"ds-dlg-b\"><h2 id=\"ds-dt\">ลบ สมชาย ใจดี ออกจากระบบ?</h2><p>somchai@example.go.th จะเข้าระบบไม่ได้อีก เซสชันที่เปิดอยู่และลิงก์ตั้งรหัสผ่านของคนนี้ใช้ไม่ได้ทันที</p></div><div class=\"ds-dlg-f\"><button class=\"ds-q\">ยกเลิก</button><button class=\"ds-p\">ลบผู้ใช้</button></div></div>",
+      "css": ".ds-dlg { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; width:420px; background:#fff; color: var(--color-ink, #141a23); border:1px solid var(--color-line, #e2e6ec); border-radius:12px; box-shadow: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08); } .ds-dlg-b { padding:16px 20px 20px; } .ds-dlg h2 { margin:0; font-size:16px; font-weight:600; letter-spacing:-0.005em; } .ds-dlg p { margin:6px 0 0; font-size:14px; color: var(--color-ink-muted, #4a5361); } .ds-dlg-f { display:flex; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid var(--color-line, #e2e6ec); } .ds-q, .ds-p { font-family: Anuphan, ui-sans-serif, system-ui, sans-serif; font-size:14px; font-weight:500; border:0; border-radius:6px; padding:6px 12px; cursor:pointer; transition: background-color 180ms, color 180ms; } .ds-q { background:transparent; color: var(--color-ink-muted, #4a5361); } .ds-q:hover { background: var(--color-panel, #f2f4f7); color: var(--color-ink, #141a23); } .ds-p { background: var(--color-accent, #1f5fd6); color:#fff; padding:6px 14px; } .ds-p:hover { background: var(--color-accent-strong, #1849a8); } .ds-q:focus-visible, .ds-p:focus-visible { outline:2px solid var(--color-accent, #1f5fd6); outline-offset:2px; }"
     }
   ],
   "narrative": {
     "northStar": "The Honest Field Map",
-    "overview": "This is the category standard for a map dashboard, executed at the finish level of mainstream map tools, with no themed world laid over it. A white header, a muted basemap running full-bleed beneath it, and two cards floating over the map: a cool light-grey side panel of white cards at the left and the range card at the top. The map answers where; the side panel answers how much and since when. Every visual decision exists to keep a status from saying more than its threshold allows.\n\nColour is rationed. One blue does every interactive job (selection, focus, the primary action, the range brush, the current menu item). Red, yellow, green and the hollow grey outline belong to status and appear nowhere else; the basemap is muted so nothing on the tiles competes with them. An icon carries the sample type, so a marker reads by two independent channels.\n\nDensity is moderate and desk-first: 14px body text, 12px card gutters, hairline borders and soft 10px corners. The surface is flat; the only shadows sit where one layer overlaps another: the two floaters over the map (the side panel and the range card), the empty-map note, and a faint upward shadow where the history dock meets the lists.",
+    "overview": "This is the category standard for a map dashboard, executed at the finish level of mainstream map tools, with no themed world laid over it. A white header, a muted basemap running full-bleed beneath it, and two cards floating over the map: a cool light-grey side panel of white cards at the left and the range card at the top. The map answers where; the side panel answers how much and since when. Every visual decision exists to keep a status from saying more than its threshold allows.\n\nColour is rationed. One blue does every interactive job (selection, focus, the primary action, the range brush, the current menu item). Red, yellow, green and the hollow grey outline belong to status and appear nowhere else; the basemap is muted so nothing on the tiles competes with them. An icon carries the sample type, so a marker reads by two independent channels.\n\nDensity is moderate and desk-first: 14px body text, 12px card gutters, hairline borders and soft 10px corners. The surface is flat; the only shadows sit where one layer overlaps another: the two floaters over the map (the side panel and the range card), the empty-map note, a faint upward shadow where the history dock meets the lists, and on admin pages the modal dialog and the row menu.\n\nThe admin pages (users, import) carry the same material onto a white page: a centred column under the header, a page title and one line of plain explanation, then hairline-bordered tables and form cards with a Panel Grey footer for their actions. A failed check or a refused action is said in Ink beside a neutral alert icon, never in red, because red belongs to status.",
     "keyCharacteristics": [
       "Flat white cards on a cool grey panel, separated by 1px hairlines, not by shadow.",
       "One blue accent for every interactive state; status colours reserved for status.",
       "Icon = sample type (house village, droplet water, fish aquatic animal, layers sediment) inside every status pin and chip; colour = status.",
       "One Thai sans family (Anuphan) at three weights, tabular figures wherever numbers or dates align.",
-      "Desktop only, at least 1280px: fixed 56px header, the map full-bleed below it, a 380px side panel floating at its left that folds away to a tab."
+      "Desktop only, at least 1280px: fixed 56px header, the map full-bleed below it, a 380px side panel floating at its left that folds away to a tab.",
+      "Admin pages: a centred white column, hairline tables with a Panel Grey header row, and refusals in Ink with a neutral alert icon."
     ],
     "rules": [
       {
@@ -477,12 +522,14 @@
       "**Do** keep side-panel cards flat: white, 1px Hairline border, 10px corners.",
       "**Do** set tabular figures on any count, value, date or code, and show years in the Buddhist era.",
       "**Do** keep the basemap muted (saturate 0.4) so water stays pale blue and status owns the colour.",
-      "**Do** draw any place- or result-level mark as a pin holding its sample type's icon; use an icon-free pill for a key that spans types."
+      "**Do** draw any place- or result-level mark as a pin holding its sample type's icon; use an icon-free pill for a key that spans types.",
+      "**Do** say a validation error or refusal in Ink with a lucide CircleAlert, next to the thing it refers to.",
+      "**Do** give every form field a visible label above it, and every view at most one Survey Blue primary button."
     ],
     "donts": [
       "**Don't** use red, yellow, green or Hollow Grey for anything but status, including daisyUI `error`, `warning`, `success` variants, alerts and validation messages.",
       "**Don't** introduce a second accent colour.",
-      "**Don't** give side-panel cards a shadow; the Floating shadow belongs to the two floaters.",
+      "**Don't** give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.",
       "**Don't** add a second font family.",
       "**Don't** use the house, droplet, fish or layers icon as a generic bullet or decoration; those four icons are spoken for.",
       "**Don't** rank or colour severity across sample types; each type is painted against its own threshold only."

@@ -24,6 +24,12 @@ typography:
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: 1.556
+  page-title:
+    fontFamily: "Anuphan, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "-0.005em"
   title:
     fontFamily: "Anuphan, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
@@ -71,6 +77,9 @@ spacing:
   side-panel: "380px"
   floater-inset: "12px"
   range-card: "640px"
+  page-gutter: "32px"
+  page-users: "1040px"
+  page-import: "880px"
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -80,6 +89,62 @@ components:
     padding: "8px 14px"
   button-primary-hover:
     backgroundColor: "{colors.accent-strong}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.heading}"
+    rounded: "{rounded.field}"
+    padding: "6px 14px"
+  button-secondary-hover:
+    textColor: "{colors.accent-strong}"
+  button-quiet:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.body}"
+    rounded: "{rounded.field}"
+    padding: "6px 12px"
+  button-quiet-hover:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+  button-icon:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-subtle}"
+    rounded: "{rounded.field}"
+    size: "32px"
+  button-icon-hover:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+  input-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.field}"
+    padding: "0 12px"
+    height: "36px"
+  input-cell:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.field}"
+    padding: "0 8px"
+    height: "32px"
+  table-header:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.label}"
+    padding: "8px 12px"
+  table-row-highlight:
+    backgroundColor: "{colors.accent-tint}"
+  dialog:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.floating}"
+    width: "480px"
+  row-menu:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.box}"
+    padding: "4px"
   button-text:
     backgroundColor: "transparent"
     textColor: "{colors.accent-strong}"
@@ -145,8 +210,8 @@ components:
 <!-- impeccable:design-map -->
 Name: Dashboard แผนที่สารหนู
 Colors: primary: accent #1f5fd6; neutral: ink #141a23; status: status-red #d7301f; primary: accent-strong #1849a8; primary: accent-tint #e8f0fd; neutral: ink-muted #4a5361; neutral: ink-subtle #5d6673 (+9 more in the sidecar)
-Fonts: Anuphan (headline, title, heading, body, body-dense, label, chart-label)
-Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 20px, header 56px, side-panel 380px, floater-inset 12px, range-card 640px
+Fonts: Anuphan (headline, page-title, title, heading, body, body-dense, label, chart-label)
+Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 20px, header 56px, side-panel 380px, floater-inset 12px, range-card 640px, page-gutter 32px, page-users 1040px, page-import 880px
 Radius: selector 4px, field 6px, box 10px, floating 12px, pill 9999px
 North Star: "The Honest Field Map"
 Rules:
@@ -156,7 +221,7 @@ Rules:
 - The Tabular Figures Rule. Any element that shows counts, values, dates or codes carries tabular figures so columns and readouts do not shimmer as values change.
 - The Buddhist Era Rule. Every displayed year is a Buddhist-era year, including chart and brush axis ticks.
 - The Two Floaters Rule. Exactly two cards float over the map: the side panel and the range card.
-- The Icon Is Type Rule. The icon always means sample type, drawn from lucide: House for village, Droplet for water, FishSymbol for aquatic animal, Layers for sediment.
+- (+1 more)
 Elevation:
 - Floating: 0 6px 20px -4px rgb(20 26 35 / 0.18), 0 1px 3px rgb(20 26 35 / 0.08)
 - Dock edge: 0 -4px 12px -6px rgb(20 26 35 / 0.12)
@@ -164,7 +229,7 @@ Elevation:
 Don't:
 - Don't use red, yellow, green or Hollow Grey for anything but status, including daisyUI `error`, `warning`, `success` variants, alerts and validation messages.
 - Don't introduce a second accent colour.
-- Don't give side-panel cards a shadow; the Floating shadow belongs to the two floaters.
+- Don't give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.
 - Don't add a second font family.
 - Don't use the house, droplet, fish or layers icon as a generic bullet or decoration; those four icons are spoken for.
 - Don't rank or colour severity across sample types; each type is painted against its own threshold only.
