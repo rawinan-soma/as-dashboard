@@ -15,6 +15,7 @@ import type { NewUser, NewUserField, UserRow } from '$lib/users/contract';
 import { appendAudit, type Context } from './audit-log';
 import { db, type Transaction } from './db/client';
 import { authorizedUsers, passwordSetupLinks, sessions } from './db/schema';
+import { hasAt, normalEmail } from './email';
 import { hashToken, replaceLink } from './setup-link';
 
 export type { Context };
@@ -28,7 +29,7 @@ export interface IssuedToken {
 export type Refusal = { ok: false; message: string };
 type Result<T = object> = ({ ok: true } & T) | Refusal;
 
-const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const sameEmail = (a: string, b: string) => normalEmail(a) === normalEmail(b);
 
 /** Admins first, then by email (SC-05). */
 export async function userRows(actor: string): Promise<UserRow[]> {
@@ -163,7 +164,7 @@ export async function addUser(
 	| { ok: false; fieldErrors: Partial<Record<NewUserField, string>> }
 > {
 	const values = {
-		email: input.email.trim().toLowerCase(),
+		email: normalEmail(input.email),
 		realName: input.realName.trim(),
 		agency: input.agency.trim()
 	};
@@ -171,7 +172,7 @@ export async function addUser(
 	return db().transaction(async (tx) => {
 		const fieldErrors: Partial<Record<NewUserField, string>> = {};
 		if (values.email === '') fieldErrors.email = 'กรอกอีเมล';
-		else if (!values.email.includes('@')) fieldErrors.email = 'อีเมลต้องมี @';
+		else if (!hasAt(values.email)) fieldErrors.email = 'อีเมลต้องมี @';
 		else {
 			const [existing] = await tx
 				.select({ id: authorizedUsers.id })

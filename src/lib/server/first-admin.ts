@@ -12,21 +12,29 @@ import { asc, eq, or } from 'drizzle-orm';
 import type { Database } from './db/client.ts';
 import { lockForTransaction } from './db/locks.ts';
 import { authorizedUsers } from './db/schema.ts';
+import { hasAt, normalEmail } from './email.ts';
 import { replaceLink } from './setup-link.ts';
 
+/**
+ * The command's answer. A refusal names its reason instead of carrying the user store's Thai
+ * message: the command words it for the operator, in English, on stderr.
+ */
 export type FirstAdminOutcome =
 	| { kind: 'created' | 'reissued'; email: string; token: string; expiresAt: Date }
-	| { kind: 'refused'; reason: 'not-an-email' | 'not-an-admin' | 'admin-exists'; email: string };
+	| { kind: 'refused'; reason: 'not-an-email' | 'viewer' | 'admin-exists'; email: string };
 
 export async function createFirstAdmin(
 	ex: Database,
 	rawEmail: string,
 	now: Date
 ): Promise<FirstAdminOutcome> {
-	const email = rawEmail.trim().toLowerCase();
-	if (!/^[^\s@]+@[^\s@]+$/.test(email)) return { kind: 'refused', reason: 'not-an-email', email };
+	const email = normalEmail(rawEmail);
+	if (!hasAt(email)) return { kind: 'refused', reason: 'not-an-email', email };
 	return ex.transaction(async (tx) => {
 		await lockForTransaction(tx, 'firstAdmin');
+		// One read is enough, unlike `lockUserAndAdmins` in the user store. A promotion it misses cannot
+		// change the answer: promoting needs an admin, who is in `rows` already. The email's own row is
+		// read again when its lock is granted, so a demotion or removal that commits first shows.
 		const rows = await tx
 			.select({ id: authorizedUsers.id, email: authorizedUsers.email, role: authorizedUsers.role })
 			.from(authorizedUsers)
@@ -34,17 +42,13 @@ export async function createFirstAdmin(
 			.orderBy(asc(authorizedUsers.id))
 			.for('update');
 		const user = rows.find((row) => row.email === email);
-		if (user && user.role !== 'admin') return { kind: 'refused', reason: 'not-an-admin', email };
-		if (user) {
-			const { token, expiresAt } = await replaceLink(tx, user.id, now);
-			return { kind: 'reissued', email, token, expiresAt };
-		}
+		if (user?.role === 'viewer') return { kind: 'refused', reason: 'viewer', email };
+		if (user) return { kind: 'reissued', email, ...(await replaceLink(tx, user.id, now)) };
 		if (rows.length > 0) return { kind: 'refused', reason: 'admin-exists', email };
 		const [created] = await tx
 			.insert(authorizedUsers)
 			.values({ email, role: 'admin' })
 			.returning({ id: authorizedUsers.id });
-		const { token, expiresAt } = await replaceLink(tx, created.id, now);
-		return { kind: 'created', email, token, expiresAt };
+		return { kind: 'created', email, ...(await replaceLink(tx, created.id, now)) };
 	});
 }

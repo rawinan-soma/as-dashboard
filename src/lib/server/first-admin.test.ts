@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useTestDatabase } from './db/test-database';
+import { requireOrigin } from './setup-link';
 import { signIn } from './session';
 import { linkHolder, useLink } from './user-store';
 
@@ -92,6 +93,19 @@ describe('the first-admin command (FR-09)', () => {
 		expect(await signIn(SEED_ADMIN, PASSWORD, now)).not.toBeNull();
 	});
 
+	it.each(['first last@agency.example', 'a@b@c'])(
+		'issues a new link for an admin whose email the Users page accepts, such as %s',
+		async (email) => {
+			await database.asOwner(
+				(sql) => sql`UPDATE authorized_users SET email = ${email} WHERE email = ${SEED_ADMIN}`
+			);
+			const run = await command([email.toUpperCase()]);
+			const token = tokenOf(run);
+			expect(run.stderr).toContain(`Issued a new link for the admin ${email}`);
+			expect(await linkHolder(token, new Date())).toBe(email);
+		}
+	);
+
 	it.each([
 		['a viewer’s email', SEED_VIEWER, `Refused: ${SEED_VIEWER} is a viewer`],
 		['a new email when an admin exists', NEW_ADMIN, 'Refused: an admin already exists'],
@@ -141,5 +155,21 @@ describe('the first-admin command (FR-09)', () => {
 	it('builds the link from the origin alone, without a path or trailing slash', async () => {
 		const run = await command([SEED_ADMIN], { ORIGIN: `${ORIGIN}/` });
 		tokenOf(run);
+	});
+});
+
+describe('requireOrigin', () => {
+	it('gives the bare origin of an http or https URL', () => {
+		expect(requireOrigin({ ORIGIN: 'https://as.example.org/' })).toBe('https://as.example.org');
+		expect(requireOrigin({ ORIGIN: 'http://127.0.0.1:5301/x?y' })).toBe('http://127.0.0.1:5301');
+	});
+
+	it.each([
+		[undefined, 'ORIGIN is not set'],
+		['', 'ORIGIN is not set'],
+		['as.example.org', 'ORIGIN must be the app’s public http(s) URL'],
+		['ftp://as.example.org', 'ORIGIN must be the app’s public http(s) URL']
+	])('refuses %j', (origin, message) => {
+		expect(() => requireOrigin({ ORIGIN: origin })).toThrow(message);
 	});
 });

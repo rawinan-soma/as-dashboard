@@ -5,60 +5,54 @@
  * (OQ-07). Exit codes: 0 link printed, 1 refused or failed, 2 called wrongly.
  */
 import { createFirstAdmin } from '../../first-admin.ts';
+import { requireOrigin, setupLinkUrl } from '../../setup-link.ts';
 import { connect, requireDatabaseUrl } from '../client.ts';
 
-function fail(message: string): never {
+function calledWrongly(message: string): never {
 	console.error(message);
 	process.exit(2);
 }
 
 const args = process.argv.slice(2);
-if (args.length !== 1) fail('Usage: create-admin <email>');
+if (args.length !== 1) calledWrongly('Usage: create-admin <email>');
 
 const problems: string[] = [];
-let origin = '';
-try {
-	const url = new URL(process.env.ORIGIN ?? '');
-	if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
-	origin = url.origin;
-} catch {
-	problems.push(
-		process.env.ORIGIN
-			? 'ORIGIN must be the app’s public http(s) URL, such as https://as.example.org'
-			: 'ORIGIN is not set; set it to the app’s public URL, such as https://as.example.org'
-	);
-}
-let databaseUrl = '';
-try {
-	databaseUrl = requireDatabaseUrl();
-} catch (error) {
-	problems.push((error as Error).message);
-}
-if (problems.length > 0) fail(problems.join('\n'));
+const required = (read: () => string) => {
+	try {
+		return read();
+	} catch (error) {
+		problems.push((error as Error).message);
+		return '';
+	}
+};
+const origin = required(requireOrigin);
+const databaseUrl = required(requireDatabaseUrl);
+if (problems.length > 0) calledWrongly(problems.join('\n'));
 
 const { client, db } = connect(databaseUrl, { max: 1 });
 try {
 	const outcome = await createFirstAdmin(db, args[0], new Date());
+	const until = (expiresAt: Date) => `The link works once, until ${expiresAt.toISOString()}.`;
 	switch (outcome.kind) {
 		case 'created':
-		case 'reissued': {
-			console.log(`${origin}/setup/${outcome.token}`);
-			const done =
-				outcome.kind === 'created'
-					? `Created ${outcome.email} as the first admin.`
-					: `Issued a new link for the admin ${outcome.email}; any earlier link no longer works.`;
-			console.error(`${done} The link works once, until ${outcome.expiresAt.toISOString()}.`);
+			console.log(setupLinkUrl(origin, outcome.token));
+			console.error(`Created ${outcome.email} as the first admin. ${until(outcome.expiresAt)}`);
 			break;
-		}
-		case 'refused': {
-			const why = {
-				'not-an-email': `Refused: ${outcome.email || 'the argument'} is not an email address.`,
-				'not-an-admin': `Refused: ${outcome.email} is a viewer. An admin changes roles on the Users page.`,
-				'admin-exists': `Refused: an admin already exists and ${outcome.email} is not one. An admin adds users on the Users page.`
-			}[outcome.reason];
-			console.error(why);
+		case 'reissued':
+			console.log(setupLinkUrl(origin, outcome.token));
+			console.error(
+				`Issued a new link for the admin ${outcome.email}; any earlier link no longer works. ${until(outcome.expiresAt)}`
+			);
+			break;
+		case 'refused':
+			console.error(
+				{
+					'not-an-email': `Refused: ${outcome.email || 'the argument'} is not an email address.`,
+					viewer: `Refused: ${outcome.email} is a viewer. An admin changes roles on the Users page.`,
+					'admin-exists': `Refused: an admin already exists and ${outcome.email} is not one. An admin adds users on the Users page.`
+				}[outcome.reason]
+			);
 			process.exitCode = 1;
-		}
 	}
 } catch (cause) {
 	console.error('Failed:', (cause as Error).message);
