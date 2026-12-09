@@ -13,14 +13,18 @@ import {
 /** Oldest first; an entry's id is its position plus one. */
 let entries: readonly AuditEntry[] = [];
 
-export function appendAudit(actor: string, now: Date, event: AuditEvent): AuditEntry {
+export async function appendAudit(
+	actor: string,
+	now: Date,
+	event: AuditEvent
+): Promise<AuditEntry> {
 	const entry: AuditEntry = { ...event, id: entries.length + 1, actor, at: now.toISOString() };
 	entries = [...entries, entry];
 	return entry;
 }
 
 /** Newest first. Null for a page that is not a whole number from 1 to `pageCount`. */
-export function auditPage(page: number): AuditPageData | null {
+export async function auditPage(page: number): Promise<AuditPageData | null> {
 	const total = entries.length;
 	const pageCount = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
 	if (!Number.isSafeInteger(page) || page < 1 || page > pageCount) return null;

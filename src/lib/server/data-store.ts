@@ -41,11 +41,11 @@ function initialState(): State {
 
 let state: State = initialState();
 
-export function currentData(): Dataset {
+export async function currentData(): Promise<Dataset> {
 	return state.data;
 }
 
-export function currentKinds(): CurrentKind[] {
+export async function currentKinds(): Promise<CurrentKind[]> {
 	return DATA_KINDS.map((kind) => ({
 		kind,
 		count: { places: state.data[kind].places.length, results: state.data[kind].results.length },
@@ -54,7 +54,7 @@ export function currentKinds(): CurrentKind[] {
 }
 
 /** Newest first, without file content. */
-export function importHistory(): ImportRecord[] {
+export async function importHistory(): Promise<ImportRecord[]> {
 	return state.imports
 		.map(({ id, fileName, kinds, importedBy, importedAt }) => ({
 			id,
@@ -66,7 +66,7 @@ export function importHistory(): ImportRecord[] {
 		.reverse();
 }
 
-export function storedImport(id: number): StoredImport | undefined {
+export async function storedImport(id: number): Promise<StoredImport | undefined> {
 	return state.imports.find((record) => record.id === id);
 }
 
@@ -80,18 +80,18 @@ export interface Replacement {
 	 * Runs inside the swap with the new record, before the new state is visible. The audit entry
 	 * (FR-24) goes here: if it throws, nothing changes (OQ-26).
 	 */
-	audit?: (record: ImportRecord) => void;
+	audit?: (record: ImportRecord) => Promise<unknown>;
 }
 
 /** Replaces every kind in `data` and stores the original file, all or nothing. */
-export function replaceKinds({
+export async function replaceKinds({
 	fileName,
 	content,
 	data,
 	importedBy,
 	now,
 	audit
-}: Replacement): ImportRecord {
+}: Replacement): Promise<ImportRecord> {
 	const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
 	if (kinds.length === 0) throw new Error('An import must replace at least one kind');
 
@@ -112,9 +112,9 @@ export function replaceKinds({
 		},
 		imports: [...state.imports, record]
 	};
-	audit?.(record);
+	await audit?.(record);
 	state = next;
-	return importHistory()[0];
+	return (await importHistory())[0];
 }
 
 /** Test-only: back to the fixture with no imports. */

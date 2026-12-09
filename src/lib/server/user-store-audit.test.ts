@@ -22,8 +22,8 @@ const context = { actor: ME, now: NOW };
 const OTHER_ADMIN = 'kanokwan.s@ssj-cr.example';
 const VIEWER = 'prasert.j@sso-wc.example';
 
-const idOf = (email: string) => userRows(ME).find((r) => r.email === email)!.id;
-const entries = () => auditLog.auditPage(1)!.entries;
+const idOf = async (email: string) => (await userRows(ME)).find((r) => r.email === email)!.id;
+const entries = async () => (await auditLog.auditPage(1))!.entries;
 const newUser = { email: ' Malee.R@Test.example ', realName: 'มาลี', agency: 'สสอ.ทดสอบ' };
 
 beforeEach(() => {
@@ -32,9 +32,9 @@ beforeEach(() => {
 });
 
 describe('user actions write the audit log (FR-24)', () => {
-	it('records adding a user with the stored email and role', () => {
-		addUser(context, { ...newUser, role: 'admin' });
-		expect(entries()).toEqual([
+	it('records adding a user with the stored email and role', async () => {
+		await addUser(context, { ...newUser, role: 'admin' });
+		expect(await entries()).toEqual([
 			{
 				id: 1,
 				actor: ME,
@@ -46,46 +46,49 @@ describe('user actions write the audit log (FR-24)', () => {
 		]);
 	});
 
-	it('records issuing a link, removing a user and a real role change', () => {
-		issueLink(context, idOf(VIEWER));
-		changeRole(context, idOf(VIEWER), 'admin');
-		removeUser(context, idOf(VIEWER));
-		expect(entries()).toMatchObject([
+	it('records issuing a link, removing a user and a real role change', async () => {
+		const viewer = await idOf(VIEWER);
+		await issueLink(context, viewer);
+		await changeRole(context, viewer, 'admin');
+		await removeUser(context, viewer);
+		expect(await entries()).toMatchObject([
 			{ id: 3, actor: ME, action: 'remove_user', targetEmail: VIEWER },
 			{ id: 2, actor: ME, action: 'change_role', targetEmail: VIEWER, role: 'admin' },
 			{ id: 1, actor: ME, action: 'issue_link', targetEmail: VIEWER }
 		]);
 	});
 
-	it('writes nothing for the same role, an edit, a used link, or a refusal', () => {
-		expect(changeRole(context, idOf(VIEWER), 'viewer')).toEqual({ ok: true });
-		expect(editUser(context, idOf(VIEWER), { realName: 'ใหม่', agency: 'ใหม่' }).ok).toBe(true);
-		const added = addUser(context, { ...newUser, role: 'viewer' });
+	it('writes nothing for the same role, an edit, a used link, or a refusal', async () => {
+		const viewer = await idOf(VIEWER);
+		const me = await idOf(ME);
+		expect(await changeRole(context, viewer, 'viewer')).toEqual({ ok: true });
+		expect((await editUser(context, viewer, { realName: 'ใหม่', agency: 'ใหม่' })).ok).toBe(true);
+		const added = await addUser(context, { ...newUser, role: 'viewer' });
 		if (!added.ok) throw new Error('could not add the test user');
-		expect(useLink(added.issued.token, NOW)).toBe('malee.r@test.example');
+		expect(await useLink(added.issued.token, NOW)).toBe('malee.r@test.example');
 
-		expect(addUser(context, { ...newUser, email: VIEWER, role: 'viewer' }).ok).toBe(false);
-		expect(issueLink(context, 999).ok).toBe(false);
-		expect(removeUser(context, idOf(ME)).ok).toBe(false);
-		expect(changeRole(context, idOf(ME), 'viewer').ok).toBe(false);
-		expect(entries()).toMatchObject([{ id: 1, action: 'add_user' }]);
+		expect((await addUser(context, { ...newUser, email: VIEWER, role: 'viewer' })).ok).toBe(false);
+		expect((await issueLink(context, 999)).ok).toBe(false);
+		expect((await removeUser(context, me)).ok).toBe(false);
+		expect((await changeRole(context, me, 'viewer')).ok).toBe(false);
+		expect(await entries()).toMatchObject([{ id: 1, action: 'add_user' }]);
 	});
 
-	it('leaves the users unchanged when the audit entry cannot be written (OQ-26)', () => {
-		const before = userRows(ME);
+	it('leaves the users unchanged when the audit entry cannot be written (OQ-26)', async () => {
+		const before = await userRows(ME);
+		const viewer = await idOf(VIEWER);
+		const otherAdmin = await idOf(OTHER_ADMIN);
 		const attempts = [
 			() => addUser(context, { ...newUser, role: 'viewer' }),
-			() => issueLink(context, idOf(VIEWER)),
-			() => removeUser(context, idOf(OTHER_ADMIN)),
-			() => changeRole(context, idOf(VIEWER), 'admin')
+			() => issueLink(context, viewer),
+			() => removeUser(context, otherAdmin),
+			() => changeRole(context, viewer, 'admin')
 		];
 		for (const attempt of attempts) {
-			vi.mocked(auditLog.appendAudit).mockImplementationOnce(() => {
-				throw new Error('audit store down');
-			});
-			expect(attempt).toThrow('audit store down');
+			vi.mocked(auditLog.appendAudit).mockRejectedValueOnce(new Error('audit store down'));
+			await expect(attempt()).rejects.toThrow('audit store down');
 		}
-		expect(userRows(ME)).toEqual(before);
-		expect(entries()).toEqual([]);
+		expect(await userRows(ME)).toEqual(before);
+		expect(await entries()).toEqual([]);
 	});
 });

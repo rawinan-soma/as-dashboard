@@ -8,8 +8,8 @@ import { accessContact } from '$lib/server/access-contact';
 import { linkHolder, useLink } from '$lib/server/user-store';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load = (({ params }) => ({
-	email: linkHolder(params.token, new Date()),
+export const load = (async ({ params }) => ({
+	email: await linkHolder(params.token, new Date()),
 	contact: accessContact(env)
 })) satisfies PageServerLoad;
 
@@ -20,14 +20,14 @@ const text = (form: FormData, name: string) => {
 
 export const actions = {
 	default: async ({ params, request, cookies }) => {
-		if (!linkHolder(params.token, new Date())) {
+		if (!(await linkHolder(params.token, new Date()))) {
 			return fail(410, { reason: 'link' } satisfies SetupRefusal);
 		}
 		const form = await request.formData();
 		const refusal = passwordRefusal(text(form, 'password'), text(form, 'confirm'));
 		if (refusal) return fail(400, refusal satisfies SetupRefusal);
 
-		const email = useLink(params.token, new Date());
+		const email = await useLink(params.token, new Date());
 		if (!email) return fail(410, { reason: 'link' } satisfies SetupRefusal);
 		cookies.set(PASSWORD_SET_COOKIE, email, {
 			path: '/login',

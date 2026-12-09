@@ -8,9 +8,9 @@ import type { CheckResult } from '$lib/server/import/check';
 import { checkFile } from '$lib/server/import/check-file';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load = ((): ImportPageData => ({
-	current: currentKinds(),
-	history: importHistory(),
+export const load = (async (): Promise<ImportPageData> => ({
+	current: await currentKinds(),
+	history: await importHistory(),
 	source: 'fixture'
 })) satisfies PageServerLoad;
 
@@ -65,7 +65,7 @@ export const actions = {
 		if ('outcome' in checked) return fail(400, checked.outcome);
 		const now = new Date();
 		try {
-			const record = replaceKinds({
+			const record = await replaceKinds({
 				fileName: checked.fileName,
 				content: checked.bytes,
 				data: checked.ready.data,

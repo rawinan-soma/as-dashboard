@@ -115,7 +115,7 @@ function initialState(now: Date): State {
 let state: State = initialState(new Date());
 
 /** Admins first, then by email (SC-05). */
-export function userRows(actor: string): UserRow[] {
+export async function userRows(actor: string): Promise<UserRow[]> {
 	return state.users
 		.map(({ link, ...user }) => ({
 			...user,
@@ -136,12 +136,12 @@ function usableLinkHolder(token: string, now: Date): StoredUser | null {
 }
 
 /** The user a usable link belongs to, or null for a link that was replaced, used or expired. */
-export function linkHolder(token: string, now: Date): string | null {
+export async function linkHolder(token: string, now: Date): Promise<string | null> {
 	return usableLinkHolder(token, now)?.email ?? null;
 }
 
 /** FR-02: uses up a usable link and marks the password set. Returns the email, or null and changes nothing. */
-export function useLink(token: string, now: Date): string | null {
+export async function useLink(token: string, now: Date): Promise<string | null> {
 	const user = usableLinkHolder(token, now);
 	if (!user) return null;
 	state = withUser(user.id, (u) => ({ ...u, hasPassword: true, link: null }));
@@ -159,8 +159,8 @@ function withUser(id: number, change: (user: StoredUser) => StoredUser | null): 
 	};
 }
 
-function commit(next: State, { actor, now }: Context, event: AuditEvent): void {
-	appendAudit(actor, now, event);
+async function commit(next: State, { actor, now }: Context, event: AuditEvent): Promise<void> {
+	await appendAudit(actor, now, event);
 	state = next;
 }
 
@@ -172,12 +172,13 @@ const isLastAdmin = (user: StoredUser) =>
 	user.role === 'admin' && state.users.filter((u) => u.role === 'admin').length === 1;
 
 /** FR-05: the new user starts with no password and one link. */
-export function addUser(
+export async function addUser(
 	context: Context,
 	input: NewUser
-):
+): Promise<
 	| { ok: true; issued: IssuedToken }
-	| { ok: false; fieldErrors: Partial<Record<NewUserField, string>> } {
+	| { ok: false; fieldErrors: Partial<Record<NewUserField, string>> }
+> {
 	const values = {
 		email: input.email.trim().toLowerCase(),
 		realName: input.realName.trim(),
@@ -201,7 +202,7 @@ export function addUser(
 		hasPassword: false,
 		link
 	};
-	commit({ users: [...state.users, user], nextId: state.nextId + 1 }, context, {
+	await commit({ users: [...state.users, user], nextId: state.nextId + 1 }, context, {
 		action: 'add_user',
 		targetEmail: user.email,
 		role: user.role
@@ -210,11 +211,14 @@ export function addUser(
 }
 
 /** FR-06: the new link replaces any earlier one; a set password keeps working until it is used. */
-export function issueLink(context: Context, userId: number): Result<{ issued: IssuedToken }> {
+export async function issueLink(
+	context: Context,
+	userId: number
+): Promise<Result<{ issued: IssuedToken }>> {
 	const user = findUser(userId);
 	if (!user) return NOT_FOUND;
 	const { token, link } = createLink(context.now);
-	commit(
+	await commit(
 		withUser(userId, (u) => ({ ...u, link })),
 		context,
 		{ action: 'issue_link', targetEmail: user.email }
@@ -223,7 +227,7 @@ export function issueLink(context: Context, userId: number): Result<{ issued: Is
 }
 
 /** FR-07: the user goes with their link. Sessions do not exist yet. */
-export function removeUser(context: Context, userId: number): Result {
+export async function removeUser(context: Context, userId: number): Promise<Result> {
 	const user = findUser(userId);
 	if (!user) return NOT_FOUND;
 	if (sameEmail(user.email, context.actor)) {
@@ -232,7 +236,7 @@ export function removeUser(context: Context, userId: number): Result {
 	if (isLastAdmin(user)) {
 		return { ok: false, message: 'ลบไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
 	}
-	commit(
+	await commit(
 		withUser(userId, () => null),
 		context,
 		{ action: 'remove_user', targetEmail: user.email }
@@ -241,7 +245,11 @@ export function removeUser(context: Context, userId: number): Result {
 }
 
 /** FR-08. Choosing the role the user already has changes nothing, writes no audit entry, and succeeds. */
-export function changeRole(context: Context, userId: number, role: UserRole): Result {
+export async function changeRole(
+	context: Context,
+	userId: number,
+	role: UserRole
+): Promise<Result> {
 	const user = findUser(userId);
 	if (!user) return NOT_FOUND;
 	if (sameEmail(user.email, context.actor)) {
@@ -251,7 +259,7 @@ export function changeRole(context: Context, userId: number, role: UserRole): Re
 		return { ok: false, message: 'เปลี่ยนเป็นผู้ดูไม่ได้ ระบบต้องมีผู้ดูแลอย่างน้อยหนึ่งคน' };
 	}
 	if (user.role === role) return { ok: true };
-	commit(
+	await commit(
 		withUser(userId, (u) => ({ ...u, role })),
 		context,
 		{ action: 'change_role', targetEmail: user.email, role }
@@ -260,11 +268,11 @@ export function changeRole(context: Context, userId: number, role: UserRole): Re
 }
 
 /** FR-26: any user, the admin's own row included. */
-export function editUser(
+export async function editUser(
 	_: Context,
 	userId: number,
 	input: { realName: string; agency: string }
-): Result {
+): Promise<Result> {
 	const realName = input.realName.trim();
 	const agency = input.agency.trim();
 	if (!findUser(userId)) return NOT_FOUND;

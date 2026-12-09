@@ -18,7 +18,9 @@ import {
 } from '$lib/users/contract';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load = (({ locals }) => ({ users: userRows(locals.email) })) satisfies PageServerLoad;
+export const load = (async ({ locals }) => ({
+	users: await userRows(locals.email)
+})) satisfies PageServerLoad;
 
 function text(form: FormData, name: string): string {
 	const value = form.get(name);
@@ -57,7 +59,7 @@ export const actions = {
 			agency: text(form, 'agency'),
 			role: role(form)
 		};
-		const result = addUser(context(locals), values);
+		const result = await addUser(context(locals), values);
 		if (!result.ok) {
 			return fail(400, {
 				action: 'add',
@@ -75,7 +77,7 @@ export const actions = {
 
 	link: async ({ request, locals, url }) => {
 		const id = userId(await request.formData());
-		const result = issueLink(context(locals), id);
+		const result = await issueLink(context(locals), id);
 		if (!result.ok) return refused('link', id, result.message);
 		return {
 			action: 'link',
@@ -87,7 +89,7 @@ export const actions = {
 
 	remove: async ({ request, locals }) => {
 		const id = userId(await request.formData());
-		const result = removeUser(context(locals), id);
+		const result = await removeUser(context(locals), id);
 		if (!result.ok) return refused('remove', id, result.message);
 		return { action: 'remove', status: 'done', userId: id } satisfies UsersOutcome;
 	},
@@ -95,7 +97,7 @@ export const actions = {
 	role: async ({ request, locals }) => {
 		const form = await request.formData();
 		const id = userId(form);
-		const result = changeRole(context(locals), id, role(form));
+		const result = await changeRole(context(locals), id, role(form));
 		if (!result.ok) return refused('role', id, result.message);
 		return { action: 'role', status: 'done', userId: id } satisfies UsersOutcome;
 	},
@@ -103,7 +105,7 @@ export const actions = {
 	edit: async ({ request, locals }) => {
 		const form = await request.formData();
 		const id = userId(form);
-		const result = editUser(context(locals), id, {
+		const result = await editUser(context(locals), id, {
 			realName: text(form, 'realName'),
 			agency: text(form, 'agency')
 		});
