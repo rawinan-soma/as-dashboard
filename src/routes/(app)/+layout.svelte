@@ -25,14 +25,6 @@
 			<a href={resolve('/')} class="text-base font-semibold tracking-[-0.005em] text-ink">
 				Dashboard แผนที่สารหนู
 			</a>
-			{#if page.data.mapData?.source === 'fixture'}
-				<span
-					class="rounded-full border border-line-strong px-2 py-px text-xs text-ink-muted"
-					title="ข้อมูลทั้งหมดในหน้านี้เป็นข้อมูลสมมติสำหรับการพัฒนา"
-				>
-					ข้อมูลสมมติ
-				</span>
-			{/if}
 		</div>
 		<nav aria-label="เมนูหลัก" class="flex h-full items-center gap-1">
 			{#each items as item (item.href)}

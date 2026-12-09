@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addUser, linkHolder, resetUsers, useLink, userRows } from './user-store';
+import { useTestDatabase } from './db/test-database';
 
 const ME = 'admin@dev.local';
 const HOURS_72 = 72 * 60 * 60 * 1000;
@@ -14,6 +15,8 @@ async function newLink(now = new Date()): Promise<string> {
 }
 
 const row = async (email: string) => (await userRows(ME)).find((r) => r.email === email);
+
+useTestDatabase();
 
 beforeEach(() => resetUsers());
 

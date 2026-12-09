@@ -1,75 +1,80 @@
 /**
- * The dashboard's data until the database exists: starts as the made-up fixture and changes only
- * through `replaceKinds`. Every change builds a whole new state and swaps one reference, so a
- * reader never sees half an import and a throw leaves the old state in place (FR-10, OQ-26).
+ * The dashboard's data in PostgreSQL. An import replaces its kinds, stores the original file and
+ * writes its audit entry in one transaction, so a failure anywhere leaves all three as they were
+ * (FR-10, FR-12, OQ-26). Readers use one snapshot, so they never see half an import.
  */
-import { DATA_KINDS, type DataKind, type SampleMedium } from '$lib/domain/model';
+import { desc, eq, sql } from 'drizzle-orm';
+import { DATA_KINDS, type DataKind } from '$lib/domain/model';
 import type { CurrentKind, ImportRecord } from '$lib/import/contract';
-import * as fixture from './fixtures/district';
-import { oneAtATime } from './one-at-a-time';
+import { appendAudit } from './audit-log';
+import { db } from './db/client';
+import { countKind, readKind, replaceKind } from './db/sample-data';
+import { imports } from './db/schema';
 import type { Dataset, KindData } from './rows';
 
 export interface StoredImport extends ImportRecord {
 	content: Uint8Array;
 }
 
-interface State {
-	data: Dataset;
-	importedAt: Record<DataKind, string | null>;
-	/** Oldest first. */
-	imports: readonly StoredImport[];
-}
+/** Any fixed key: every import takes it, so imports run one after another (Backend Schema §5). */
+const IMPORT_LOCK = 25;
 
-function fixtureMedium(medium: SampleMedium): KindData<SampleMedium> {
-	return {
-		places: fixture.samplingSites.filter((row) => row.medium === medium),
-		results: fixture.environmentalSamples.filter((row) => row.medium === medium)
-	};
-}
+const snapshot = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const;
 
-function initialState(): State {
-	return {
-		data: {
-			village: { places: fixture.villages, results: fixture.villageScreenings },
-			water: fixtureMedium('water'),
-			aquatic_animal: fixtureMedium('aquatic_animal'),
-			sediment: fixtureMedium('sediment')
-		},
-		importedAt: { village: null, water: null, aquatic_animal: null, sediment: null },
-		imports: []
-	};
-}
+const record = {
+	id: imports.id,
+	fileName: imports.fileName,
+	kinds: imports.dataKinds,
+	importedBy: imports.importedByEmail,
+	importedAt: imports.importedAt
+};
 
-let state: State = initialState();
-const changes = oneAtATime();
+const toRecord = (row: { importedAt: Date } & Omit<ImportRecord, 'importedAt'>): ImportRecord => ({
+	...row,
+	importedAt: row.importedAt.toISOString()
+});
 
 export async function currentData(): Promise<Dataset> {
-	return state.data;
+	return db().transaction(async (tx) => {
+		const entries: [DataKind, KindData<DataKind>][] = [];
+		for (const kind of DATA_KINDS) entries.push([kind, await readKind(tx, kind)]);
+		return Object.fromEntries(entries) as Dataset;
+	}, snapshot);
 }
 
 export async function currentKinds(): Promise<CurrentKind[]> {
-	return DATA_KINDS.map((kind) => ({
-		kind,
-		count: { places: state.data[kind].places.length, results: state.data[kind].results.length },
-		importedAt: state.importedAt[kind]
-	}));
+	return db().transaction(async (tx) => {
+		const kinds: CurrentKind[] = [];
+		for (const kind of DATA_KINDS) {
+			const [latest] = await tx
+				.select({ importedAt: imports.importedAt })
+				.from(imports)
+				.where(sql`${kind}::data_kind = ANY(${imports.dataKinds})`)
+				.orderBy(desc(imports.id))
+				.limit(1);
+			kinds.push({
+				kind,
+				count: await countKind(tx, kind),
+				importedAt: latest?.importedAt.toISOString() ?? null
+			});
+		}
+		return kinds;
+	}, snapshot);
 }
 
 /** Newest first, without file content. */
 export async function importHistory(): Promise<ImportRecord[]> {
-	return state.imports
-		.map(({ id, fileName, kinds, importedBy, importedAt }) => ({
-			id,
-			fileName,
-			kinds: [...kinds],
-			importedBy,
-			importedAt
-		}))
-		.reverse();
+	const rows = await db().select(record).from(imports).orderBy(desc(imports.id));
+	return rows.map(toRecord);
 }
 
 export async function storedImport(id: number): Promise<StoredImport | undefined> {
-	return state.imports.find((record) => record.id === id);
+	if (!Number.isSafeInteger(id)) return undefined;
+	const [row] = await db()
+		.select({ ...record, content: imports.content })
+		.from(imports)
+		.where(eq(imports.id, id));
+	return row && { ...toRecord(row), content: row.content };
 }
 
 export interface Replacement {
@@ -77,51 +82,28 @@ export interface Replacement {
 	content: Uint8Array;
 	data: Partial<Dataset>;
 	importedBy: string;
+	/** The app's clock, for the import and its audit entry. */
 	now: Date;
-	/**
-	 * Runs inside the swap with the new record, before the new state is visible. The audit entry
-	 * (FR-24) goes here: if it throws, nothing changes (OQ-26).
-	 */
-	audit?: (record: ImportRecord) => Promise<unknown>;
 }
 
-/** Replaces every kind in `data` and stores the original file, all or nothing. */
+/** Replaces every kind in `data`, stores the original file and audits it, all or nothing. */
 export async function replaceKinds({
 	fileName,
 	content,
 	data,
 	importedBy,
-	now,
-	audit
+	now
 }: Replacement): Promise<ImportRecord> {
-	return changes(async () => {
-		const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
-		if (kinds.length === 0) throw new Error('An import must replace at least one kind');
-
-		const importedAt = now.toISOString();
-		const record: StoredImport = {
-			id: (state.imports.at(-1)?.id ?? 0) + 1,
-			fileName,
-			kinds,
-			importedBy,
-			importedAt,
-			content: content.slice()
-		};
-		const next: State = {
-			data: { ...state.data, ...Object.fromEntries(kinds.map((kind) => [kind, data[kind]])) },
-			importedAt: {
-				...state.importedAt,
-				...Object.fromEntries(kinds.map((kind) => [kind, importedAt]))
-			},
-			imports: [...state.imports, record]
-		};
-		await audit?.(record);
-		state = next;
-		return (await importHistory())[0];
+	const kinds = DATA_KINDS.filter((kind) => data[kind] !== undefined);
+	if (kinds.length === 0) throw new Error('An import must replace at least one kind');
+	return db().transaction(async (tx) => {
+		await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK})`);
+		for (const kind of kinds) await replaceKind(tx, kind, data[kind]!);
+		const [stored] = await tx
+			.insert(imports)
+			.values({ fileName, content, dataKinds: kinds, importedByEmail: importedBy, importedAt: now })
+			.returning(record);
+		await appendAudit(tx, importedBy, now, { action: 'import', importId: stored.id });
+		return toRecord(stored);
 	});
-}
-
-/** Test-only: back to the fixture with no imports. */
-export function resetStore(): void {
-	state = initialState();
 }

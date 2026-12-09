@@ -1,12 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { appConfig } from '$lib/config';
 import { parseYearMonth } from '$lib/domain/dates';
-import type { EnvironmentalSample, MonthRange } from '$lib/domain/model';
+import type { EnvironmentalSample, MapData, MonthRange, Place } from '$lib/domain/model';
 import { judgePlace, reachesSedimentNoteLevel } from '$lib/status/judge';
+import { useTestDatabase } from './db/test-database';
 import { loadMapData } from './map-data';
 
-const data = await loadMapData();
-const places = [...data.villages, ...data.sites];
+const database = useTestDatabase();
+
+/** Runs the real `pnpm db:seed` command against this test's database. */
+const seed = () =>
+	promisify(execFile)(process.execPath, ['src/lib/server/db/cli/seed.ts'], {
+		env: { ...process.env, DATABASE_URL: database.appUrl() }
+	});
+
+let data: MapData;
+let places: Place[];
+beforeEach(async () => {
+	await seed();
+	data = await loadMapData();
+	places = [...data.villages, ...data.sites];
+});
 const range = (from: string, to: string): MonthRange => ({
 	from: parseYearMonth(from),
 	to: parseYearMonth(to)
@@ -28,9 +44,17 @@ describe('map data loader', () => {
 		}
 	});
 
-	it('serves made-up data from the fixture', async () => {
-		expect(data.source).toBe('fixture');
+	it('shows the made-up district the dev seed loads', async () => {
+		expect(data.villages).toHaveLength(15);
 		expect(data.villages.every((v) => /^99\d{6}$/.test(v.code))).toBe(true);
+		expect(new Set(data.sites.map((s) => s.kind))).toEqual(
+			new Set(['water', 'aquatic_animal', 'sediment'])
+		);
+	});
+
+	it('seeds again over earlier data, leaving the same district', async () => {
+		await seed();
+		expect(await loadMapData()).toEqual(data);
 	});
 });
 

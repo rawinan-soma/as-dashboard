@@ -1,8 +1,10 @@
 import { isActionFailure } from '@sveltejs/kit';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { auditPage, resetAuditLog } from '$lib/server/audit-log';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { auditPage } from '$lib/server/audit-log';
+import { db } from '$lib/server/db/client';
+import { seedDistrict } from '$lib/server/db/seed';
+import { useTestDatabase } from '$lib/server/db/test-database';
 import { loadMapData } from '$lib/server/map-data';
-import { resetStore } from '$lib/server/data-store';
 import { validSheets, workbookBytes } from '$lib/server/import/test-workbook';
 import { actions, load } from './+page.server';
 import { GET as download } from './[id=integer]/+server';
@@ -22,9 +24,19 @@ async function post(action: 'check' | 'import', fileName: string, bytes: Uint8Ar
 
 const pageData = async () => (await load())!;
 
-beforeEach(() => {
-	resetStore();
-	resetAuditLog();
+const database = useTestDatabase();
+
+/** Only `Date` is faked: every time the import stores comes from the app's clock. */
+const NOW = new Date('2026-12-09T03:04:05.678Z');
+
+beforeEach(async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(NOW);
+	await seedDistrict(db());
+});
+
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe('import page', () => {
@@ -49,12 +61,28 @@ describe('import page', () => {
 		expect(current.map((k) => k.kind)).toEqual(['village', 'water', 'aquatic_animal', 'sediment']);
 		expect(current[0].count).toEqual({ places: 2, results: 3 });
 		expect(current[1].importedAt).toBeNull();
-		expect(history).toMatchObject([
-			{ id: 1, fileName, kinds: ['village'], importedBy: 'admin@test.local' }
+		expect(current[0].importedAt).toBe(NOW.toISOString());
+		expect(history).toEqual([
+			{
+				id: 1,
+				fileName,
+				kinds: ['village'],
+				importedBy: 'admin@test.local',
+				importedAt: NOW.toISOString()
+			}
 		]);
-		expect((await loadMapData()).villages.map((v) => v.code)).toEqual(['88000001', '88000002']);
-		expect((await auditPage(1))!.entries).toMatchObject([
-			{ id: 1, actor: 'admin@test.local', action: 'import', fileName, kinds: ['village'] }
+		const map = await loadMapData();
+		expect(map.villages.map((v) => v.code)).toEqual(['88000001', '88000002']);
+		expect(map.sites.length, 'the seeded sampling sites stay').toBeGreaterThan(0);
+		expect((await auditPage(1))!.entries).toEqual([
+			{
+				id: 1,
+				actor: 'admin@test.local',
+				at: NOW.toISOString(),
+				action: 'import',
+				fileName,
+				kinds: ['village']
+			}
 		]);
 
 		const response = await download({ params: { id: '1' } } as DownloadEvent);
@@ -76,6 +104,20 @@ describe('import page', () => {
 		});
 		expect((await pageData()).history).toEqual([]);
 		expect((await pageData()).current.every((k) => k.importedAt === null)).toBe(true);
+		expect((await auditPage(1))!.total).toBe(0);
+	});
+
+	it('says nothing changed when saving fails, and nothing did', async () => {
+		const before = { page: await pageData(), map: await loadMapData() };
+		await database.refuseAuditInserts();
+		const { village, village_screening } = validSheets();
+		const outcome = await post(
+			'import',
+			'a.xlsx',
+			await workbookBytes({ village, village_screening })
+		);
+		expect(outcome).toMatchObject({ status: 400, step: 'failed', fileName: 'a.xlsx' });
+		expect({ page: await pageData(), map: await loadMapData() }).toEqual(before);
 		expect((await auditPage(1))!.total).toBe(0);
 	});
 

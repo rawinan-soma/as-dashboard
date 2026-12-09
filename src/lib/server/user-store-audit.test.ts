@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as auditLog from './audit-log';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { auditPage } from './audit-log';
+import { useTestDatabase } from './db/test-database';
 import {
 	addUser,
 	changeRole,
@@ -11,10 +12,7 @@ import {
 	userRows
 } from './user-store';
 
-vi.mock('./audit-log', async (actual) => {
-	const real = await actual<typeof import('./audit-log')>();
-	return { ...real, appendAudit: vi.fn(real.appendAudit) };
-});
+const database = useTestDatabase();
 
 const ME = 'admin@dev.local';
 const NOW = new Date('2026-03-01T02:00:00.000Z');
@@ -23,13 +21,10 @@ const OTHER_ADMIN = 'kanokwan.s@ssj-cr.example';
 const VIEWER = 'prasert.j@sso-wc.example';
 
 const idOf = async (email: string) => (await userRows(ME)).find((r) => r.email === email)!.id;
-const entries = async () => (await auditLog.auditPage(1))!.entries;
+const entries = async () => (await auditPage(1))!.entries;
 const newUser = { email: ' Malee.R@Test.example ', realName: 'มาลี', agency: 'สสอ.ทดสอบ' };
 
-beforeEach(() => {
-	resetUsers();
-	auditLog.resetAuditLog();
-});
+beforeEach(() => resetUsers());
 
 describe('user actions write the audit log (FR-24)', () => {
 	it('records adding a user with the stored email and role', async () => {
@@ -84,9 +79,11 @@ describe('user actions write the audit log (FR-24)', () => {
 			() => removeUser(context, otherAdmin),
 			() => changeRole(context, viewer, 'admin')
 		];
+		await database.refuseAuditInserts();
 		for (const attempt of attempts) {
-			vi.mocked(auditLog.appendAudit).mockRejectedValueOnce(new Error('audit store down'));
-			await expect(attempt()).rejects.toThrow('audit store down');
+			await expect(attempt()).rejects.toMatchObject({
+				cause: { message: 'audit insert refused for the test' }
+			});
 		}
 		expect(await userRows(ME)).toEqual(before);
 		expect(await entries()).toEqual([]);

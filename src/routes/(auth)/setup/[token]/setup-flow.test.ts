@@ -2,6 +2,7 @@ import { isActionFailure, isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addUser, linkHolder, resetUsers } from '$lib/server/user-store';
 import { actions, load } from './+page.server';
+import { useTestDatabase } from '$lib/server/db/test-database';
 
 type ActionEvent = Parameters<typeof actions.default>[0];
 
@@ -53,6 +54,8 @@ const pageData = async (token: string) =>
 	(await load({ params: { token } } as unknown as Parameters<typeof load>[0])) as {
 		email: string | null;
 	};
+
+useTestDatabase();
 
 beforeEach(() => resetUsers());
 
