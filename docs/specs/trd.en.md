@@ -4,7 +4,7 @@
 |---|---|
 | **Document owner** | @rawinan-soma, tech lead (OQ-27) |
 | **Reviewers** | @rawinan-soma (OQ-27) |
-| **Version** | 0.9 |
+| **Version** | 0.10 |
 | **Date** | 2026-12-10 |
 | **Status** | Draft |
 | **Derived from** | [SRS](srs.en.md) v0.1 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); issues [#9](https://github.com/rawinan-soma/as-dashboard/issues/9), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#14](https://github.com/rawinan-soma/as-dashboard/issues/14), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the login prototype on branch `prototype/password-login` (#15) |
@@ -138,7 +138,7 @@ Every decision below was made by the repo owner, in a closed issue or in an answ
 | NFR-15 Finish an import within 60 seconds | ExcelJS read, Valibot checks and one transaction per import, file at most 10 MB and 50,000 rows (TD-10 to TD-12) | Import service | Playwright times `check` and `import` of a file at the row limit, each against 60 s (OQ-12, OQ-53) |
 | NFR-16 Thai UI, Buddhist-era dates, Bangkok time | Thai copy only; dates shown with Buddhist-era years; timestamps stored as UTC and shown in Asia/Bangkok (TD-14) | Browser UI | Unit tests on the date formatter: UTC 2026-12-08T17:30Z shows as 9 ธ.ค. 2569 00:30 (OQ-18) |
 
-The pilot targets come from OQ-12 (SRS §5.1): the map loads within 3 seconds, an import finishes within 60 seconds, a file is at most 10 MB and 50,000 rows, the browsers are the latest Chrome, Edge and Firefox, and screens are at least 1280 px wide. The map target rests on one `load` that sends every result, with statuses judged in the browser (TD-21). The import target rests on one transaction (TD-12). §12 checks both times.
+The pilot targets come from OQ-12 (SRS §5.1): the map loads within 3 seconds, an import finishes within 60 seconds, a file is at most 10 MB and 50,000 rows, the browsers are the latest Chrome and Firefox, and screens are at least 1280 px wide. The map target rests on one `load` that sends every result, with statuses judged in the browser (TD-21). The import target rests on one transaction (TD-12). §12 checks both times.
 
 ## 6. API design
 
@@ -239,7 +239,7 @@ There is no monitoring or alerting (OQ-35). The table records what exists.
 |---|---|---|---|
 | Unit | Pure logic: thresholds and judgement (FR-14, FR-15, FR-16), row parsing and checks (FR-11, NFR-11), password policy (NFR-02), configuration checks (NFR-12) | Vitest (#16) | Every Measure of NFR-02, NFR-11 and NFR-12 passes, including the policy check with outbound network blocked. No coverage percentage: every testable FR and NFR has at least one test, and the Status judge, the import checks and auth are tested at every edge case (OQ-36) |
 | Integration | Import against a real database (FR-10 to FR-13), auth and sessions (FR-01 to FR-03, FR-06, FR-07, FR-09), rate limits (FR-04), audit log (FR-24, NFR-10), migration failure (NFR-09) | Vitest with a real PostgreSQL service container in CI, no mocks (#16) | Every Measure of NFR-01, NFR-09 and NFR-10 passes; time-based rules (8 hours, 7 days, 72 hours, 15 minutes) checked with a controllable clock, as in the prototype (#15) |
-| E2E | Sign-in, admin import, the map loads (#16); user flows FL-nn in App Flow | Playwright (#16) | The flows pass at a viewport 1280 px wide (NFR-13) in the latest Chrome, Edge and Firefox (OQ-12) |
+| E2E | Sign-in, admin import, the map loads (#16); user flows FL-nn in App Flow | Playwright (#16) | The flows pass at a viewport 1280 px wide (NFR-13) in Chromium and Firefox (OQ-12) |
 | Load / Security | The pilot targets from OQ-12, with made-up data: the map load, and an import of a 10 MB, 50,000-row file. Security checks are the NFR-03 and NFR-04 reviews | Playwright timing (proposed here); manual review | Map loads within 3 seconds; the import finishes within 60 seconds. NFR-03: no published port, LAN connection fails. NFR-04: no real data or secret in image layers or repository |
 
 ## 13. Change history
@@ -255,3 +255,4 @@ There is no monitoring or alerting (OQ-35). The table records what exists.
 | 0.7 | 2026-12-10 | Craftman (AI agent) | Recorded the repo owner's decision on #45: TD-08 says at most 10 attempts from one IP wait behind the one in progress and one that waits 30 seconds is refused, both with the throttled refusal and a wait of 1 minute, before the password check and with no failure counted. |
 | 0.8 | 2026-12-10 | Craftman (AI agent) | Recorded the repo owner's decision on #46: TD-08 says the pair count, the per-IP count and the queue count an IPv6 address as its /64 network, and an IPv4 address or an IPv4-mapped IPv6 address as that IPv4 address. |
 | 0.9 | 2026-12-10 | Craftman (AI agent) | Fixed the §2 rate limiter row (#43): it said the limiter counted every attempt from an IP, but OQ-21, TD-08 and the code count failed sign-ins only. The row now says failed sign-ins per (account, IP) and per IP, cites OQ-21, and points to TD-08 for the details. |
+| 0.10 | 2026-12-10 | Craftman (AI agent) | Removed Microsoft Edge from the browser lists (#51): spec #23 and #32 settled on Chromium and Firefox (Edge shares Chromium), the E2E suite merged in #47 runs only those two, and the repo owner approved the change on 2026-12-10. The §5 pilot targets name the latest Chrome and Firefox; the §12 E2E row names Chromium and Firefox. |
