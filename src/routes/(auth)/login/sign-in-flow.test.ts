@@ -122,6 +122,12 @@ describe('sign-in throttling (FR-04)', () => {
 	afterEach(() => vi.useRealTimers());
 
 	const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+	const expectRightPasswordInAtExactly15Minutes = async () => {
+		later(15 * MINUTE_MS - 1);
+		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 1));
+		later(1);
+		expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 303, location: '/' });
+	};
 
 	it('blocks the pair at the 5th failure and says how many minutes to wait', async () => {
 		await userWithPassword();
@@ -154,14 +160,17 @@ describe('sign-in throttling (FR-04)', () => {
 		expect(await signIn(EMAIL, PASSWORD, ipB)).toMatchObject({ code: 303 });
 	});
 
+	it('keeps a blocked IP out until exactly 15 minutes after its 20th failure', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 20; i += 1) await wrong(`guess${i}@sso-test.example`);
+		await expectRightPasswordInAtExactly15Minutes();
+	});
+
 	it('refuses the right password while blocked and lets it in at exactly 15 minutes', async () => {
 		await userWithPassword();
 		for (let i = 0; i < 5; i += 1) await wrong();
 		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 15));
-		later(15 * MINUTE_MS - 1);
-		expect(await signIn(EMAIL, PASSWORD)).toEqual(throttled(EMAIL, 1));
-		later(1);
-		expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 303, location: '/' });
+		await expectRightPasswordInAtExactly15Minutes();
 	});
 
 	it('logs nothing typed into a refused or throttled sign-in', async () => {
