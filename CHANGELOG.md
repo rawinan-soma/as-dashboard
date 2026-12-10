@@ -4,6 +4,30 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-10 · [#50](https://github.com/rawinan-soma/as-dashboard/pull/50) · closes #46
+
+**ภาษาไทย**
+
+- การเข้าสู่ระบบผิดจาก IPv6 ตอนนี้นับรวมกันทั้งเครือข่าย /64 ไม่ได้นับแยกทีละที่อยู่
+- ผู้ใช้ IPv6 มักได้ที่อยู่ทั้งเครือข่าย /64 จึงเคยเปลี่ยนที่อยู่ทุกครั้งที่เดารหัสผ่านเพื่อหลบขีดจำกัดได้ ตอนนี้ทำแบบนั้นไม่ได้แล้ว
+- กฎนี้ใช้กับทั้งขีดจำกัดต่อบัญชีและ IP (5 ครั้งใน 15 นาที) ขีดจำกัดต่อ IP (20 ครั้งใน 15 นาที) และคิวรอเข้าสู่ระบบต่อ IP
+- IPv4 ยังนับทีละที่อยู่เหมือนเดิม รวมถึง IPv4 ที่เขียนในรูป IPv6 (`::ffff:a.b.c.d`)
+- ผลข้างเคียง: ผู้ใช้หลายคนที่ใช้เครือข่าย IPv6 /64 เดียวกันจะใช้ขีดจำกัดร่วมกัน
+- ขีดจำกัด ข้อความให้รอ และคำตอบเมื่อถูกปฏิเสธไม่เปลี่ยน
+- ถ้าเปิด "Pseudo IPv4" ของ Cloudflare ไว้ แอปจะไม่เห็นที่อยู่ IPv6 และการเปลี่ยนนี้ไม่มีผล (ยังไม่ได้ตรวจว่าเปิดอยู่หรือไม่)
+- เอกสาร SRS และ TRD ทั้งภาษาไทยและอังกฤษระบุกฎนี้แล้ว และขยับเป็นเวอร์ชัน 0.8
+
+**English**
+
+- Failed sign-ins from IPv6 now count together for a whole /64 network, not one address at a time.
+- An IPv6 user usually holds a whole /64, so they could change address for each password guess and slip past the limits. That no longer works.
+- This applies to the per-account-and-IP limit (5 in 15 minutes), the per-IP limit (20 in 15 minutes), and the per-IP sign-in queue.
+- IPv4 addresses still count one by one, including IPv4 written in IPv6 form (`::ffff:a.b.c.d`).
+- Side effect: several users on one IPv6 /64 network now share the limits.
+- The limits, the wait messages and the refusal answer do not change.
+- If Cloudflare "Pseudo IPv4" is on, the app never sees an IPv6 address and this change has no effect (whether it is on has not been checked).
+- The SRS and TRD, in Thai and English, now state this rule and move to version 0.8.
+
 ### 2026-12-10 · [#49](https://github.com/rawinan-soma/as-dashboard/pull/49) · closes #45
 
 **ภาษาไทย**

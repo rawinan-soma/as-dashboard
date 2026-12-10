@@ -10,6 +10,7 @@
  * a flood or a password check that never settles cannot hold requests in memory without end.
  */
 
+import { isIP } from 'node:net';
 import { normalEmail } from './email';
 
 export interface ThrottleRule {
@@ -88,11 +89,44 @@ class Counter {
 	}
 }
 
-/** The key that groups an IP's attempts in the queue and its failures in the per-IP count. */
-export const ipKey = (ip: string) => ip;
+/**
+ * The key that groups an IP's attempts in the queue, its failures in the per-IP count and its
+ * pairs. An IPv6 client usually holds a whole /64, so an IPv6 address counts as its /64 network,
+ * written as `2001:db8:1:2::/64` however the address is spelled. An IPv4-mapped IPv6 address
+ * (`::ffff:192.0.2.1`) counts as its IPv4 address. An IPv4 address, or anything that is not an IP
+ * address, is its own key.
+ */
+export function ipKey(ip: string): string {
+	const [address] = ip.split('%');
+	if (isIP(address) !== 6) return ip;
+	const groups = ipv6Groups(address);
+	if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+		return [groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff].join('.');
+	}
+	return `${groups
+		.slice(0, 4)
+		.map((group) => group.toString(16))
+		.join(':')}::/64`;
+}
 
-/** The key of one (account, IP) pair: the lower-cased email and the IP. */
-export const pairKey = (email: string, ip: string) => `${normalEmail(email)} ${ip}`;
+/** The eight 16-bit groups of an address that `isIP` reads as IPv6, without a zone id. */
+function ipv6Groups(address: string): number[] {
+	const groupsOf = (part: string) =>
+		part === ''
+			? []
+			: part.split(':').flatMap((word) => {
+					if (!word.includes('.')) return [parseInt(word, 16)];
+					const [a, b, c, d] = word.split('.').map(Number);
+					return [(a << 8) | b, (c << 8) | d];
+				});
+	const [head, tail] = address.split('::');
+	if (tail === undefined) return groupsOf(head);
+	const [left, right] = [groupsOf(head), groupsOf(tail)];
+	return [...left, ...Array<number>(8 - left.length - right.length).fill(0), ...right];
+}
+
+/** The key of one (account, IP) pair: the lower-cased email and the IP's `ipKey`. */
+export const pairKey = (email: string, ip: string) => `${normalEmail(email)} ${ipKey(ip)}`;
 
 export type ThrottledAnswer<T> =
 	| { kind: 'signed-in'; value: T }
@@ -199,7 +233,7 @@ export class SignInThrottle {
 		return Math.max(this.pairs.blockEnd(pair, now), this.ips.blockEnd(ip, now));
 	}
 
-	/** A copy of every pair's and IP's count, keyed by `pairKey` and by IP, for the schedule check. */
+	/** A copy of every pair's and IP's count, keyed by `pairKey` and by `ipKey`, for the schedule check. */
 	counts(): { pairs: Record<string, Count>; ips: Record<string, Count> } {
 		return { pairs: this.pairs.snapshot(), ips: this.ips.snapshot() };
 	}

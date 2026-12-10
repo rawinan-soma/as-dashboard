@@ -141,6 +141,41 @@ const MUTANTS = [
 		breaks: /the answers FR-04 gives in order|refused for a block it found/
 	},
 	{
+		name: 'the IP key keeps every IPv6 address apart',
+		file: THROTTLE,
+		from: '\tif (isIP(address) !== 6) return ip;',
+		to: '\tif (isIP(address) !== 0) return ip;',
+		breaks: /the answers FR-04 gives in order/
+	},
+	{
+		name: 'the IP key takes a /48 instead of a /64',
+		file: THROTTLE,
+		from: '\t\t.slice(0, 4)',
+		to: '\t\t.slice(0, 3)',
+		breaks: /the answers FR-04 gives in order/
+	},
+	{
+		name: 'the IP key keeps an IPv4-mapped address as IPv6',
+		file: THROTTLE,
+		from: 'groups[5] === 0xffff',
+		to: 'groups[5] === -1',
+		breaks: /the answers FR-04 gives in order/
+	},
+	{
+		name: 'the pair count keys by the raw address',
+		file: THROTTLE,
+		from: '`${normalEmail(email)} ${ipKey(ip)}`',
+		to: '`${normalEmail(email)} ${ip}`',
+		breaks: /the answers FR-04 gives in order/
+	},
+	{
+		name: 'the queue and the per-IP count key by the raw address',
+		file: THROTTLE,
+		from: '\t\tconst key = ipKey(ip);',
+		to: '\t\tconst key = ip;',
+		breaks: /one verification at a time per IP/
+	},
+	{
 		name: 'the first-admin command takes no advisory lock',
 		file: FIRST_ADMIN,
 		from: "\t\tawait lockForTransaction(tx, 'firstAdmin');\n",

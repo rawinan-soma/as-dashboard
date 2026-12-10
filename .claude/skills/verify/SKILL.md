@@ -85,6 +85,7 @@ Journeys (each signs in as its role; `none` has no session):
 | `first-admin` | none   | (`--no-users` only) the server command creates the first admin and prints a link on stdout only, refuses a second new email, prints a new link for that admin that replaces the first; the admin sets a password through it, signs in, sees one user on the Users page and an empty audit log |
 | `big-upload`  | admin  | (`--built` or `--compose`) a valid 10 MB file passes the check and is imported, and the stored file is the 10 MB upload |
 | `throttle`    | none   | (`--built` or `--compose`) the 5th wrong password from IP A gives the throttled refusal with 15 minutes; the right password from A is still refused; from IP B the same account gets the usual refusal and signs in; the log holds nothing typed |
+| `throttle-ipv6` | none   | (`--built` or `--compose`) wrong passwords from five addresses in one fresh IPv6 /64, each spelled differently: the 5th gives the throttled refusal with 15 minutes; the right password from a sixth address in that /64 is still refused; from the next /64 the same account gets the usual refusal and signs in; the log holds nothing typed |
 | `throttle-queue` | none | (`--built` or `--compose`) 18 wrong passwords posted at once from one IP: the queue turns some away with the throttled refusal and 1 minute, and those count no failure, so that IP is blocked only at its 20th checked failure; another IP signs in; the log holds nothing typed |
 
 A journey is a module in `journeys/` that exports `role` (`admin`, `viewer` or `none`) and `run({ page, context, base, evidence, run, open, step, note })`, where `run` is the launch's `.verify/run/<port>` folder (its `log` is the server log). Optionally it exports `expectedConsole`, a RegExp for browser errors its path causes on purpose, and `launch`, the modes it needs, such as `['built', 'compose']`. `run` also gets `mode` (`dev`, `built` or `compose`) and `serverLog()`, which returns the server's log so far. To act from another client IP, call `context.setExtraHTTPHeaders({ 'cf-connecting-ip': '<made-up IP>' })`. Use `open(path)` instead of `page.goto`: it waits for the dev server to finish sending modules, because a click before hydration does nothing. Use `step(label)` to screenshot an action's result and `note(key, value)` to record an observed fact. Assert with `expect` from `@playwright/test`. Any uncaught browser error fails the run. To cover a new feature, add a journey and a feature file.
@@ -127,13 +128,13 @@ S=.claude/skills/verify/scripts
 $S/launch.sh 5301 && $S/doctor.sh 5301 && node $S/drive.mjs 5301 sign-in && node $S/drive.mjs 5301 map && node $S/drive.mjs 5301 admin-guard; $S/stop.sh 5301
 $S/launch.sh 5301 && node $S/drive.mjs 5301 users && node $S/drive.mjs 5301 import; $S/stop.sh 5301
 $S/launch.sh 5301 && node $S/drive.mjs 5301 users-changes && $S/restart.sh 5301 && node $S/drive.mjs 5301 users-kept; $S/stop.sh 5301
-$S/launch.sh 5301 --built && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttle && node $S/drive.mjs 5301 throttle-queue; $S/stop.sh 5301
+$S/launch.sh 5301 --built && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttle && node $S/drive.mjs 5301 throttle-ipv6 && node $S/drive.mjs 5301 throttle-queue; $S/stop.sh 5301
 $S/launch.sh 5301 --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
 $S/launch.sh 5301 --compose && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttle && node $S/drive.mjs 5301 big-upload && $S/compose-checks.sh 5301; $S/stop.sh 5301
 $S/launch.sh 5301 --compose --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
 ```
 
-The throttle journey blocks the viewer from its two IPs for 15 minutes, so relaunch before you run it again. `throttle-queue` floods from a fresh IP each run and blocks only that one, so it can run again on the same launch. The other journeys sign in from `192.0.2.10` and are not affected.
+The throttle journey blocks the viewer from its two IPs for 15 minutes, so relaunch before you run it again. It also expects the only viewer sign-in in the log, and `throttle-ipv6` signs the viewer in, so run `throttle` first on a launch. `throttle-queue` floods from a fresh IP each run and `throttle-ipv6` uses a fresh /64 each run, so each blocks only its own and can run again on the same launch. The other journeys sign in from `192.0.2.10` and are not affected.
 
 ## When the app changes
 
