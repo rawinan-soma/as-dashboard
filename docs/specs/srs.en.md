@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| **SRS version** | 0.5 |
-| **Date** | 2026-12-09 |
+| **SRS version** | 0.10 |
+| **Date** | 2026-12-10 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
 | **Derived from** | [PRD](prd.en.md) v0.3 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
-| **Feeds** | [TRD](trd.en.md) v0.5, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
+| **Feeds** | [TRD](trd.en.md) v0.10, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n), a closed issue (#n) or a question the repo owner answered (OQ-nn, §6.4), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.
@@ -144,7 +144,7 @@ Every authorized user is treated as allowed to see sensitive village counts. The
 
 | Layer | Environment |
 |---|---|
-| **Client** | The latest Chrome, Edge or Firefox on a computer screen at least 1280 px wide (OQ-12, NFR-13). Mobile phones are not supported now (#1, #8). Later phases are decided in the review after the pilot (OQ-08). |
+| **Client** | The latest Chrome or Firefox on a computer screen at least 1280 px wide (OQ-12, NFR-13). Mobile phones are not supported now (#1, #8). Later phases are decided in the review after the pilot (OQ-08). |
 | **Edge** | Cloudflare edge with HTTPS, and Cloudflare Tunnel on the operator's domain. No router port is opened and no fixed IP is needed (#9). |
 | **Host** | A new unprivileged LXC on the operator's private Proxmox server, with `nesting=1` and `keyctl=1`, running Docker Compose. The app, the database and `cloudflared` are services in one Compose project (#13). |
 | **Upstream** | Map tile provider, by default `tile.openstreetmap.org` (#14). Container images from GHCR, pulled by the operator (#13). |
@@ -417,8 +417,10 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Post-conditions:**
 
 - After **5 failed attempts in 15 minutes** for one (account, IP) pair, that pair is blocked for **15 minutes**.
-- After **20 failed attempts in 15 minutes** from one IP, that IP is blocked. Successful attempts do not count (OQ-21).
+- After **20 failed attempts in 15 minutes** from one IP, that IP is blocked for **15 minutes** (#44). Successful attempts do not count (OQ-21).
 - A refused attempt tells the user how many minutes to wait (OQ-49).
+- Every IPv6 address in one **/64** network counts as one IP, for the pair count, the per-IP count and the order of attempts below. An IPv4 address, and an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`), counts as that IPv4 address (#46).
+- Attempts from one IP are checked one after another. At most **10** attempts from one IP wait behind the one in progress, and an attempt that waits **30 seconds** without starting is refused (#45). Both refusals are throttled refusals with a wait of **1 minute**: the password is not checked and no failure counts.
 
 **Exception conditions:**
 
@@ -430,13 +432,14 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 **Workflow:**
 
-1. The system reads the client IP.
-2. The system refuses the attempt if the pair or the IP is blocked.
-3. After a failed attempt, the system adds it to the counts.
+1. The system reads the client IP. An IPv6 address counts as its /64 network.
+2. The system refuses the attempt if 10 attempts from the IP already wait, or if it waits 30 seconds for its turn.
+3. The system refuses the attempt if the pair or the IP is blocked.
+4. After a failed attempt, the system adds it to the counts.
 
 > ⚠️ **There is no permanent lock and no per-account lock.** *Do not "fix" this.* With a per-account count alone, anyone who knows an email could keep its owner locked out by failing 5 times every 15 minutes. Issue #15 changed the count to the (account, IP) pair for that reason.
 
-**Source:** S7 · [#10](https://github.com/rawinan-soma/as-dashboard/issues/10) · [#15](https://github.com/rawinan-soma/as-dashboard/issues/15) · OQ-21, OQ-49
+**Source:** S7 · [#10](https://github.com/rawinan-soma/as-dashboard/issues/10) · [#15](https://github.com/rawinan-soma/as-dashboard/issues/15) · [#44](https://github.com/rawinan-soma/as-dashboard/issues/44) · [#45](https://github.com/rawinan-soma/as-dashboard/issues/45) · [#46](https://github.com/rawinan-soma/as-dashboard/issues/46) · OQ-21, OQ-49
 
 ### 4.5 FR-05: Add an authorized user
 
@@ -1336,9 +1339,9 @@ The repo owner set these targets as pilot defaults (OQ-12). Expected use is abou
 
 #### NFR-13: Target computer screens
 
-**Requirement.** The UI is built for computer screens at least **1280 px** wide, in the latest Chrome, Edge and Firefox (OQ-12). Mobile phones are not supported now.
+**Requirement.** The UI is built for computer screens at least **1280 px** wide, in the latest Chrome and Firefox (OQ-12). Mobile phones are not supported now.
 
-**Measure.** End-to-end tests run in the latest Chrome, Edge and Firefox at a viewport 1280 px wide.
+**Measure.** End-to-end tests run in Chromium and Firefox at a viewport 1280 px wide.
 
 **Source:** S4 · [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · OQ-12
 
@@ -1544,7 +1547,7 @@ As of 2026-12-09. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. 
 | **OQ-09** | Can one person hold several roles; what ผู้ดูแล means | The roles are separate, and one person may hold several. `GLOSSARY.md` adds Operator. ผู้ดูแล means only `admin` in the app. | 2026-12-09 | SRS §2.3, §6.1; `GLOSSARY.md` |
 | **OQ-10** | Conflict: villages with no screening in the range | A `not_screened` village is not shown on the map, as #6 says. The status shows only in the side panel. | 2026-12-09 | SRS §3.1, FR-14, FR-17; App Flow FL-03 |
 | **OQ-11** | Colour of a site whose samples are ผลตรวจไม่พบ | Not detected counts as within limit, so the marker is green. There is no grey for not detected. The side panel shows "ตรวจไม่พบ" in place of a number. This changes the grey rule of #8. | 2026-12-09 | SRS §3.1, FR-15, FR-16, FR-20, FR-22 |
-| **OQ-12** | Performance and capacity targets | Pilot defaults: a file of at most 10 MB and 50,000 rows; the map loads in at most 3 seconds; an import takes at most 60 seconds; the latest Chrome, Edge and Firefox; screens at least 1280 px wide; tiles as in #14, zoom 5 to 18. | 2026-12-09 | SRS §2.4, §3.3, §5.1, FR-11, NFR-13, NFR-14, NFR-15 |
+| **OQ-12** | Performance and capacity targets | Pilot defaults: a file of at most 10 MB and 50,000 rows; the map loads in at most 3 seconds; an import takes at most 60 seconds; the latest Chrome and Firefox; screens at least 1280 px wide; tiles as in #14, zoom 5 to 18. | 2026-12-09 | SRS §2.4, §3.3, §5.1, FR-11, NFR-13, NFR-14, NFR-15 |
 | **OQ-14** | Is there a sign-out? | No. A session ends by timeout. Added to the functions the product deliberately does not have. | 2026-12-09 | SRS §2.2, FR-03 |
 | **OQ-15** | When a role change takes effect | On the user's next request. FR-03 reads the role on every request. | 2026-12-09 | SRS FR-03, FR-08; TRD TD-07 |
 | **OQ-16** | What the monthly bar chart counts | Only the layers that are on. One village screening counts as one. | 2026-12-09 | SRS FR-18 |
@@ -1626,3 +1629,8 @@ And, at deployment:
 | 0.3 | 2026-12-09 | **Recorded two decisions from the Import page design brief (OQ-53, OQ-54).** *Author:* Document-writer (AI agent). *Changed:* FR-10's workflow gains the check-then-confirm step, where the confirm sends the file again and every check runs again (OQ-53), and a cancel alternate condition; OQ-54 allows a working state on the Import page's buttons. **26 functional requirements, 16 non-functional requirements, 54 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.4 | 2026-12-09 | **Recorded one decision from the Users page design brief (OQ-55).** *Author:* Document-writer (AI agent). *Changed:* the Users page shows which users have not set a password yet; the TRD §6 `load` row returns that as a yes/no. No FR changed. **26 functional requirements, 16 non-functional requirements, 55 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.5 | 2026-12-09 | **Markers show the sample type by icon instead of shape (OQ-56).** *Author:* Document-writer (AI agent). *Why:* the owner chose lucide icons in a status-coloured circular pin after reviewing the built map page. *Changed:* §3.1 (the sample-type rule and the hollow grey marker), FR-21, R9; OQ-52 notes that OQ-56 replaces its shape. *Added:* OQ-56. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.6 | 2026-12-10 | **A blocked IP stays blocked for 15 minutes (#44).** *Author:* Craftman (AI agent). *Why:* the repo owner decided the length on 2026-12-10; FR-04 named no length for the IP block. *Changed:* the FR-04 post-condition says the IP is blocked for 15 minutes, as the code already does; TRD TD-08 says the same. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.7 | 2026-12-10 | **Attempts from one IP queue at most 10 deep and wait at most 30 seconds (#45).** *Author:* Craftman (AI agent). *Why:* the repo owner decided the cap and the wait on 2026-12-10; the queue that checks one IP's attempts one after another had no limit, so a flood held every request in memory and one password check that never settled stalled that IP for good. *Changed:* FR-04 gains a post-condition and a workflow step: at most 10 attempts from one IP wait behind the one in progress, and one that waits 30 seconds is refused; both get the throttled refusal with a wait of 1 minute, without a password check and without counting a failure. TRD TD-08 says the same. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.8 | 2026-12-10 | **Addresses in one IPv6 /64 count as one IP (#46).** *Author:* Craftman (AI agent). *Why:* an IPv6 client usually holds a whole /64, so by changing its address for each guess it got a fresh pair count and a fresh per-IP count; the repo owner decided on 2026-12-10 to count by /64. *Changed:* FR-04 gains a post-condition and workflow step 1 says it: the pair count, the per-IP count and the order of attempts count an IPv6 address as its /64, and an IPv4 address or an IPv4-mapped IPv6 address as that IPv4 address. TRD TD-08 says the same. The header names TRD v0.8, which it feeds. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.9 | 2026-12-10 | **The header names TRD v0.9 (#43).** *Author:* Craftman (AI agent). *Why:* TRD v0.9 fixes its rate limiter row to say the limiter counts failed sign-ins only (OQ-21). *Changed:* only the Feeds line, which now names TRD v0.9. No requirement changed. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.10 | 2026-12-10 | **Chrome and Firefox only: Microsoft Edge removed (#51).** *Author:* Craftman (AI agent). *Why:* spec #23 and #32 settled on Chromium and Firefox (Edge shares Chromium), the E2E suite merged in #47 runs only those two, and the repo owner approved removing Edge on 2026-12-10. *Changed:* the §2.4 Client row, NFR-13 Requirement and the OQ-12 answer name the latest Chrome and Firefox only; the NFR-13 Measure names the browsers the E2E suite runs, Chromium and Firefox. The header names TRD v0.10. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |

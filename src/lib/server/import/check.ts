@@ -11,7 +11,7 @@ import {
 	type DataKind,
 	type SampleMedium
 } from '$lib/domain/model';
-import { SHEET_PAIRS, type IssueGroup, type SheetName } from '$lib/import/contract';
+import { MAX_ROWS, SHEET_PAIRS, type IssueGroup, type SheetName } from '$lib/import/contract';
 import type { Dataset, KindData } from '../rows';
 import type { Cell, RawSheet } from './read';
 import {
@@ -24,8 +24,6 @@ import {
 	type ParsedCells,
 	type SheetSpec
 } from './sheets';
-
-export const MAX_ROWS = 50_000;
 
 /** Thailand's bounding box (OQ-20). */
 const LAT = { min: 5.6, max: 20.5 };

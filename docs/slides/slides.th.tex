@@ -1,0 +1,178 @@
+% สไลด์สรุปผู้บริหาร Dashboard แผนที่สารหนู (รุ่นนำร่อง spec #23)
+% เนื้อหาเดียวกับ docs/executive-summary.th.md
+% คอมไพล์: latexmk -lualatex slides.th.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{morakot}
+\directlua{luaotfload.add_fallback("mklatin",{"Noto Sans:mode=harf;"})}
+\setsansfont{Noto Sans Thai}[Script=Thai,RawFeature={fallback=mklatin}]
+\babelfont{sf}[Script=Thai,RawFeature={fallback=mklatin}]{Noto Sans Thai}
+
+\title[{Dashboard แผนที่สารหนู}]{Dashboard แผนที่สารหนู พร้อมสำหรับโครงการนำร่อง}
+\subtitle{บทสรุปผู้บริหาร: ฐานข้อมูลจริง การเข้าสู่ระบบ และการติดตั้งบนเซิร์ฟเวอร์ของโครงการ}
+\institute[{as-dashboard}]{โครงการ as-dashboard (spec \#23)}
+\author{Document-writer\enskip|\enskip จัดทำจากโค้ดบน dev}
+\date{10 ธันวาคม 2026}
+
+\begin{document}
+
+\mktitleframe
+
+\begin{frame}{ภาพรวม}{ระบบนี้คืออะไร}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.36\textwidth}
+      {\large\color{mkInk}แผนที่เดียวที่รวมผลตรวจสารหนูทั้งสี่ประเภท สำหรับผู้ได้รับอนุญาตเท่านั้น\par}
+    \column{0.58\textwidth}
+      \begin{itemize}\setlength\itemsep{1.5mm}
+        \item แสดงผลตรวจของหมู่บ้าน น้ำ สัตว์น้ำ และตะกอนดินบนแผนที่เดียว
+        \item เทียบแต่ละผลกับมาตรฐานไทยของชนิดตัวอย่างนั้นเท่านั้น
+        \item เฉพาะผู้ที่ผู้ดูแลเพิ่มไว้เท่านั้นที่เข้าสู่ระบบได้
+        \item ข้อมูลเก็บในฐานข้อมูลจริง ไม่หายเมื่อรีสตาร์ต
+        \item ผู้ดูแลเซิร์ฟเวอร์ติดตั้ง สำรอง และกู้คืนได้ตามคู่มือ
+      \end{itemize}
+  \end{columns}
+  \vfill
+  \mknote{สรุป}{พร้อมเข้าโครงการนำร่อง รอ merge และติดตั้งบนเซิร์ฟเวอร์จริง}
+\end{frame}
+
+\mksectionnote{ระบบเดิมขาดอะไร และงานนี้เปลี่ยนอะไร}
+\section{ปัญหาและสิ่งที่เปลี่ยน}
+
+\begin{frame}{ก่อนและหลังงานนี้}{ทุกหน้าจอมีอยู่แล้ว แต่ระบบเบื้องหลังยังไม่ใช่ของจริง}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{mkcard}[height=52mm]
+        \mktag{ก่อน}\par\vskip 1.5mm
+        \mkh{ยังเก็บข้อมูลจริงไม่ได้}
+        \begin{itemize}\small
+          \item ข้อมูลอยู่ในหน่วยความจำ หายทุกครั้งที่รีสตาร์ต
+          \item ไม่มีการเข้าสู่ระบบจริง ใครเข้าเว็บได้ก็อาจเห็นข้อมูล
+          \item ไม่มีฐานข้อมูล การตรวจอัตโนมัติ หรือการสำรองข้อมูล
+        \end{itemize}
+        \tcblower ผล: ยังใช้กับข้อมูลจริงไม่ได้
+      \end{mkcard}
+    \column{0.48\textwidth}
+      \begin{mkcard}[mkdark,height=52mm]
+        \mktag{หลัง}\par\vskip 1.5mm
+        \mkh{พร้อมสำหรับโครงการนำร่อง}
+        \begin{itemize}\small
+          \item ข้อมูล ผู้ใช้ และบันทึกการกระทำอยู่ในฐานข้อมูล
+          \item ทุกคำขอตรวจการเข้าสู่ระบบ และจำกัดการเดารหัสผ่าน
+          \item ติดตั้งได้ด้วยคำสั่งเดียว สำรองข้อมูลทุกคืน
+        \end{itemize}
+        \tcblower ผล: ใส่ข้อมูลจริงได้หลังทดสอบกู้คืนผ่าน
+      \end{mkcard}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{ระบบทำงานอย่างไร}{ผู้ดู ประมาณ 30 คน, ผู้ดูแล 1 ถึง 3 คน, ผู้ดูแลเซิร์ฟเวอร์}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.25\textwidth}\mkstep{1}{ติดตั้ง}{ผู้ดูแลเซิร์ฟเวอร์ติดตั้งระบบและสร้างผู้ดูแลคนแรกด้วยคำสั่งเดียว}{ผู้ดูแลเซิร์ฟเวอร์}
+    \column{0.25\textwidth}\mkstep{2}{เพิ่มผู้ใช้}{ผู้ดูแลเพิ่มผู้ใช้และส่งลิงก์ใช้ครั้งเดียว ผู้ใช้ตั้งรหัสผ่านเอง}{ผู้ดูแล}
+    \column{0.25\textwidth}\mkstep{3}{นำเข้าข้อมูล}{ไฟล์ Excel แทนที่ข้อมูลทั้งชุด หรือถูกปฏิเสธทั้งไฟล์}{ผู้ดูแล}
+    \column{0.25\textwidth}\mkstep{4}{อ่านแผนที่}{ผู้ดูอ่านแผนที่ กราฟ และประวัติของแต่ละสถานที่}{ผู้ดู}
+  \end{columns}
+  \vfill
+  \mknote{ทุกคืน}{เซิร์ฟเวอร์บันทึกสำเนาฐานข้อมูล และ snapshot ของเซิร์ฟเวอร์เก็บสำเนานั้นไว้}
+\end{frame}
+
+\mksectionnote{ตัวเลขเป้าหมาย และมาตรการปกป้องข้อมูล}
+\section{ประโยชน์และความปลอดภัย}
+
+\begin{frame}{ประโยชน์ที่วัดได้}{ตรวจด้วยการทดสอบอัตโนมัติทุกครั้งที่มีการเปลี่ยนแปลง ด้วยข้อมูลสมมติ}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.315\textwidth}\mkkpi[mkdark,height=50mm]{3}{วินาที: แผนที่ 800 สถานที่แสดงผล}{ยังไม่ได้วัดกับข้อมูลจริงของโครงการนำร่อง}
+    \column{0.315\textwidth}\mkkpi[height=50mm]{60}{วินาที: ตรวจหรือนำเข้าไฟล์ 10 MB}{ไฟล์ Excel 50,000 แถว ต่อครั้ง}
+    \column{0.315\textwidth}\mkkpi[height=50mm]{7}{สำเนาฐานข้อมูลล่าสุดที่เก็บไว้}{สำรองทุกคืน ทดสอบกู้คืนแล้วด้วยข้อมูลสมมติ}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{มาตรการปกป้องข้อมูล}{จำนวนรายหมู่บ้านเป็นข้อมูลอ่อนไหว}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.315\textwidth}
+      \begin{mkcard}[height=46mm]
+        \mknum{1}\par\vskip 1.5mm
+        \mkh{ทุกคนต้องเข้าสู่ระบบ}
+        {\small ทุกหน้าและไฟล์ต้องมี session ที่ใช้ได้ session หมดอายุเมื่อไม่ใช้ 8 ชั่วโมง หรือครบ 7 วัน\par}
+        \tcblower ผู้ที่ถูกลบเสียสิทธิ์ทันที
+      \end{mkcard}
+    \column{0.315\textwidth}
+      \begin{mkcard}[height=46mm]
+        \mknum{2}\par\vskip 1.5mm
+        \mkh{รหัสผ่านและลิงก์}
+        {\small จำกัดการเดารหัสผ่าน ไม่เก็บรหัสผ่านในรูปที่อ่านได้ ลิงก์ตั้งรหัสผ่านใช้ได้ครั้งเดียวภายใน 72 ชั่วโมง\par}
+        \tcblower บล็อกเครื่องที่เดา ไม่ใช่เจ้าของบัญชี
+      \end{mkcard}
+    \column{0.315\textwidth}
+      \begin{mkcard}[height=46mm]
+        \mknum{3}\par\vskip 1.5mm
+        \mkh{บันทึกและช่องทางเข้า}
+        {\small บันทึกการกระทำของผู้ดูแลแก้ไขไม่ได้ เข้าแอปได้ทาง tunnel ของ Cloudflare เท่านั้น\par}
+        \tcblower GitHub ไม่มีกุญแจเข้าเซิร์ฟเวอร์
+      \end{mkcard}
+  \end{columns}
+  \vfill
+  {\scriptsize ฐานทางกฎหมายในการเก็บข้อมูล: เอกสารของโครงการยังไม่ได้ระบุ ควรยืนยันกับเจ้าของข้อมูลก่อนใส่ข้อมูลจริง\par}
+\end{frame}
+
+\mksectionnote{ความเสี่ยง สิ่งที่ขอ และขั้นตอนถัดไป}
+\section{ความเสี่ยงและการตัดสินใจ}
+
+\begin{frame}{ความเสี่ยงสำคัญ}{ทุกข้อเจ้าของ repo ยอมรับแล้ว ยกเว้นข้อที่ยังไม่ได้ทดสอบจริง}
+  \vskip 1mm
+  \renewcommand\arraystretch{1.35}\scriptsize
+  \begin{tabular}{p{0.50\textwidth}p{0.11\textwidth}p{0.29\textwidth}}
+    \mkthead \mkth{ความเสี่ยง} & \mkth{ระดับ} & \mkth{การรับมือ} \\
+    ข้อมูลสำรองอยู่ในสถานที่เดียวกันและไม่เข้ารหัส & สูง & ยอมรับแล้ว ไม่มีสำเนานอกสถานที่ \\
+    \mkalt ระบบทั้งชุดยังไม่เคยรันบนเซิร์ฟเวอร์จริงหรือกับ tunnel จริง & กลาง & ติดตั้งครั้งแรกตามคู่มือและตรวจทุกข้อ \\
+    Cloudflare อ่านข้อมูลที่ส่งผ่านได้ทั้งหมด & กลาง & ยอมรับแล้ว \\
+    \mkalt tunnel หรือ Cloudflare ล่ม ไม่มีใครเข้าได้ และไม่มีการแจ้งเตือน & ไม่ได้ประเมิน & บริการเริ่มใหม่เอง ตรวจประจำสัปดาห์ \\
+    ผู้ที่บอดสีแดงเขียวอาจแยกสีสถานะได้ยาก & กลาง & รูปทรงหมุดยังบอกชนิดตัวอย่าง \\
+    \mkalt ไฟล์ที่ลบจากดิสก์อาจกู้คืนได้หลังจบโครงการ & กลาง & ลบเซิร์ฟเวอร์ snapshot และ tunnel \\
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{สิ่งที่ขอให้ตัดสินใจและสนับสนุน}{แต่ละข้อทำได้ทันที}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{mkcard}[mkdark,height=54mm]
+        \mktag{เจ้าของ repo}\par\vskip 1.5mm
+        \begin{enumerate}\small
+          \item merge รุ่นนำร่องเข้า main
+          \item หลัง build บน main สำเร็จครั้งแรก ตั้งแพ็กเกจแอปบน GitHub เป็น Public
+          \item ยืนยันฐานทางกฎหมายในการเก็บจำนวนรายหมู่บ้าน
+          \item กำหนดวันที่ของโครงการนำร่อง
+        \end{enumerate}
+      \end{mkcard}
+    \column{0.48\textwidth}
+      \begin{mkcard}[height=54mm]
+        \mktag{ผู้ดูแลเซิร์ฟเวอร์}\par\vskip 1.5mm
+        \begin{enumerate}\small
+          \item ติดตั้งครั้งแรกและตั้งค่า tunnel บนเซิร์ฟเวอร์จริง ตามคู่มือ
+          \item ติดตั้งงานสำรองข้อมูลทุกคืนและ snapshot
+          \item ตรวจค่า Pseudo IPv4 ของ Cloudflare (ถ้าเปิด ข้อจำกัดหนึ่งข้อจะไม่มีผล)
+          \item ทดสอบกู้คืนให้ผ่านก่อนใส่ข้อมูลจริง
+        \end{enumerate}
+      \end{mkcard}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{สถานะปัจจุบันและขั้นตอนถัดไป}{วันที่ของเหตุการณ์สำคัญยังไม่กำหนด}
+  \vskip 2mm
+  \renewcommand\arraystretch{1.5}\small
+  \begin{tabular}{p{0.55\textwidth}p{0.33\textwidth}}
+    \mkthead \mkth{เหตุการณ์สำคัญ} & \mkth{สถานะ} \\
+    สร้างทุกหน้าจอเสร็จ & เสร็จแล้ว (ธันวาคม 2026) \\
+    \mkalt ฐานข้อมูล การเข้าสู่ระบบ และการติดตั้ง (spec \#23) & เสร็จแล้ว รอ merge เข้า main \\
+    ติดตั้งครั้งแรกบนเซิร์ฟเวอร์จริงและทดสอบกู้คืน & ยังไม่กำหนด \\
+    \mkalt ใส่ข้อมูลจริงและเริ่มโครงการนำร่อง & ยังไม่กำหนด \\
+  \end{tabular}
+  \vfill
+  \mknote{ยังไม่ได้ทดสอบจริง}{tunnel ที่ใช้ token จริง, การเปิดระบบบนเซิร์ฟเวอร์จริง, การติดตั้ง cron สำรองข้อมูล และค่า Pseudo IPv4}
+\end{frame}
+
+\mkclosingframe{ขอขอบคุณ}{เอกสารฉบับเต็มอยู่ใน repo as-dashboard}{%
+  \mkcontact{บทสรุป}{docs/executive-summary.th.md}
+  \mkcontact{คู่มือ}{docs/runbook.md}
+  \mkcontact{บันทึก}{CHANGELOG.md}}
+
+\end{document}

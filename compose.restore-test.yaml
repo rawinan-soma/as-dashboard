@@ -1,0 +1,14 @@
+# Laid over compose.yaml only in the temporary LXC of the restore test (NFR-08, docs/runbook.md),
+# never in production: `docker compose -f compose.yaml -f compose.restore-test.yaml up -d`.
+# The test has no tunnel, so cloudflared never starts, and the app is published on the LXC's own
+# 127.0.0.1:3000 only, for an SSH port forward from the operator's computer. Without Cloudflare no
+# request carries CF-Connecting-IP, so the app takes the client address from the connection instead.
+# Set ORIGIN=http://localhost:3000 in that LXC's .env.
+services:
+  app:
+    environment:
+      ADDRESS_HEADER: ''
+    ports:
+      - 127.0.0.1:3000:3000
+  cloudflared:
+    profiles: [never]

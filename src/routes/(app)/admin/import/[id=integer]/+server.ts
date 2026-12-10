@@ -12,8 +12,8 @@ function contentDisposition(fileName: string): string {
 	return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
-export const GET: RequestHandler = ({ params }) => {
-	const stored = storedImport(Number(params.id));
+export const GET: RequestHandler = async ({ params }) => {
+	const stored = await storedImport(Number(params.id));
 	if (!stored) error(404, 'ไม่พบไฟล์นี้');
 	return new Response(stored.content.slice(), {
 		headers: {

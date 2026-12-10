@@ -14,3 +14,6 @@ bun.lockb
 /.claude/
 /worktrees/
 *.md
+
+# Written by drizzle-kit
+/drizzle/

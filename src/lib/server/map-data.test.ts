@@ -1,12 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { appConfig } from '$lib/config';
 import { parseYearMonth } from '$lib/domain/dates';
-import type { EnvironmentalSample, MonthRange } from '$lib/domain/model';
+import type { EnvironmentalSample, MapData, MonthRange, Place } from '$lib/domain/model';
 import { judgePlace, reachesSedimentNoteLevel } from '$lib/status/judge';
+import { useTestDatabase } from './db/test-database';
 import { loadMapData } from './map-data';
 
-const data = loadMapData();
-const places = [...data.villages, ...data.sites];
+const database = useTestDatabase();
+
+/** Runs the real `pnpm db:seed` command against this test's database. */
+const seed = () =>
+	promisify(execFile)(process.execPath, ['src/lib/server/db/cli/seed.ts'], {
+		env: { ...process.env, DATABASE_URL: database.appUrl() }
+	});
+
+let data: MapData;
+let places: Place[];
+beforeEach(async () => {
+	await seed();
+	data = await loadMapData();
+	places = [...data.villages, ...data.sites];
+});
 const range = (from: string, to: string): MonthRange => ({
 	from: parseYearMonth(from),
 	to: parseYearMonth(to)
@@ -15,12 +31,12 @@ const statusesIn = (r: MonthRange) =>
 	new Set(places.map((p) => judgePlace(p, r, appConfig.thresholds).judgement.status));
 
 describe('map data loader', () => {
-	it('drops a site that has no sample at all (OQ-17)', () => {
+	it('drops a site that has no sample at all (OQ-17)', async () => {
 		expect(data.sites.some((s) => s.kind === 'sediment' && s.code === '99-009')).toBe(false);
 		expect(data.sites.every((s) => s.samples.length > 0)).toBe(true);
 	});
 
-	it('keeps aquatic-only fields on aquatic samples only', () => {
+	it('keeps aquatic-only fields on aquatic samples only', async () => {
 		for (const site of data.sites) {
 			for (const sample of site.samples) {
 				expect('species' in sample).toBe(site.kind === 'aquatic_animal');
@@ -28,14 +44,22 @@ describe('map data loader', () => {
 		}
 	});
 
-	it('serves made-up data from the fixture', () => {
-		expect(data.source).toBe('fixture');
+	it('shows the made-up district the dev seed loads', async () => {
+		expect(data.villages).toHaveLength(15);
 		expect(data.villages.every((v) => /^99\d{6}$/.test(v.code))).toBe(true);
+		expect(new Set(data.sites.map((s) => s.kind))).toEqual(
+			new Set(['water', 'aquatic_animal', 'sediment'])
+		);
+	});
+
+	it('seeds again over earlier data, leaving the same district', async () => {
+		await seed();
+		expect(await loadMapData()).toEqual(data);
 	});
 });
 
 describe('fixture coverage', () => {
-	it('covers every status across the full range and a 2025-onward range', () => {
+	it('covers every status across the full range and a 2025-onward range', async () => {
 		const seen = new Set([
 			...statusesIn(range('2024-01', '2026-12')),
 			...statusesIn(range('2025-01', '2026-12'))
@@ -53,7 +77,7 @@ describe('fixture coverage', () => {
 		);
 	});
 
-	it('has a below-detection result and a sediment result at the 33 mg/kg note level', () => {
+	it('has a below-detection result and a sediment result at the 33 mg/kg note level', async () => {
 		const samples = data.sites.flatMap((s): EnvironmentalSample[] => [...s.samples]);
 		expect(samples.some((s) => s.result.type === 'belowDetection')).toBe(true);
 		const sediment = data.sites
@@ -62,7 +86,7 @@ describe('fixture coverage', () => {
 		expect(sediment.some((s) => reachesSedimentNoteLevel(s, appConfig.thresholds))).toBe(true);
 	});
 
-	it('has a months-long gap with no result of any kind', () => {
+	it('has a months-long gap with no result of any kind', async () => {
 		expect(statusesIn(range('2025-04', '2025-05'))).toEqual(
 			new Set(['not_screened', 'no_samples_in_range'])
 		);

@@ -34,12 +34,9 @@ function toSample(row: EnvironmentalSampleRow): EnvironmentalSample {
 
 const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date);
 
-/**
- * Every place with every result, sent once (TD-21). Reads the in-memory store, which starts as the
- * made-up fixture, until the database exists; the database version returns the same shape.
- */
-export function loadMapData(): MapData {
-	const data = currentData();
+/** Every place with every result, sent once (TD-21). */
+export async function loadMapData(): Promise<MapData> {
+	const data = await currentData();
 	const screenings = new Map<string, VillageScreening[]>();
 	for (const row of data.village.results) {
 		const list = screenings.get(row.villageCode) ?? [];
@@ -98,5 +95,5 @@ export function loadMapData(): MapData {
 		];
 	});
 
-	return { villages, sites, source: 'fixture' };
+	return { villages, sites };
 }

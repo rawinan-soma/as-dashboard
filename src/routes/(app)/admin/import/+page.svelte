@@ -204,9 +204,7 @@
 								{:else if row.importedAt}
 									{formatThaiDateTime(new Date(row.importedAt))}
 								{:else}
-									<span class="text-ink-subtle">
-										{data.source === 'fixture' ? 'ข้อมูลสมมติ ยังไม่เคยนำเข้า' : 'ยังไม่เคยนำเข้า'}
-									</span>
+									<span class="text-ink-subtle">ยังไม่เคยนำเข้า</span>
 								{/if}
 							</td>
 						</tr>
