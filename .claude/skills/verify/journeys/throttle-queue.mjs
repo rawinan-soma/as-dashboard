@@ -6,9 +6,14 @@ export const launch = ['built', 'compose'];
 
 const QUEUE_FULL = 'เข้าระบบไม่สำเร็จหลายครั้งเกินไป รอ 1 นาทีแล้วลองใหม่';
 const IP_BLOCKED = 'เข้าระบบไม่สำเร็จหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่';
-const IP_A = '198.51.100.45';
+// A fresh made-up IP (198.18.0.0/15, reserved for tests) per run, so the journey passes again on
+// the same instance after an earlier run blocked its IP.
+const STAMP = Math.floor(Date.now() / 1000);
+const IP_A = `198.18.${(STAMP >> 8) & 255}.${STAMP & 255}`;
 const IP_B = '203.0.113.45';
 const FLOOD = 18;
+// IP_RULE.limit in src/lib/server/sign-in-throttle.ts. Node cannot import that file here: its
+// imports have no `.ts` extension, which type stripping needs.
 const IP_LIMIT = 20;
 const WRONG = 'flood-wrong-45';
 

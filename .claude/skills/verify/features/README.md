@@ -16,7 +16,7 @@ This directory is the maintained source for verifying what users of as-dashboard
 - Run each journey with `node .claude/skills/verify/scripts/drive.mjs <port> <journey>`. The journey's `role` decides who it is: `admin` or `viewer` signs in through `/login` as that account (once per launch; the browser state is saved in `.verify/run/<port>/<role>.json`), and `none` drives without a session. One instance serves every role.
 - Prefer ARIA roles with their Thai accessible names, then existing element ids. Never use coordinates.
 - Open pages with `open(path)`, so clicks land after hydration.
-- Journeys that change state pick their own fresh input (a timestamped email) or flip state, so they pass on a reused instance too. For a seed-exact baseline, stop and relaunch. `users-changes` is the exception: it changes named seed users, so it needs a fresh launch.
+- Journeys that change state pick their own fresh input (a timestamped email) or flip state, so they pass on a reused instance too. For a seed-exact baseline, stop and relaunch. `users-changes` and `throttle` are the exceptions: `users-changes` changes named seed users, and `throttle` blocks the viewer from two fixed IPs for 15 minutes and expects exactly one viewer sign-in in the log, so each needs a fresh launch.
 - To prove a change survives a restart, run `restart.sh <port>` between the journey that makes it and the one that checks it.
 
 ## Proof and skip reporting

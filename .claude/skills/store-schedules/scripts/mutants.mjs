@@ -80,28 +80,28 @@ const MUTANTS = [
 	{
 		name: 'the queue has no cap',
 		file: THROTTLE,
-		from: '\t\tif (lane.length >= this.queue.limit) return Promise.resolve(QUEUE_REFUSAL);\n',
+		from: '\t\tif (lane.length >= this.queueRule.limit) return Promise.resolve(QUEUE_REFUSAL);\n',
 		to: '',
 		breaks: /throttled for 1 minute before verification/
 	},
 	{
 		name: 'the cap lets one more attempt wait',
 		file: THROTTLE,
-		from: 'if (lane.length >= this.queue.limit)',
-		to: 'if (lane.length > this.queue.limit)',
+		from: 'if (lane.length >= this.queueRule.limit)',
+		to: 'if (lane.length > this.queueRule.limit)',
 		breaks: /throttled for 1 minute before verification/
 	},
 	{
 		name: 'the cap counts the attempt in progress',
 		file: THROTTLE,
-		from: 'if (lane.length >= this.queue.limit)',
-		to: 'if (lane.length + 1 >= this.queue.limit)',
+		from: 'if (lane.length >= this.queueRule.limit)',
+		to: 'if (lane.length + 1 >= this.queueRule.limit)',
 		breaks: /the queue lets in got the answer it gets one at a time/
 	},
 	{
 		name: 'the queue wait never runs out',
 		file: THROTTLE,
-		from: '\t\t\tconst cancel = this.startTimer(this.queue.waitMs, () => {',
+		from: '\t\t\tconst cancel = this.startTimer(this.queueRule.waitMs, () => {',
 		to: '\t\t\tconst cancel = this.startTimer(Infinity, () => {',
 		breaks: /throttled for 1 minute before verification/
 	},

@@ -34,9 +34,15 @@ export const IP_RULE: ThrottleRule = {
 	blockMs: 15 * MINUTE_MS
 };
 
-/** 10 attempts from one IP may wait behind the one in progress, each for up to 30 seconds. */
-export const QUEUE_RULE = { limit: 10, waitMs: 30_000 };
-export type QueueRule = typeof QUEUE_RULE;
+export interface QueueRule {
+	/** This many attempts from one IP may wait behind the one in progress. */
+	limit: number;
+	/** An attempt that waits this long for its turn is turned away. */
+	waitMs: number;
+}
+
+/** 10 attempts from one IP may wait behind the one in progress, each for up to 30 seconds (FR-04, #45). */
+export const QUEUE_RULE: QueueRule = { limit: 10, waitMs: 30_000 };
 
 /** One key's failures inside the window, oldest first, and when its block ends (0: none). */
 export interface Count {
@@ -116,7 +122,7 @@ export class SignInThrottle {
 	private readonly lanes = new Map<string, Lane>();
 
 	constructor(
-		private readonly queue: QueueRule = QUEUE_RULE,
+		private readonly queueRule: QueueRule = QUEUE_RULE,
 		private readonly startTimer: StartTimer = startRealTimer
 	) {}
 
@@ -140,13 +146,13 @@ export class SignInThrottle {
 			this.lanes.set(key, []);
 			return this.turn(key, decide);
 		}
-		if (lane.length >= this.queue.limit) return Promise.resolve(QUEUE_REFUSAL);
+		if (lane.length >= this.queueRule.limit) return Promise.resolve(QUEUE_REFUSAL);
 		const started = new Promise<boolean>((resolve) => {
 			const start = () => {
 				cancel();
 				resolve(true);
 			};
-			const cancel = this.startTimer(this.queue.waitMs, () => {
+			const cancel = this.startTimer(this.queueRule.waitMs, () => {
 				lane.splice(lane.indexOf(start), 1);
 				resolve(false);
 			});

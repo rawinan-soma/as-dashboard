@@ -133,7 +133,7 @@ $S/launch.sh 5301 --compose && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throt
 $S/launch.sh 5301 --compose --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
 ```
 
-The throttle journey blocks the viewer from its two IPs for 15 minutes, and `throttle-queue` blocks its flood IP, so relaunch before you run either again. The other journeys sign in from `192.0.2.10` and are not affected.
+The throttle journey blocks the viewer from its two IPs for 15 minutes, so relaunch before you run it again. `throttle-queue` floods from a fresh IP each run and blocks only that one, so it can run again on the same launch. The other journeys sign in from `192.0.2.10` and are not affected.
 
 ## When the app changes
 
