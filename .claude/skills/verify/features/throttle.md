@@ -1,6 +1,6 @@
 # Sign-in throttling
 
-Failed sign-ins are counted in the server's memory (FR-04, TD-08). Five failures in 15 minutes for one (lower-cased email, IP) pair block that pair for 15 minutes, and 20 failures in 15 minutes from one IP block that IP. Only failures count. A blocked sign-in is refused before the password is checked, so the right password is refused too, with `เข้าระบบไม่สำเร็จหลายครั้งเกินไป รอ <n> นาทีแล้วลองใหม่` in the same refusal line as a wrong password. The email and password fields are not marked as wrong. The same account from another IP has its own count, so no stranger can lock an owner out.
+Failed sign-ins are counted in the server's memory (FR-04, TD-08). Five failures in 15 minutes for one (lower-cased email, IP) pair block that pair for 15 minutes, and 20 failures in 15 minutes from one IP block that IP for 15 minutes. Only failures count. A blocked sign-in is refused before the password is checked, so the right password is refused too, with `เข้าระบบไม่สำเร็จหลายครั้งเกินไป รอ <n> นาทีแล้วลองใหม่` in the same refusal line as a wrong password. The email and password fields are not marked as wrong. The same account from another IP has its own count, so no stranger can lock an owner out.
 
 ## Sub-features
 

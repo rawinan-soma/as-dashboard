@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| **SRS version** | 0.5 |
-| **Date** | 2026-12-09 |
+| **SRS version** | 0.6 |
+| **Date** | 2026-12-10 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
 | **Derived from** | [PRD](prd.en.md) v0.3 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
-| **Feeds** | [TRD](trd.en.md) v0.5, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
+| **Feeds** | [TRD](trd.en.md) v0.6, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n), a closed issue (#n) or a question the repo owner answered (OQ-nn, §6.4), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.
@@ -1626,3 +1626,4 @@ And, at deployment:
 | 0.3 | 2026-12-09 | **Recorded two decisions from the Import page design brief (OQ-53, OQ-54).** *Author:* Document-writer (AI agent). *Changed:* FR-10's workflow gains the check-then-confirm step, where the confirm sends the file again and every check runs again (OQ-53), and a cancel alternate condition; OQ-54 allows a working state on the Import page's buttons. **26 functional requirements, 16 non-functional requirements, 54 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.4 | 2026-12-09 | **Recorded one decision from the Users page design brief (OQ-55).** *Author:* Document-writer (AI agent). *Changed:* the Users page shows which users have not set a password yet; the TRD §6 `load` row returns that as a yes/no. No FR changed. **26 functional requirements, 16 non-functional requirements, 55 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.5 | 2026-12-09 | **Markers show the sample type by icon instead of shape (OQ-56).** *Author:* Document-writer (AI agent). *Why:* the owner chose lucide icons in a status-coloured circular pin after reviewing the built map page. *Changed:* §3.1 (the sample-type rule and the hollow grey marker), FR-21, R9; OQ-52 notes that OQ-56 replaces its shape. *Added:* OQ-56. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.6 | 2026-12-10 | **A blocked IP stays blocked for 15 minutes (#44).** *Author:* Craftman (AI agent). *Why:* the repo owner decided the length on 2026-12-10; FR-04 named no length for the IP block. *Changed:* the FR-04 post-condition says the IP is blocked for 15 minutes, as the code already does; TRD TD-08 says the same. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |

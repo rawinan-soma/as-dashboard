@@ -4,8 +4,8 @@
 |---|---|
 | **เจ้าของเอกสาร** | @rawinan-soma, tech lead (OQ-27) |
 | **ผู้ตรวจทาน** | @rawinan-soma (OQ-27) |
-| **เวอร์ชัน** | 0.5 |
-| **วันที่** | 2026-12-09 |
+| **เวอร์ชัน** | 0.6 |
+| **วันที่** | 2026-12-10 |
 | **สถานะ** | Draft |
 | **มาจาก** | [SRS](srs.th.md) v0.1 (Draft; คำสั่ง `complete-document` ของเจ้าของ repo คือการอนุญาตให้เขียนต่อจาก Draft); issues [#9](https://github.com/rawinan-soma/as-dashboard/issues/9), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#14](https://github.com/rawinan-soma/as-dashboard/issues/14), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); prototype การเข้าระบบบน branch `prototype/password-login` (#15) |
 
@@ -251,3 +251,4 @@ Issue #16 ให้ major version ของเทคโนโลยีส่ว�
 | 0.3 | 2026-12-09 | Document-writer (AI agent) | บันทึก OQ-53 จาก design brief ของหน้านำเข้า: action `check` และ `import` ใน §6 ตัดสินแล้ว `check` ส่งจำนวนแถวปัจจุบันของแต่ละชนิดกลับมาด้วย และ NFR-15 จับเวลาแต่ละ action; แผนภาพลำดับการนำเข้าแสดงการตรวจ การยืนยัน และการตรวจครั้งที่สอง |
 | 0.4 | 2026-12-09 | Document-writer (AI agent) | บันทึก OQ-55 จาก design brief ของหน้าผู้ใช้: แถว `load` ของหน้าผู้ใช้ใน §6 ส่งด้วยว่าผู้ใช้แต่ละคนตั้งรหัสผ่านแล้วหรือยัง เป็นใช่หรือไม่ ไม่ส่ง hash |
 | 0.5 | 2026-12-09 | Document-writer (AI agent) | marker ใช้ไอคอน lucide ในหมุดวงกลมที่เติมสีของสถานะแทนรูปทรง (OQ-56): Map component ใน §2 แถวไอคอนใหม่ใน §3 และ TD-14 |
+| 0.6 | 2026-12-10 | Craftman (AI agent) | บันทึกการตัดสินใจของเจ้าของ repo ใน #44: TD-08 ระบุว่าเข้าระบบไม่สำเร็จ 20 ครั้งใน 15 นาทีจาก IP หนึ่ง จะบล็อก IP นั้น 15 นาที ตรงกับที่โค้ดทำอยู่แล้ว |

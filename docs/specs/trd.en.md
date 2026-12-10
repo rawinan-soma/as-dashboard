@@ -4,8 +4,8 @@
 |---|---|
 | **Document owner** | @rawinan-soma, tech lead (OQ-27) |
 | **Reviewers** | @rawinan-soma (OQ-27) |
-| **Version** | 0.5 |
-| **Date** | 2026-12-09 |
+| **Version** | 0.6 |
+| **Date** | 2026-12-10 |
 | **Status** | Draft |
 | **Derived from** | [SRS](srs.en.md) v0.1 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); issues [#9](https://github.com/rawinan-soma/as-dashboard/issues/9), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#14](https://github.com/rawinan-soma/as-dashboard/issues/14), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the login prototype on branch `prototype/password-login` (#15) |
 
@@ -251,3 +251,4 @@ There is no monitoring or alerting (OQ-35). The table records what exists.
 | 0.3 | 2026-12-09 | Document-writer (AI agent) | Recorded OQ-53 from the Import page design brief: the `check` and `import` actions in §6 are decided, `check` also returns the current row count of each type, and NFR-15 times each action; the import sequence diagram shows the check, the confirm and the second check. |
 | 0.4 | 2026-12-09 | Document-writer (AI agent) | Recorded OQ-55 from the Users page design brief: the Users page `load` row in §6 also returns whether each user has set a password yet, as a yes/no, never the hash. |
 | 0.5 | 2026-12-09 | Document-writer (AI agent) | Markers use lucide icons in a status-coloured circular pin instead of shapes (OQ-56): the §2 map component, a new §3 Icons row, and TD-14. |
+| 0.6 | 2026-12-10 | Craftman (AI agent) | Recorded the repo owner's decision on #44: TD-08 says 20 failed sign-ins in 15 minutes from one IP block that IP for 15 minutes, as the code already does. |
