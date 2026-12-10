@@ -26,9 +26,14 @@ async function userWithPassword(email = EMAIL, password = PASSWORD) {
 let ips = 0;
 let ipA: string;
 let ipB: string;
+/** Addresses in one IPv6 /64, and in a second /64 next to it. */
+let inNet: (host: string) => string;
+let inOtherNet: (host: string) => string;
 beforeEach(() => {
 	ipA = `198.51.100.${++ips}`;
 	ipB = `203.0.113.${ips}`;
+	inNet = (host) => `2001:db8:${ips.toString(16)}:a::${host}`;
+	inOtherNet = (host) => `2001:db8:${ips.toString(16)}:b::${host}`;
 });
 
 async function signIn(email: string, password: string, ip = ipA) {
@@ -182,6 +187,37 @@ describe('sign-in throttling (FR-04)', () => {
 		expect(await signIn(EMAIL, PASSWORD)).toMatchObject({ code: 429 });
 		expect(log.flatMap((spy) => spy.mock.calls)).toEqual([]);
 		log.forEach((spy) => spy.mockRestore());
+	});
+
+	it('blocks the account from every address in an IPv6 /64 after 5 failures from 5 of them', async () => {
+		await userWithPassword();
+		for (const host of ['1', '2', 'beef', 'ffff:0:9']) {
+			expect(await wrong(EMAIL, inNet(host))).toMatchObject({ code: 400 });
+		}
+		expect(await wrong(EMAIL, inNet('5').toUpperCase())).toEqual(throttled(EMAIL, 15));
+		expect(await signIn(EMAIL, PASSWORD, inNet('77'))).toEqual(throttled(EMAIL, 15));
+		expect(await signIn(EMAIL, PASSWORD, inOtherNet('1'))).toMatchObject({ code: 303 });
+	});
+
+	it('blocks every address in an IPv6 /64 after 20 failures across accounts from it', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 19; i += 1) {
+			const outcome = await wrong(`guess${i}@sso-test.example`, inNet(i.toString(16)));
+			expect(outcome).toMatchObject({ code: 400, data: { reason: 'credentials' } });
+		}
+		expect(await wrong('guess19@sso-test.example', inNet('19'))).toEqual(
+			throttled('guess19@sso-test.example', 15)
+		);
+		expect(await signIn(EMAIL, PASSWORD, inNet('abcd:1234'))).toEqual(throttled(EMAIL, 15));
+		expect(await signIn(EMAIL, PASSWORD, inOtherNet('1'))).toMatchObject({ code: 303 });
+	});
+
+	it('counts an IPv4-mapped IPv6 address as its IPv4 address, apart from other IPv4 addresses', async () => {
+		await userWithPassword();
+		for (let i = 0; i < 4; i += 1) await wrong(EMAIL, i % 2 ? ipA : `::ffff:${ipA}`);
+		expect(await wrong(EMAIL, `::FFFF:${ipA}`)).toEqual(throttled(EMAIL, 15));
+		expect(await signIn(EMAIL, PASSWORD, ipA)).toEqual(throttled(EMAIL, 15));
+		expect(await signIn(EMAIL, PASSWORD, ipB)).toMatchObject({ code: 303 });
 	});
 
 	it('counts only failures', async () => {

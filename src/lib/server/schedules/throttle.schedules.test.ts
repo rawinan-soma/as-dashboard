@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	IP_RULE,
+	ipKey,
 	MINUTE_MS,
 	pairKey,
 	PAIR_RULE,
@@ -38,6 +39,17 @@ const WRONG = 'kp4-ralu-9xwx';
 const MALEE = 'malee.r@sso-test.example';
 const A = '198.51.100.7';
 const B = '203.0.113.9';
+/** Spellings of addresses in one IPv6 /64, which count as one IP. */
+const NET = [
+	'2001:db8:1:2::5',
+	'2001:DB8:1:2:0:0:0:9',
+	'2001:0db8:0001:0002:ffff::1',
+	'2001:db8:1:2::77'
+];
+/** An address in the /64 next to NET's. */
+const OTHER_NET = '2001:db8:1:3::5';
+/** IP A spelled as an IPv4-mapped IPv6 address. */
+const MAPPED_A = '::FFFF:198.51.100.7';
 
 interface Seen {
 	counts: { pairs: Record<string, Count>; ips: Record<string, Count> };
@@ -201,6 +213,42 @@ const SPECS: Spec[] = [
 		inOrder: ['refused', 'refused', WAIT_RUNS_OUT, 'signed-in'],
 		schedules: 1476,
 		turnedAway: 132
+	},
+	{
+		name: 'three wrong passwords from three addresses in one IPv6 /64 for a pair with three failures',
+		earlier: wrongs(3, (i) => ({ email: MALEE, ip: NET[0], now: at((i - 3) * MINUTE_MS) })),
+		ops: wrongs(3, (i) => ({ email: MALEE, ip: NET[i + 1], now: at(0) })),
+		inOrder: ['refused', 'throttled 15', 'throttled 15'],
+		schedules: 210,
+		turnedAway: 0
+	},
+	{
+		name: 'the fifth failure from one IPv6 /64 while the same account signs in from the next /64',
+		earlier: wrongs(4, (i) => ({ email: MALEE, ip: NET[i], now: at((i - 4) * MINUTE_MS) })),
+		ops: [
+			{ email: MALEE, password: WRONG, ip: NET[3], now: at(0) },
+			{ email: MALEE.toUpperCase(), password: RIGHT, ip: OTHER_NET, now: at(0) },
+			{ email: MALEE, password: WRONG, ip: OTHER_NET, now: at(0) }
+		],
+		inOrder: ['throttled 15', 'signed-in', 'refused'],
+		schedules: 480,
+		turnedAway: 0
+	},
+	{
+		name: 'IP A and its IPv4-mapped spelling cross 20 failures across accounts',
+		earlier: wrongs(18, (i) => ({
+			email: `guess${i}@sso-test.example`,
+			ip: i % 2 ? A : MAPPED_A,
+			now: at(-MINUTE_MS)
+		})),
+		ops: [
+			{ email: 'x@sso-test.example', password: WRONG, ip: MAPPED_A, now: at(0) },
+			{ email: 'y@sso-test.example', password: WRONG, ip: A, now: at(0) },
+			{ email: MALEE, password: RIGHT, ip: MAPPED_A, now: at(0) }
+		],
+		inOrder: ['refused', 'throttled 15', 'throttled 15'],
+		schedules: 230,
+		turnedAway: 0
 	}
 ];
 
@@ -266,7 +314,7 @@ const live = ({ counts }: Seen, now: Date) => {
 
 const isBlocked = (seen: Seen, { email, ip, now }: Attempt) => {
 	const { pairs, ips } = live(seen, now);
-	return [pairs[pairKey(email, ip)], ips[ip]].some((count) => count?.blockedUntil);
+	return [pairs[pairKey(email, ip)], ips[ipKey(ip)]].some((count) => count?.blockedUntil);
 };
 
 /** What must hold when the ops run one at a time. */
@@ -329,7 +377,9 @@ function queueRefusals(spec: Spec, run: ScheduleRun<Seen>): Set<number> {
 		if (!isAttempt(current)) {
 			for (const op of waiting) refused.add(op);
 		} else {
-			const sameIp = waiting.filter((op) => (spec.ops[op] as Attempt).ip === current.ip);
+			const sameIp = waiting.filter(
+				(op) => ipKey((spec.ops[op] as Attempt).ip) === ipKey(current.ip)
+			);
 			if (sameIp.length >= (spec.queueLimit ?? QUEUE_RULE.limit)) refused.add(choice.op);
 		}
 	});
@@ -354,7 +404,7 @@ function checkSchedule(
 ) {
 	const where = explain(ops, run);
 	run.quiets.forEach(({ held }, step) => {
-		const ips = held.map((op) => (spec.ops[op] as Attempt).ip);
+		const ips = held.map((op) => ipKey((spec.ops[op] as Attempt).ip));
 		expect(
 			new Set(ips).size,
 			`one verification at a time per IP, after step ${step + 1} of: ${where}`

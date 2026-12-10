@@ -1,9 +1,53 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MINUTE_MS, pairKey, QUEUE_RULE, SignInThrottle } from './sign-in-throttle';
+import { ipKey, MINUTE_MS, pairKey, QUEUE_RULE, SignInThrottle } from './sign-in-throttle';
 
 const T = new Date('2026-03-01T02:00:00.000Z').getTime();
 const at = (ms: number) => new Date(T + ms);
 const wrong = async () => null;
+
+describe('ipKey', () => {
+	it('gives every spelling of addresses in one IPv6 /64 the same key', () => {
+		const spellings = [
+			'2001:db8:1:2::5',
+			'2001:DB8:1:2:0:0:0:9',
+			'2001:0db8:0001:0002:ffff::1',
+			'2001:db8:1:2:aaaa:bbbb:cccc:dddd',
+			'2001:db8:1:2::1.2.3.4',
+			'2001:db8:1:2::5%eth0'
+		];
+		expect(spellings.map(ipKey)).toEqual(spellings.map(() => '2001:db8:1:2::/64'));
+	});
+
+	it('keeps different /64s apart, down to the last bit of the prefix', () => {
+		expect(ipKey('2001:db8:1:3::5')).toBe('2001:db8:1:3::/64');
+		expect(ipKey('2001:db8:1:2::5')).not.toBe(ipKey('2001:db8:1:3::5'));
+		expect(ipKey('::1')).toBe('0:0:0:0::/64');
+		expect(ipKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+	});
+
+	it('keys an IPv4 address, and an IPv4-mapped IPv6 address, by the IPv4 address', () => {
+		expect(ipKey('198.51.100.7')).toBe('198.51.100.7');
+		expect(ipKey('::ffff:198.51.100.7')).toBe('198.51.100.7');
+		expect(ipKey('::FFFF:198.51.100.7')).toBe('198.51.100.7');
+		expect(ipKey('0:0:0:0:0:ffff:c633:6407')).toBe('198.51.100.7');
+		expect(ipKey('::ffff:0:198.51.100.7')).toBe('0:0:0:0::/64');
+	});
+
+	it('uses anything that is not an IP address as it is', () => {
+		for (const raw of ['', 'unknown', '010.1.1.1', '[2001:db8::1]', '2001:db8::1::2', '%']) {
+			expect(ipKey(raw)).toBe(raw);
+		}
+	});
+
+	it('puts the pair key on the same IP key', () => {
+		expect(pairKey(' Malee@X.example ', '2001:DB8:1:2::9')).toBe(
+			pairKey('malee@x.example', '2001:db8:1:2::5')
+		);
+		expect(pairKey('a@x.example', '2001:db8:1:2::9')).not.toBe(
+			pairKey('a@x.example', '2001:db8:1:3::9')
+		);
+	});
+});
 
 describe('SignInThrottle', () => {
 	it('forgets a key once its failures leave the window and its block ends', async () => {
