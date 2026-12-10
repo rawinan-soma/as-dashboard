@@ -7,7 +7,7 @@ port=${1:?usage: stop.sh <port>}
 root=$(git rev-parse --show-toplevel)
 run=$root/.verify/run/$port
 if [[ -f $run/project ]]; then
-	# A --compose launch: down -v removes only that project's containers, network and volume.
+	# A --compose launch: down -v removes only that project's containers, network and volumes.
 	. "$root/.claude/skills/verify/scripts/compose-lib.sh"
 	project=$(cat "$run/project")
 	image=$(verify_image "$port")
@@ -21,7 +21,7 @@ if [[ -f $run/project ]]; then
 		exit 1
 	fi
 	rm -rf "$run"
-	echo "stopped Compose project $project, removed its volume and the image $image; evidence stays in $root/.verify/evidence"
+	echo "stopped Compose project $project, removed its volumes and the image $image; evidence stays in $root/.verify/evidence"
 	exit 0
 fi
 if [[ ! -f $run/pid ]]; then

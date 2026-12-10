@@ -5,6 +5,8 @@
 # the same image.
 verify_project() { echo "as-dashboard-verify-$1"; }
 verify_image() { echo "as-dashboard:verify-$1"; }
+# The Compose files of a --compose launch, as a COMPOSE_FILE value (paths from the repository root).
+verify_compose_file() { echo compose.yaml:.claude/skills/verify/compose.verify.yaml; }
 
 # write_compose_env <file> <origin> [<line>...]: the .env of one project, with made-up database
 # passwords that exist only in <file>.

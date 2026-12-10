@@ -55,7 +55,7 @@ ready() {
 if [[ $mode == compose ]]; then
 	. .claude/skills/verify/scripts/compose-lib.sh
 	project=$(verify_project "$port")
-	compose=(docker compose -p "$project" -f compose.yaml -f .claude/skills/verify/compose.verify.yaml --env-file "$run/compose.env")
+	compose=(env COMPOSE_FILE="$(verify_compose_file)" docker compose -p "$project" --env-file "$run/compose.env")
 	# Made-up secrets for this launch only. They live in the run folder, which stop.sh deletes.
 	if [[ $keep != --keep-database ]]; then
 		write_compose_env "$run/compose.env" "http://127.0.0.1:$port" "VERIFY_PORT=$port"

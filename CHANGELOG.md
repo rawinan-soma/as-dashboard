@@ -4,6 +4,30 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-10 · [#52](https://github.com/rawinan-soma/as-dashboard/pull/52) · closes #33
+
+**ภาษาไทย**
+
+- มีสคริปต์สำรองฐานข้อมูลทุกคืน ให้ cron ในเครื่องเซิร์ฟเวอร์รันตอน 02:00 เวลาไทย ก่อน snapshot ของเครื่องตอน 03:00
+- ไฟล์สำรองเก็บใน volume ใหม่ชื่อ `dumps` ซึ่งเก็บทุกตารางรวมถึงไฟล์ต้นฉบับที่นำเข้า และเก็บไว้ 7 ไฟล์ล่าสุด (ปรับได้ด้วย `BACKUP_KEEP`)
+- ไฟล์ที่เขียนไม่เสร็จจะไม่ถูกนับเป็นไฟล์สำรอง จึงไม่ได้ไฟล์ครึ่ง ๆ กลาง ๆ
+- มีสคริปต์กู้คืนที่กู้ได้เฉพาะฐานข้อมูลใหม่ที่ยังว่าง ถ้าฐานข้อมูลมีตารางอยู่แล้วจะปฏิเสธ จึงเขียนทับข้อมูลจริงโดยไม่ตั้งใจไม่ได้
+- มีคู่มือผู้ดูแลระบบใหม่ที่ `docs/runbook.md` ครอบคลุม: ติดตั้งครั้งแรกและ tunnel, สร้างแอดมินคนแรก, deploy และอัปเกรด (สำรองก่อนอัปเกรดและวิธีย้อนกลับ), การทดสอบกู้คืนพร้อมที่บันทึกวันที่, การตรวจประจำสัปดาห์, การตรวจทบทวน NFR-03 และ NFR-04 พร้อมตารางบันทึก, และรายการตรวจการลบข้อมูล 5 ขั้นตอนเมื่อจบโครงการนำร่อง
+- ต้องทดสอบกู้คืนให้ผ่านก่อนใส่ข้อมูลจริง และทำอีกครั้งหลังการเปลี่ยนแปลงใหญ่
+- ทดสอบแล้วบนเครื่องด้วยข้อมูลสมมติ: กู้คืนลงฐานข้อมูลใหม่ได้ เข้าสู่ระบบได้ แผนที่แสดงข้อมูล และไฟล์ต้นฉบับครบ
+- ยังไม่ได้ทดสอบ: งาน cron จริง ขั้นตอนบน Proxmox และ tunnel ของ Cloudflare จริง ผู้ดูแลต้องทำขั้นตอนเหล่านี้เองตามคู่มือ
+
+**English**
+
+- A nightly database backup script is added. Cron on the server runs it at 02:00 Bangkok time, before the server's 03:00 snapshot.
+- Backups go to a new `dumps` volume. Each holds every table, including the original imported files. The newest 7 are kept (change it with `BACKUP_KEEP`).
+- A backup that did not finish is never left looking like a whole one.
+- A restore script is added. It restores only into a new, empty database and refuses one that already has tables, so it cannot overwrite live data by mistake.
+- A new operator runbook is at `docs/runbook.md`. It covers: first install and the tunnel, creating the first admin, deploying and upgrading (a backup before an upgrade, and how to roll back), the restore test with a place to record its date, the weekly check, the NFR-03 and NFR-04 review checks with a record table, and the five-step deletion checklist for the end of the pilot.
+- The restore test must pass before real data goes in, and again after a major change.
+- Tested locally with made-up data: a backup restored into a new database, sign-in worked, the map showed data, and the original files were all there.
+- Not tested yet: the real cron job, the Proxmox steps, and a real Cloudflare tunnel. The operator does these by hand, following the runbook.
+
 ### 2026-12-10 · [#50](https://github.com/rawinan-soma/as-dashboard/pull/50) · closes #46
 
 **ภาษาไทย**
