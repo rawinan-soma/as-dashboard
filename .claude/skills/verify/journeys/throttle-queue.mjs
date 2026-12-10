@@ -16,7 +16,7 @@ export async function run({ page, context, base, serverLog, open, step, note }) 
 	const post = (email, ip) =>
 		context.request.post(`${base}/login`, {
 			form: { email, password: WRONG },
-			headers: { origin: base, 'cf-connecting-ip': ip },
+			headers: { accept: 'text/html', origin: base, 'cf-connecting-ip': ip },
 			maxRedirects: 0
 		});
 	const answer = async (response) => ({ status: response.status(), body: await response.text() });
