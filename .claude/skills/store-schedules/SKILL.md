@@ -11,7 +11,7 @@ The user store keeps authorized users and their setup links in PostgreSQL (#26).
 
 Sessions (#27): using a link also deletes every session of the user in its transaction (FR-02), and removing a user deletes them through the foreign key's cascade (FR-07). A sign-in verifies the password with argon2 before it takes any lock, then holds the user's row `FOR SHARE` and inserts the session only if the password hash is still the one it verified.
 
-The sign-in throttle (#28, FR-04, TD-08) counts failures in memory per (lower-cased email, IP) pair and per IP. A sign-in awaits password verification between reading the counts and recording its failure, so `SignInThrottle.attempt` runs the attempts from one IP one after another: without that, a burst of concurrent guesses would all pass the check before any failure counted. A blocked attempt never reaches verification and counts nothing; an attempt that signs in or throws counts nothing.
+The sign-in throttle (#28, FR-04, TD-08) counts failures in memory per (lower-cased email, IP) pair and per IP. A sign-in awaits password verification between reading the counts and recording its failure, so `SignInThrottle.attempt` runs the attempts from one IP one after another: without that, a burst of concurrent guesses would all pass the check before any failure counted. A blocked attempt never reaches verification and counts nothing; an attempt that signs in or throws counts nothing. The queue is capped (#45): at most `QUEUE_RULE.limit` (10) attempts from one IP wait behind the one in progress, and one that waits `QUEUE_RULE.waitMs` (30 seconds) for its turn leaves the queue. Either way the attempt is turned away with the throttled answer and a wait of 1 minute, never reaches verification and counts nothing, and the attempts behind it keep their order. The queue is keyed by `ipKey`, the same key as the per-IP count.
 
 The first-admin command (#29, FR-09) takes the `firstAdmin` advisory lock, so two commands run one after another and only one can find no admin. Then it locks the admins' rows and the email's row `FOR UPDATE` in ascending id, so an admin demoting or issuing a link for that admin waits for it or it waits for them. It writes no audit entry (OQ-07).
 
@@ -38,11 +38,15 @@ For each scenario below, for every start order of its requests, the real code ag
 `src/lib/server/schedules/throttle.schedules.test.ts` runs the real `SignInThrottle` on `explore.ts`, the in-memory explorer. The password check is a fake (one user, a fixed password) behind a gate, so the explorer decides when each check answers and whether it throws. For each scenario, under every order of calls and check outcomes:
 
 1. **Every attempt finishes.**
-2. **Same answers, counts and checks as one at a time** in call order: each attempt's answer (refused, signed in, throttled with its minutes, or the thrown error), every pair's and IP's live failures and block, and which attempts reached the password check.
+2. **Same answers, counts and checks as one at a time** in call order, leaving out the attempts the queue turns away: each attempt's answer (refused, signed in, throttled with its minutes, or the thrown error), every pair's and IP's live failures and block, and which attempts reached the password check. Leaving them out of the one-at-a-time run is what "counts nothing" means: the end state is the one the other attempts reach alone.
 3. **One check at a time per IP.** At no point are two attempts from one IP held in their password check.
-4. **The one-at-a-time run follows FR-04.** In the listed order the answers are the scenario's `inOrder`. A refused attempt reached the check. A throttled attempt either reached the check while unblocked and its failure started the block, or found a block, never reached the check and changed no count. A sign-in or an error changes no count.
+4. **The queue turns away exactly the attempts it must**, and each gets `throttled 1` without reaching the check. The test works them out from the schedule: an attempt called while its IP already has the queue limit of attempts waiting (called, not finished, not held in their check), and every attempt still waiting when the scenario's wait step runs out the 30 seconds. An attempt the queue should let in and turns away fails property 2; one it should turn away and lets in fails here.
+5. **One wait timer per waiting attempt.** After every step, the running queue timers are exactly as many as the attempts waiting. An attempt that gets its turn or is turned away leaves no timer behind, so no old timer can later remove another attempt from the queue.
+6. **The one-at-a-time run follows FR-04.** In the listed order the answers are the scenario's `inOrder`. A refused attempt reached the check. A throttled attempt either reached the check while unblocked and its failure started the block, or found a block, never reached the check and changed no count. A sign-in or an error changes no count.
 
-Two attempts from different IPs can be held at once (scenario 2), and the explorer still tries every order of them.
+Two attempts from different IPs can be held at once (scenarios 2 and 5), and the explorer still tries every order of them.
+
+The queue wait is a timer. The throttle takes its timer as a constructor argument (`StartTimer`), so the check passes a fake one whose timers run out only in the scenario's `30 seconds pass` step, which the explorer orders like any other call. A real `setTimeout` inside an op would be refused as ungated. Scenario 5 sets the queue limit to 1 through the constructor's `QueueRule`, so a full queue fits in four attempts; `src/lib/server/sign-in-throttle.test.ts` drives the real limit of 10 and the real 30-second timer under a faked clock.
 
 ## Run it
 
@@ -58,7 +62,7 @@ To show the check can still fail, run the mutants after any change to the check 
 node .claude/skills/store-schedules/scripts/mutants.mjs
 ```
 
-It breaks the real code one way at a time, runs the check, and restores the file. The fourteen mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, a new user commits before its audit insert, setting a password through a link leaves the sessions, sign-in does not check the password is unchanged under the lock, sign-in takes no lock on the user, the throttle does not queue attempts from one IP, it records a failure before verification ends, it skips the per-IP count, a blocked sign-in still reaches password verification, the first-admin command takes no advisory lock, and it takes no row locks. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
+It breaks the real code one way at a time, runs the check, and restores the file. The twenty mutants are: the last-admin check takes no row locks, it reads the admins only once, issuing a link takes no lock on the user, adding a user ignores a concurrent add of the same email, a new user commits before its audit insert, setting a password through a link leaves the sessions, sign-in does not check the password is unchanged under the lock, sign-in takes no lock on the user, the throttle does not queue attempts from one IP, the queue has no cap, the cap lets one more attempt wait, the cap counts the attempt in progress, the queue wait never runs out, an attempt whose wait ran out stays in the queue, an attempt that got its turn keeps its wait timer, the throttle records a failure before verification ends, it skips the per-IP count, a blocked sign-in still reaches password verification, the first-admin command takes no advisory lock, and it takes no row locks. Every line must read `KILLED`, which the script prints only when the check failed on the property that mutant breaks. The other results:
 
 - `WRONG` means the check failed for another reason.
 - `SURVIVED` means the check no longer catches that break.
@@ -92,7 +96,7 @@ Scenarios (seed users: 1 `admin@dev.local` and 2 `kanokwan.s@ssj-cr.example` are
 | three first-admin commands on an empty database (no user, link-write hold) | the command for `first@test.example`, for `second@test.example`, for ` FIRST@test.example ` |
 | a first-admin command while admins demote that admin and issue a link | the command for kanokwan, admin@dev.local sets user 2 to viewer, admin@dev.local issues user 2 a link |
 
-Throttle scenarios (IP A `198.51.100.7`, IP B `203.0.113.9`, all at one time T unless named; `schedules` in the test is the number of complete orders, so a change in it means the explorer explores differently):
+Throttle scenarios (IP A `198.51.100.7`, IP B `203.0.113.9`, all at one time T unless named; `schedules` in the test is the number of complete orders, so a change in it means the explorer explores differently, and `turnedAway` the number of them in which the queue turns an attempt away):
 
 | Scenario                                                      | Earlier failures                        | Attempts                                                      | In order                              |
 | ------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------- | ------------------------------------- |
@@ -100,6 +104,8 @@ Throttle scenarios (IP A `198.51.100.7`, IP B `203.0.113.9`, all at one time T u
 | the fifth failure from IP A while the same account signs in from IP B | 4 for (malee, A)                | wrong (malee, A), right (MALEE, B), wrong (malee, B)          | throttled 15, signed in, refused      |
 | one IP crosses 20 failures across accounts                    | 18 from A across 18 accounts            | wrong x from A, wrong y from A, right malee from A           | refused, throttled 15, throttled 15   |
 | the right password just before and at the end of a block      | 5 for (malee, A) 15 minutes before T    | right 1 ms before T, right at T, wrong at T                  | throttled 1, signed in, refused       |
+| a full queue on IP A while IP B signs in (queue limit 1)      | none                                    | wrong x, y and z from A, right malee from B                  | refused, refused, refused, signed in  |
+| the wait runs out behind a password check on IP A             | none                                    | wrong x from A, wrong y from A, 30 seconds pass, right malee from A | refused, refused, (none), signed in |
 
 `src/lib/server/schedules/explore.ts` is the in-memory explorer the user store used before #26; the throttle check runs on it now. `explore.test.ts` keeps its two self-checks (an ungated timer and a diverged replay are refused).
 
@@ -136,16 +142,16 @@ Decide whether it is a bug or drift:
 | `src/lib/server/user-store.ts`    | `addUser`, `issueLink`, `removeUser`, `changeRole`, `editUser`, `useLink` (with the sessions it ends), the row locks, the last-admin and self checks |
 | `src/lib/server/first-admin.ts`   | `createFirstAdmin`: the advisory lock, the row locks, created, reissued and refused against concurrent commands and admin actions |
 | `src/lib/server/session.ts`       | `signIn`: the share lock on the user and the unchanged-hash check before the session insert                              |
-| `src/lib/server/sign-in-throttle.ts` | `SignInThrottle.attempt`: the per-IP queue, the block check before verification, the pair and IP counts and blocks      |
+| `src/lib/server/sign-in-throttle.ts` | `SignInThrottle.attempt`: the per-IP queue with its cap and wait, the block check before verification, the pair and IP counts and blocks |
 | `src/lib/server/audit-log.ts`     | `appendAudit` inside the caller's transaction                                                                           |
 | `src/lib/server/db/schema.ts`     | the unique email and one-link-per-user indexes the store relies on, and the sessions' cascade on user removal          |
 
-Synced at commit `2485bcd5042eec0438ea6cc6a3e0a2490fe74c3c`: the check describes the covered code as it is at that commit.
+Synced at commit `503fe7e65b1e0367088ef81a422c7e836a6410fd`: the check describes the covered code as it is at that commit.
 
 To see whether the check needs another look:
 
 ```sh
-git log --oneline 2485bcd5042eec0438ea6cc6a3e0a2490fe74c3c..HEAD -- src/lib/server/user-store.ts src/lib/server/first-admin.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts src/lib/server/sign-in-throttle.ts
+git log --oneline 503fe7e65b1e0367088ef81a422c7e836a6410fd..HEAD -- src/lib/server/user-store.ts src/lib/server/first-admin.ts src/lib/server/session.ts src/lib/server/audit-log.ts src/lib/server/db/schema.ts src/lib/server/sign-in-throttle.ts
 ```
 
 Move the sync commit forward only after you read those commits, confirm the scenarios still match the code, and see both the check pass and every mutant killed at the new commit. `/maintain-formal-verification-skill` walks through that.
@@ -154,7 +160,7 @@ Move the sync commit forward only after you read those commits, confirm the scen
 
 - **A new store action.** Add it to a scenario with the actions it can conflict with: the same user, or the admins for anything that can change the admin count. Add a mutant that removes the lock or the transaction it relies on.
 - **A new table a request changes.** Read it in `observe`, so properties 3 and 4 cover it, and reset it in `reset`.
-- **A new await inside a throttled attempt** besides the password check. Gate it in `throttle.schedules.test.ts`, or the explorer refuses the run as ungated.
+- **A new await inside a throttled attempt** besides the password check. Gate it in `throttle.schedules.test.ts`, or the explorer refuses the run as ungated. A new timer goes through the constructor's `StartTimer`, and a scenario step fires it.
 - **A new await outside the database** (a mail, a file) inside a change. This check holds requests only at database locks. Hold the new call too, or test its ordering elsewhere, and say so here.
 
 ### When tickets #29 to #31 land

@@ -8,6 +8,7 @@ Failed sign-ins are counted in the server's memory (FR-04, TD-08). Five failures
 - `throttle-right-password` refuses the right password from a blocked pair.
 - `throttle-other-ip` leaves the same account from another IP unblocked.
 - `throttle-no-log` writes nothing typed into a refused or throttled form to the server log.
+- `throttle-queue` turns away attempts from one IP beyond the 10 that wait behind the one in progress, with the throttled refusal and 1 minute, and counts no failure for them (#45). An attempt that waits 30 seconds for its turn gets the same refusal.
 
 ## How to get to it (user POV)
 
@@ -22,11 +23,13 @@ Preconditions:
 - **Block the pair.** Run `drive.mjs <port> throttle`. From IP `198.51.100.28` it types the viewer's email with a wrong password four times (`#refusal` reads `อีเมลหรือรหัสผ่านไม่ถูกต้อง`, screenshot `01`), then a fifth time: `#refusal` reads the throttled message with 15 minutes and neither field has `aria-invalid` (fact `fifthFailureFromA`, screenshot `02`).
 - **Right password while blocked.** The right password from the same IP stays on `/login` with the throttled message (fact `rightPasswordFromA`, screenshot `03`).
 - **Another IP.** From `203.0.113.28`, a wrong password gets the usual refusal (fact `wrongPasswordFromB`, screenshot `04`) and the right password lands on the map (fact `rightPasswordFromB`, screenshot `05`).
+- **A full queue.** Run `drive.mjs <port> throttle-queue`. It posts 18 wrong passwords for 18 made-up accounts at once from a fresh IP in `198.18.0.0/15` each run, the way a script floods the form. Each answer is 400 or 429 (fact `floodStatuses`); some are 429 with `รอ 1 นาที`, and at least 11 (the first and the 10 behind it) are checked. It then posts wrong passwords one at a time: each is a plain 400 until the 20th checked failure from that IP, which is 429 with 15 minutes (facts `statusesUntilTheIpLimit`, `twentiethFailure`). That proves the turned-away attempts counted nothing. From `203.0.113.45` the viewer signs in through the form (fact `signedInFromB`, screenshot `01`), and the server log holds no line with the flood's emails or password (fact `logLinesWithTypedText`).
 - **The log.** The lines of the server log (`serverLog()`: `.verify/run/<port>/log`, or the app container's log on `--compose`) that hold the viewer's email or the wrong password are exactly one `sign-in:` line (fact `logLinesWithTheEmail`).
 
 ## Gotchas
 
 - The dev server ignores `cf-connecting-ip` and sees every request as `127.0.0.1`, so `drive.mjs` refuses this journey on a dev instance.
 - The block lasts 15 minutes of the real clock. This journey proves the block and its message, not the moment it lifts. `src/routes/(auth)/login/sign-in-flow.test.ts` proves the lift at exactly 15 minutes with a faked clock, and the `store-schedules` skill proves the counts under concurrent attempts.
-- The per-IP block (20 failures across accounts) is not driven here; the flow test covers it.
+- The per-IP block (20 failures across accounts) is driven only as the end of `throttle-queue`; the flow test covers it too.
+- How many of the flood the queue turns away depends on how fast argon2 runs against how fast the 18 requests arrive, so `throttle-queue` asserts at least one, not a number. The 30-second wait cannot be driven here without a password check that hangs; `src/lib/server/sign-in-throttle.test.ts` covers it with a faked clock and the `store-schedules` skill under every order.
 - The browser logs each refusal's 400 or 429 as a console error. The journey declares that with `expectedConsole`.

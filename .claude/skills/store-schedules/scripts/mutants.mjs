@@ -73,9 +73,51 @@ const MUTANTS = [
 	{
 		name: 'the throttle does not queue attempts from one IP',
 		file: THROTTLE,
-		from: '\t\tconst run = (this.queues.get(ip) ?? Promise.resolve()).then(() =>',
-		to: '\t\tconst run = Promise.resolve().then(() =>',
+		from: '\t\tif (!lane) {',
+		to: '\t\tif (!lane || lane) {',
 		breaks: /one verification at a time per IP/
+	},
+	{
+		name: 'the queue has no cap',
+		file: THROTTLE,
+		from: '\t\tif (lane.length >= this.queueRule.limit) return Promise.resolve(QUEUE_REFUSAL);\n',
+		to: '',
+		breaks: /throttled for 1 minute before verification/
+	},
+	{
+		name: 'the cap lets one more attempt wait',
+		file: THROTTLE,
+		from: 'if (lane.length >= this.queueRule.limit)',
+		to: 'if (lane.length > this.queueRule.limit)',
+		breaks: /throttled for 1 minute before verification/
+	},
+	{
+		name: 'the cap counts the attempt in progress',
+		file: THROTTLE,
+		from: 'if (lane.length >= this.queueRule.limit)',
+		to: 'if (lane.length + 1 >= this.queueRule.limit)',
+		breaks: /the queue lets in got the answer it gets one at a time/
+	},
+	{
+		name: 'the queue wait never runs out',
+		file: THROTTLE,
+		from: '\t\t\tconst cancel = this.startTimer(this.queueRule.waitMs, () => {',
+		to: '\t\t\tconst cancel = this.startTimer(Infinity, () => {',
+		breaks: /throttled for 1 minute before verification/
+	},
+	{
+		name: 'an attempt whose wait ran out stays in the queue',
+		file: THROTTLE,
+		from: '\t\t\t\tlane.splice(lane.indexOf(start), 1);\n',
+		to: '',
+		breaks: /every attempt finished|throttled for 1 minute before verification|reached verification as one at a time/
+	},
+	{
+		name: 'an attempt that got its turn keeps its wait timer',
+		file: THROTTLE,
+		from: '\t\t\t\tcancel();\n\t\t\t\tresolve(true);',
+		to: '\t\t\t\tresolve(true);',
+		breaks: /one wait timer per waiting attempt/
 	},
 	{
 		name: 'the throttle records a failure before verification ends',

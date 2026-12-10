@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **SRS version** | 0.6 |
+| **SRS version** | 0.7 |
 | **Date** | 2026-12-10 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
 | **Derived from** | [PRD](prd.en.md) v0.3 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
@@ -419,6 +419,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 - After **5 failed attempts in 15 minutes** for one (account, IP) pair, that pair is blocked for **15 minutes**.
 - After **20 failed attempts in 15 minutes** from one IP, that IP is blocked for **15 minutes** (#44). Successful attempts do not count (OQ-21).
 - A refused attempt tells the user how many minutes to wait (OQ-49).
+- Attempts from one IP are checked one after another. At most **10** attempts from one IP wait behind the one in progress, and an attempt that waits **30 seconds** without starting is refused (#45). Both refusals are throttled refusals with a wait of **1 minute**: the password is not checked and no failure counts.
 
 **Exception conditions:**
 
@@ -431,12 +432,13 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Workflow:**
 
 1. The system reads the client IP.
-2. The system refuses the attempt if the pair or the IP is blocked.
-3. After a failed attempt, the system adds it to the counts.
+2. The system refuses the attempt if 10 attempts from the IP already wait, or if it waits 30 seconds for its turn.
+3. The system refuses the attempt if the pair or the IP is blocked.
+4. After a failed attempt, the system adds it to the counts.
 
 > ⚠️ **There is no permanent lock and no per-account lock.** *Do not "fix" this.* With a per-account count alone, anyone who knows an email could keep its owner locked out by failing 5 times every 15 minutes. Issue #15 changed the count to the (account, IP) pair for that reason.
 
-**Source:** S7 · [#10](https://github.com/rawinan-soma/as-dashboard/issues/10) · [#15](https://github.com/rawinan-soma/as-dashboard/issues/15) · [#44](https://github.com/rawinan-soma/as-dashboard/issues/44) · OQ-21, OQ-49
+**Source:** S7 · [#10](https://github.com/rawinan-soma/as-dashboard/issues/10) · [#15](https://github.com/rawinan-soma/as-dashboard/issues/15) · [#44](https://github.com/rawinan-soma/as-dashboard/issues/44) · [#45](https://github.com/rawinan-soma/as-dashboard/issues/45) · OQ-21, OQ-49
 
 ### 4.5 FR-05: Add an authorized user
 
@@ -1627,3 +1629,4 @@ And, at deployment:
 | 0.4 | 2026-12-09 | **Recorded one decision from the Users page design brief (OQ-55).** *Author:* Document-writer (AI agent). *Changed:* the Users page shows which users have not set a password yet; the TRD §6 `load` row returns that as a yes/no. No FR changed. **26 functional requirements, 16 non-functional requirements, 55 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.5 | 2026-12-09 | **Markers show the sample type by icon instead of shape (OQ-56).** *Author:* Document-writer (AI agent). *Why:* the owner chose lucide icons in a status-coloured circular pin after reviewing the built map page. *Changed:* §3.1 (the sample-type rule and the hollow grey marker), FR-21, R9; OQ-52 notes that OQ-56 replaces its shape. *Added:* OQ-56. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.6 | 2026-12-10 | **A blocked IP stays blocked for 15 minutes (#44).** *Author:* Craftman (AI agent). *Why:* the repo owner decided the length on 2026-12-10; FR-04 named no length for the IP block. *Changed:* the FR-04 post-condition says the IP is blocked for 15 minutes, as the code already does; TRD TD-08 says the same. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
+| 0.7 | 2026-12-10 | **Attempts from one IP queue at most 10 deep and wait at most 30 seconds (#45).** *Author:* Craftman (AI agent). *Why:* the repo owner decided the cap and the wait on 2026-12-10; the queue that checks one IP's attempts one after another had no limit, so a flood held every request in memory and one password check that never settled stalled that IP for good. *Changed:* FR-04 gains a post-condition and a workflow step: at most 10 attempts from one IP wait behind the one in progress, and one that waits 30 seconds is refused; both get the throttled refusal with a wait of 1 minute, without a password check and without counting a failure. TRD TD-08 says the same. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |

@@ -4,6 +4,26 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-10 · [#49](https://github.com/rawinan-soma/as-dashboard/pull/49) · closes #45
+
+**ภาษาไทย**
+
+- การเข้าสู่ระบบจาก IP เดียวกันยังถูกตรวจทีละครั้งเหมือนเดิม แต่ตอนนี้มีคิวรอได้ไม่เกิน 10 ครั้ง
+- ครั้งที่เกินคิว หรือรอถึงคิวนานเกิน 30 วินาที จะถูกปฏิเสธทันทีด้วยข้อความเดิม "รอ 1 นาที"
+- ครั้งที่ถูกปฏิเสธแบบนี้ไม่ถูกตรวจรหัสผ่าน และไม่นับเป็นการเข้าสู่ระบบผิด
+- ผลคือ การส่งคำขอเข้าสู่ระบบจำนวนมากจาก IP เดียว หรือการตรวจรหัสผ่านที่ค้าง จะไม่ทำให้คำขอค้างอยู่ในหน่วยความจำไม่รู้จบอีกต่อไป
+- ผู้ใช้ทั่วไปไม่เห็นความเปลี่ยนแปลง และ IP อื่นยังเข้าสู่ระบบได้ตามปกติ
+- เอกสาร SRS และ TRD ทั้งภาษาไทยและอังกฤษระบุกฎนี้แล้ว และขยับเป็นเวอร์ชัน 0.7
+
+**English**
+
+- Sign-ins from one IP are still checked one at a time, but now at most 10 can wait in line.
+- An attempt beyond that, or one that waits more than 30 seconds for its turn, is refused at once with the usual "wait 1 minute" message.
+- A refused attempt like this is not checked against the password and does not count as a failed sign-in.
+- So a flood of sign-ins from one IP, or a password check that hangs, can no longer hold requests in memory without end.
+- Normal users see no change, and other IPs keep signing in as usual.
+- The SRS and TRD, in Thai and English, now state this rule and move to version 0.7.
+
 ### 2026-12-10 · [#48](https://github.com/rawinan-soma/as-dashboard/pull/48) · closes #44
 
 **ภาษาไทย**
