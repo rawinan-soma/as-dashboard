@@ -8,10 +8,12 @@ export const expectedConsole = /status of (400|429)/;
 const REFUSAL = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
 const THROTTLED = 'เข้าระบบไม่สำเร็จหลายครั้งเกินไป รอ 15 นาทีแล้วลองใหม่';
 // A fresh made-up /64 (2001:db8::/32, reserved for documentation) per run, so the journey passes
-// again on the same instance after an earlier run blocked its /64.
+// again on the same instance after an earlier run blocked its /64. Its fourth group is even, so
+// the next /64 (fourth group + 1) belongs to this run alone.
 const STAMP = Math.floor(Date.now() / 1000);
-const HI = (STAMP >>> 16).toString(16);
-const LO = (STAMP & 0xffff).toString(16);
+const HI = (STAMP >>> 15).toString(16);
+const LO = ((STAMP & 0x7fff) * 2).toString(16);
+const NEXT_LO = ((STAMP & 0x7fff) * 2 + 1).toString(16);
 const pad = (group) => group.padStart(4, '0');
 // Five spellings of five addresses in that /64, then one more address in it.
 const IN_NET = [
@@ -22,7 +24,7 @@ const IN_NET = [
 	`2001:db8:${HI}:${LO}:abcd:ef01:2345:6789`
 ];
 const ALSO_IN_NET = `2001:db8:${HI}:${LO}::77`;
-const OTHER_NET = `2001:db8:ffff:${LO}::1`;
+const OTHER_NET = `2001:db8:${HI}:${NEXT_LO}::1`;
 
 export async function run({ page, context, base, serverLog, open, step, note }) {
 	const { email, password } = ACCOUNTS.viewer;

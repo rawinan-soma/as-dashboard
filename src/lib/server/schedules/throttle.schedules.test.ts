@@ -92,6 +92,9 @@ type Step = Attempt | typeof WAIT_RUNS_OUT;
 
 const isAttempt = (step: Step): step is Attempt => step !== WAIT_RUNS_OUT;
 
+/** The `ipKey` of an attempt op: the IP its queue and counts are keyed by. */
+const keyOf = (spec: Spec, op: number) => ipKey((spec.ops[op] as Attempt).ip);
+
 const attemptOp = (op: number, { email, password, ip, now }: Attempt): Op => ({
 	label: `${email} ${password === RIGHT ? 'right' : 'wrong'} from ${ip} at ${(now.getTime() - T) / 1000}s`,
 	run: async () => {
@@ -377,9 +380,7 @@ function queueRefusals(spec: Spec, run: ScheduleRun<Seen>): Set<number> {
 		if (!isAttempt(current)) {
 			for (const op of waiting) refused.add(op);
 		} else {
-			const sameIp = waiting.filter(
-				(op) => ipKey((spec.ops[op] as Attempt).ip) === ipKey(current.ip)
-			);
+			const sameIp = waiting.filter((op) => keyOf(spec, op) === ipKey(current.ip));
 			if (sameIp.length >= (spec.queueLimit ?? QUEUE_RULE.limit)) refused.add(choice.op);
 		}
 	});
@@ -404,7 +405,7 @@ function checkSchedule(
 ) {
 	const where = explain(ops, run);
 	run.quiets.forEach(({ held }, step) => {
-		const ips = held.map((op) => ipKey((spec.ops[op] as Attempt).ip));
+		const ips = held.map((op) => keyOf(spec, op));
 		expect(
 			new Set(ips).size,
 			`one verification at a time per IP, after step ${step + 1} of: ${where}`

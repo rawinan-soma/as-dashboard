@@ -7,7 +7,7 @@ Failed sign-ins are counted in the server's memory (FR-04, TD-08). Five failures
 - `throttle-pair` blocks the pair at the 5th failure and shows the minutes left.
 - `throttle-right-password` refuses the right password from a blocked pair.
 - `throttle-other-ip` leaves the same account from another IP unblocked.
-- `throttle-ipv6-net` counts every address in one IPv6 /64, however it is spelled, as one IP, and keeps the next /64 apart (#46).
+- `throttle-ipv6` counts every address in one IPv6 /64, however it is spelled, as one IP, and keeps the next /64 apart (#46).
 - `throttle-no-log` writes nothing typed into a refused or throttled form to the server log.
 - `throttle-queue` turns away attempts from one IP beyond the 10 that wait behind the one in progress, with the throttled refusal and 1 minute, and counts no failure for them (#45). An attempt that waits 30 seconds for its turn gets the same refusal.
 

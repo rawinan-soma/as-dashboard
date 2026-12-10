@@ -171,6 +171,28 @@ describe('SignInThrottle', () => {
 			expect(vi.getTimerCount(), 'an attempt that got its turn left no timer behind').toBe(0);
 		});
 
+		it('queues the addresses of one IPv6 /64 together, apart from the next /64', async () => {
+			const throttle = new SignInThrottle({ ...QUEUE_RULE, limit: 1 });
+			const first = held();
+			const inProgress = throttle.attempt('a@x.example', '2001:db8:1:2::1', at(0), first.check);
+			const ran: number[] = [];
+			const waiting = queue(throttle, '2001:DB8:1:2::2', 1, ran);
+			expect(
+				await throttle.attempt('b@x.example', '2001:db8:1:2:ffff::3', at(0), async () => null),
+				'a third address in the /64 finds its queue full'
+			).toEqual({ kind: 'throttled', waitMinutes: 1 });
+			expect(
+				await throttle.attempt('b@x.example', '2001:db8:1:3::1', at(0), async () => 'session'),
+				'the next /64 has a queue of its own'
+			).toEqual({ kind: 'signed-in', value: 'session' });
+			expect(ran, 'the waiting address in the /64 waits for the one in progress').toEqual([]);
+
+			first.answer(null);
+			expect(await inProgress).toEqual({ kind: 'refused' });
+			expect(await Promise.all(waiting)).toEqual([{ kind: 'refused' }]);
+			expect(throttle.counts().ips['2001:db8:1:2::/64'].failures).toHaveLength(2);
+		});
+
 		it('sets no time limit on a password check that has started', async () => {
 			vi.useFakeTimers();
 			const throttle = new SignInThrottle();
