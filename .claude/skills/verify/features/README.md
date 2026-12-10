@@ -1,6 +1,6 @@
 # as-dashboard verification map
 
-This directory is the maintained source for verifying what users of as-dashboard can see and do. Read this index first, then use the matching feature file as the recipe. Each feature has a journey in `../journeys/` with the same name.
+This directory is the maintained source for verifying what users of as-dashboard can see and do. Read this index first, then use the matching feature file as the recipe. Each feature has a journey in `../journeys/` with the same name, except backup and restore, which `../scripts/restore-check.sh` drives before the `sign-in` and `map` journeys.
 
 ## Baseline preconditions
 
@@ -39,6 +39,7 @@ Each feature file starts with an H1 title and a paragraph on the user-visible be
 - [Data import](./import.md) covers uploading an xlsx, the check, the confirm, the stored file and the map after it.
 - [Audit log](./audit.md) covers the append-only record of admin actions.
 - [Full-size upload](./big-upload.md) covers a 10 MB file reaching the import actions through the production body size limit.
+- [Backup and restore](./backup-restore.md) covers the operator's nightly dump, its restore into a fresh database, and sign-in and the map on the restored app.
 - [First admin by server command](./first-admin.md) covers the operator's command that creates the first admin or a new admin link, and that admin setting a password and signing in.
 
 ## Not mapped yet

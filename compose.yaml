@@ -7,6 +7,7 @@
 # Once, after CI first publishes the image: GHCR makes a new package private, so `docker compose pull`
 # needs a login until the owner opens the as-dashboard package on GitHub and sets Package settings,
 # Change visibility, Public.
+# Backup, restore, upgrade and deletion: docs/runbook.md.
 # db starts, migrate applies the migrations once as the schema owner, and only then does app start.
 # No service publishes a port (NFR-03). In the tunnel's public hostname settings on Cloudflare, set
 # the service to http://app:3000: cloudflared reaches the app by its service name. Without
@@ -34,6 +35,8 @@ services:
       APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?set APP_DATABASE_PASSWORD in .env}
     volumes:
       - db:/var/lib/postgresql
+      # ops/backup.sh writes the nightly dumps here, inside the LXC, so vzdump snapshots them (TD-19).
+      - dumps:/dumps
       - ./docker/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Over TCP: the entrypoint's temporary server that runs docker-entrypoint-initdb.d listens
@@ -113,3 +116,4 @@ services:
 
 volumes:
   db:
+  dumps:

@@ -102,6 +102,14 @@ Handles to prefer: ARIA roles with Thai accessible names (`getByRole('button', {
 
 It needs a seeded `--compose` launch on that port and proves what no browser journey can (#30). On the launched app: signing in sets the `session` cookie with `HttpOnly`, `Secure` and `SameSite=Lax`; a form post whose `Origin` is not `ORIGIN` gets 403; a 13 MB post gets 413 from `BODY_SIZE_LIMIT`. On its image: it runs as `node`, its own environment holds no secret, and `scan-image.sh` unpacks every layer (it fails when it unpacks none or finds no `/app`, so an unknown `docker save` layout cannot pass) and finds no `.env` file, key, data file, database data folder, run state or database password (NFR-04). Then two throwaway projects, `as-dashboard-verify-<port>-full` and `-broken`, which it always takes down with their volumes: `docker compose up -d` with `compose.yaml`, where only the app image is swapped for the launch's image, on a clean volume whose init step is made 10 s slower, and no tunnel token gives a healthy app and no published port while cloudflared stays down (NFR-03); the slow init step proves db turns healthy only once the real server takes TCP, not while the entrypoint's temporary server runs; and a migration that fails leaves migrate exited 1 and the app created but never started (NFR-09). It ends with `COMPOSE CHECKS PASSED` or a `FAIL` line. The project and image names, the throwaway `.env` and the service state helper live once in `scripts/compose-lib.sh`, which the `--compose` scripts source.
 
+## Restore check
+
+```sh
+.claude/skills/verify/scripts/restore-check.sh 5301
+```
+
+It needs a seeded `--compose` launch on which the `import` journey has run, so the database holds an original import file, and a free `127.0.0.1:3000`. It proves the backup restores the way `docs/runbook.md` tells the operator to (#33, NFR-08). It runs `ops/backup.sh` against the launch's project, copies the dump out of the `dumps` volume, takes the project down with its volumes, runs `ops/restore.sh` into a fresh database, and brings the project up again with `compose.restore-test.yaml` laid on top, as in the restore test's temporary LXC: no cloudflared, the app also on `127.0.0.1:3000`, and the client address from the connection. Every table's row count and every original file's md5 must equal what they were before, migrate must exit 0, and a second restore must be refused. It ends with `RESTORE CHECK PASSED` or a `FAIL` line. Then drive `sign-in` and `map` on the same port to prove sign-in and the map on the restored database. The restored app ignores `cf-connecting-ip`, so relaunch before any other journey.
+
 ## Evidence
 
 Each drive writes `.verify/evidence/<UTC stamp>-<journey>/`: numbered screenshots per step, `trace.zip` (open with `pnpm exec playwright show-trace <path>`), `failure.png` on failure, and `summary.json` with `ok`, the steps, the noted facts and the error. The last line of output is `PASS` or `FAIL` with that path, and the exit code matches.
@@ -119,7 +127,7 @@ Proof standards:
 .claude/skills/verify/scripts/stop.sh 5301
 ```
 
-It kills only the session `launch.sh` started, by session id, drops that launch's database, and removes `.verify/run/5301`. On a `--compose` launch it runs `docker compose -p as-dashboard-verify-5301 down -v`, which removes only that project's containers, network and volume, and removes the image `as-dashboard:verify-5301`. It never touches `.verify/evidence`. Run it after every run, failed ones included. Delete old evidence by hand when it is no longer needed. `.verify/` is git-ignored.
+It kills only the session `launch.sh` started, by session id, drops that launch's database, and removes `.verify/run/5301`. On a `--compose` launch it runs `docker compose -p as-dashboard-verify-5301 down -v`, which removes only that project's containers, network and volumes (`db` and `dumps`), and removes the image `as-dashboard:verify-5301`. It never touches `.verify/evidence`. Run it after every run, failed ones included. Delete old evidence by hand when it is no longer needed. `.verify/` is git-ignored.
 
 ## Typical run
 
@@ -132,6 +140,7 @@ $S/launch.sh 5301 --built && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttl
 $S/launch.sh 5301 --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
 $S/launch.sh 5301 --compose && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttle && node $S/drive.mjs 5301 big-upload && $S/compose-checks.sh 5301; $S/stop.sh 5301
 $S/launch.sh 5301 --compose --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
+$S/launch.sh 5301 --compose && node $S/drive.mjs 5301 import && $S/restore-check.sh 5301 && node $S/drive.mjs 5301 sign-in && node $S/drive.mjs 5301 map; $S/stop.sh 5301
 ```
 
 The throttle journey blocks the viewer from its two IPs for 15 minutes, so relaunch before you run it again. It also expects the only viewer sign-in in the log, and `throttle-ipv6` signs the viewer in, so run `throttle` first on a launch. `throttle-queue` floods from a fresh IP each run and `throttle-ipv6` uses a fresh /64 each run, so each blocks only its own and can run again on the same launch. The other journeys sign in from `192.0.2.10` and are not affected.
@@ -145,3 +154,4 @@ When a ticket changes how the app is tested or run, change this skill in the sam
 - **#32, the Playwright flows.** Done. The CI suite lives in `tests/e2e/` with `playwright.config.ts` and runs with `pnpm test:e2e`: the sign-in, admin import and viewer-refused flows and the timing targets (NFR-14, NFR-15), on the built app and a database of its own (`as_dashboard_e2e`), in Chromium and Firefox, at 1280 px. It does not use `drive.mjs`, because a test runner gives it browser projects, a CI reporter and timing assertions. The two share one Playwright version (`@playwright/test`), the import file generator in `test-workbook.ts`, and the database helpers in `src/lib/server/db/local.ts` (`createDatabase`, `seedDatabase`, `dropDatabase`), which `database.mjs` calls. A change to the sign-in form, the import page or the map's markers can break both: run the journey here and `pnpm test:e2e`.
 
 `/maintain-verification-skill` audits the map against the app.
+- **#33, the nightly backup and the runbook.** Done: `ops/backup.sh`, `ops/restore.sh` and `compose.restore-test.yaml`, proved by `restore-check.sh`. The cron job and the Proxmox snapshots run only on the server and are not driven here.
