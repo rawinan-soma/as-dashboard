@@ -4,6 +4,26 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-10 · [#54](https://github.com/rawinan-soma/as-dashboard/pull/54) · closes #51
+
+**ภาษาไทย**
+
+- เอกสาร SRS และ TRD ทั้งฉบับไทยและอังกฤษ ไม่ระบุ Microsoft Edge ว่าเป็นเบราว์เซอร์ที่รองรับหรือที่ใช้ทดสอบแล้ว
+- เบราว์เซอร์ที่รองรับคือ Chrome และ Firefox รุ่นล่าสุด บนจอคอมพิวเตอร์กว้างอย่างน้อย 1280 px
+- การทดสอบ E2E รันบน Chromium และ Firefox ตามที่ชุดทดสอบทำอยู่แล้ว
+- เอกสารจึงตรงกับที่ตัดสินไว้ใน #23 และ #32 และเจ้าของ repo อนุมัติให้ตัด Edge ออก
+- SRS และ TRD ขึ้นเป็นเวอร์ชัน 0.10 จำนวนข้อกำหนดและคำถามไม่เปลี่ยน
+- โค้ดและการทำงานของระบบไม่เปลี่ยน ผู้ใช้และผู้ดูแลระบบไม่ต้องทำอะไร
+
+**English**
+
+- The SRS and TRD, in Thai and English, no longer name Microsoft Edge as a supported or tested browser.
+- The supported browsers are the latest Chrome and Firefox, on a computer screen at least 1280 px wide.
+- End-to-end tests run in Chromium and Firefox, as the test suite already does.
+- The documents now match the decision in #23 and #32, and the repo owner approved removing Edge.
+- The SRS and TRD move to version 0.10. The number of requirements and questions does not change.
+- The code and the system's behaviour do not change. Users and operators have nothing to do.
+
 ### 2026-12-10 · [#53](https://github.com/rawinan-soma/as-dashboard/pull/53) · closes #43
 
 **ภาษาไทย**
