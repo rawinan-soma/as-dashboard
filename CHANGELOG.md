@@ -4,6 +4,22 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-10 · [#53](https://github.com/rawinan-soma/as-dashboard/pull/53) · closes #43
+
+**ภาษาไทย**
+
+- แก้เอกสารออกแบบทางเทคนิค (TRD) ทั้งฉบับไทยและอังกฤษ: ส่วนที่อธิบายตัวจำกัดการเข้าสู่ระบบเคยบอกว่านับทุกครั้งที่พยายามเข้าสู่ระบบจาก IP หนึ่ง
+- ที่ถูกต้องคือนับเฉพาะครั้งที่เข้าสู่ระบบไม่สำเร็จ ทั้งต่อบัญชีและ IP และต่อ IP ตามที่ตัดสินไว้ใน OQ-21 และตามที่ระบบทำอยู่แล้ว
+- TRD และ SRS ขึ้นเป็นเวอร์ชัน 0.9 โดย SRS เปลี่ยนเพียงบรรทัดที่อ้างถึง TRD ไม่มีข้อกำหนดใดเปลี่ยน
+- การทำงานของระบบไม่เปลี่ยน ผู้ใช้และผู้ดูแลระบบไม่ต้องทำอะไร
+
+**English**
+
+- The technical design document (TRD), in Thai and English, is corrected. Its description of the sign-in limiter said it counted every sign-in attempt from an IP.
+- In fact it counts only failed sign-ins, per account and IP and per IP, as decided in OQ-21 and as the system already does.
+- The TRD and SRS move to version 0.9. The SRS changes only the line that names the TRD version. No requirement changes.
+- The system's behaviour does not change. Users and operators have nothing to do.
+
 ### 2026-12-10 · [#52](https://github.com/rawinan-soma/as-dashboard/pull/52) · closes #33
 
 **ภาษาไทย**

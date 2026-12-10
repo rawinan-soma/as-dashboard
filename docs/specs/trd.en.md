@@ -4,7 +4,7 @@
 |---|---|
 | **Document owner** | @rawinan-soma, tech lead (OQ-27) |
 | **Reviewers** | @rawinan-soma (OQ-27) |
-| **Version** | 0.8 |
+| **Version** | 0.9 |
 | **Date** | 2026-12-10 |
 | **Status** | Draft |
 | **Derived from** | [SRS](srs.en.md) v0.1 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); issues [#9](https://github.com/rawinan-soma/as-dashboard/issues/9), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#14](https://github.com/rawinan-soma/as-dashboard/issues/14), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the login prototype on branch `prototype/password-login` (#15) |
@@ -46,7 +46,7 @@ The system is one SvelteKit 2 application on Node 24, written in strict TypeScri
 | cloudflared | Carries the tunnel to the app's internal service name | `cloudflared` container in the Compose project (TD-17) | CI1, NFR-03 | Operator |
 | Session guard | On every request: reads the session cookie, checks idle and maximum age, checks the user still exists, reads the role, sends anyone without a valid session to sign-in | SvelteKit server hook (as in the prototype) (TD-07) | FR-03, FR-07, FR-25 | @rawinan-soma (OQ-27) |
 | Auth module | Sign-in, password setup links, password policy, argon2 hashing, token hashing | In-house code, `@node-rs/argon2` (TD-06) | FR-01, FR-02, FR-06, NFR-01, NFR-02 | @rawinan-soma (OQ-27) |
-| Rate limiter | Counts failed sign-ins per (account, IP) and attempts per IP in memory | In-house code (TD-08) | FR-04 | @rawinan-soma (OQ-27) |
+| Rate limiter | Counts failed sign-ins per (account, IP) and per IP in memory (OQ-21); details in TD-08 | In-house code (TD-08) | FR-04 | @rawinan-soma (OQ-27) |
 | User admin | Add and remove users, change roles, issue links, edit a user's real name and agency (FR-26), enforce the last-admin rule. An admin cannot remove or demote their own account; another admin must do it (OQ-19) | SvelteKit form actions, Valibot (TD-10) | FR-05 to FR-08, FR-26 | @rawinan-soma (OQ-27) |
 | Admin CLI command | Creates the first admin or a new link for an existing admin; prints the link only to the screen. Takes an email only: the admin's real name and agency stay empty until an admin fills them in (OQ-38, FR-26). Writes no audit entry (OQ-07) | Node script run inside the app container (as in the prototype) (TD-09) | FR-09 | @rawinan-soma (OQ-27) |
 | Import service | Reads the `.xlsx`, finds sheet pairs, checks every row, replaces present sample types and stores the original file in one transaction; lists earlier files for download. Extra checks: coordinates inside Thailand, no negative value, no future date, no duplicate code within a file, and the file size and row limits (OQ-20, OQ-12). A rejected file is neither stored nor logged (OQ-23). To import an earlier file again, the admin downloads it and uploads it as a new import (OQ-24, OQ-41) | ExcelJS, Valibot, Drizzle ORM (TD-10, TD-11, TD-12) | FR-10 to FR-13, NFR-11 | @rawinan-soma (OQ-27) |
@@ -254,3 +254,4 @@ There is no monitoring or alerting (OQ-35). The table records what exists.
 | 0.6 | 2026-12-10 | Craftman (AI agent) | Recorded the repo owner's decision on #44: TD-08 says 20 failed sign-ins in 15 minutes from one IP block that IP for 15 minutes, as the code already does. |
 | 0.7 | 2026-12-10 | Craftman (AI agent) | Recorded the repo owner's decision on #45: TD-08 says at most 10 attempts from one IP wait behind the one in progress and one that waits 30 seconds is refused, both with the throttled refusal and a wait of 1 minute, before the password check and with no failure counted. |
 | 0.8 | 2026-12-10 | Craftman (AI agent) | Recorded the repo owner's decision on #46: TD-08 says the pair count, the per-IP count and the queue count an IPv6 address as its /64 network, and an IPv4 address or an IPv4-mapped IPv6 address as that IPv4 address. |
+| 0.9 | 2026-12-10 | Craftman (AI agent) | Fixed the §2 rate limiter row (#43): it said the limiter counted every attempt from an IP, but OQ-21, TD-08 and the code count failed sign-ins only. The row now says failed sign-ins per (account, IP) and per IP, cites OQ-21, and points to TD-08 for the details. |
