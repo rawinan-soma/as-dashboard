@@ -1,0 +1,179 @@
+% Executive summary slides for the arsenic map dashboard (pilot release, spec #23)
+% Same content as docs/executive-summary.en.md
+% Compile: latexmk -lualatex slides.en.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{morakot}
+\directlua{luaotfload.add_fallback("mklatin",{"Noto Sans:mode=harf;"})}
+\setsansfont{Noto Sans Thai}[Script=Thai,RawFeature={fallback=mklatin}]
+\babelfont{sf}[Script=Thai,RawFeature={fallback=mklatin}]{Noto Sans Thai}
+\renewcommand\mksectionlabel{Part}
+
+\title[{Arsenic map dashboard}]{The arsenic map dashboard is ready for the pilot}
+\subtitle{Executive summary: a real database, real sign-in, and installation on the project's server}
+\institute[{as-dashboard}]{as-dashboard project (spec \#23)}
+\author{Document-writer\enskip|\enskip written from the code on dev}
+\date{10 December 2026}
+
+\begin{document}
+
+\mktitleframe
+
+\begin{frame}{Overview}{What the system is}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.36\textwidth}
+      {\large\color{mkInk}One map with all four kinds of arsenic results, for authorized users only\par}
+    \column{0.58\textwidth}
+      \begin{itemize}\setlength\itemsep{1mm}
+        \item Villages, water, aquatic animals and sediment on one map
+        \item Each result judged only by its own Thai standard
+        \item Only people an admin added can sign in
+        \item Data in a real database, safe across restarts
+        \item Installed, backed up and restored from a runbook
+      \end{itemize}
+  \end{columns}
+  \vfill
+  \mknote{Summary}{Ready for the pilot, after the merge and the first real install}
+\end{frame}
+
+\mksectionnote{What the old system lacked, and what this work changed}
+\section{Problem and change}
+
+\begin{frame}{Before and after this work}{Every screen existed, but nothing behind them was real}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{mkcard}[height=52mm]
+        \mktag{Before}\par\vskip 1.5mm
+        \mkh{Could not hold real data}
+        \begin{itemize}\small
+          \item Data was lost on every restart
+          \item No real sign-in: anyone could see data
+          \item No database, checks or backups
+        \end{itemize}
+        \tcblower Not usable with real data
+      \end{mkcard}
+    \column{0.48\textwidth}
+      \begin{mkcard}[mkdark,height=52mm]
+        \mktag{After}\par\vskip 1.5mm
+        \mkh{Ready for the pilot}
+        \begin{itemize}\small
+          \item Data and the action log in a database
+          \item Real sign-in, guessing limited
+          \item One-command install, nightly backup
+        \end{itemize}
+        \tcblower Real data after a passed restore test
+      \end{mkcard}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How the system works}{About 30 viewers, 1 to 3 admins, and the operator}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.25\textwidth}\mkstep{1}{Install}{The operator installs it and creates the first admin}{Operator}
+    \column{0.25\textwidth}\mkstep{2}{Add users}{The admin adds people and sends one-time links}{Admin}
+    \column{0.25\textwidth}\mkstep{3}{Import data}{An Excel file replaces data in full, or is rejected}{Admin}
+    \column{0.25\textwidth}\mkstep{4}{Read the map}{Viewers read the map, chart and history}{Viewer}
+  \end{columns}
+  \vfill
+  \mknote{Every night}{The server saves a database copy, and the snapshot keeps it}
+\end{frame}
+
+\mksectionnote{Target figures and how the data is protected}
+\section{Benefits and security}
+
+\begin{frame}{Measurable benefits}{Automatic tests check them on every change, with made-up data}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.315\textwidth}\mkkpi[mkdark,height=50mm]{3}{seconds: the map with 800 places shows}{Not yet measured with real pilot data}
+    \column{0.315\textwidth}\mkkpi[height=50mm]{60}{seconds: check or import a 10 MB file}{An Excel file of 50,000 rows, each time}
+    \column{0.315\textwidth}\mkkpi[height=50mm]{7}{newest database copies kept}{Backed up nightly. Restore tested with made-up data}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How the data is protected}{Village counts are sensitive}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.315\textwidth}
+      \begin{mkcard}[height=46mm]
+        \mknum{1}\par\vskip 1.5mm
+        \mkh{Everyone signs in}
+        {\footnotesize Every page needs a valid session. It ends after 8 hours unused or 7 days\par}
+        \tcblower Removal takes effect at once
+      \end{mkcard}
+    \column{0.315\textwidth}
+      \begin{mkcard}[height=46mm]
+        \mknum{2}\par\vskip 1.5mm
+        \mkh{Passwords and links}
+        {\footnotesize Guessing is limited. No readable passwords. A setup link works once, for 72 hours\par}
+        \tcblower Blocks the guesser only
+      \end{mkcard}
+    \column{0.315\textwidth}
+      \begin{mkcard}[height=46mm]
+        \mknum{3}\par\vskip 1.5mm
+        \mkh{Log and way in}
+        {\footnotesize Nobody can edit the action log. The only way in is the Cloudflare tunnel\par}
+        \tcblower GitHub has no server key
+      \end{mkcard}
+  \end{columns}
+  \vfill
+  {\scriptsize Legal basis: not stated in the project's documents. Confirm it with the data owner before real data goes in.\par}
+\end{frame}
+
+\mksectionnote{Risks, requests and next steps}
+\section{Risks and decisions}
+
+\begin{frame}{Key risks}{The repo owner accepted each one, except the untested setup}
+  \vskip 1mm
+  \renewcommand\arraystretch{1.35}\scriptsize
+  \begin{tabular}{p{0.50\textwidth}p{0.11\textwidth}p{0.29\textwidth}}
+    \mkthead \mkth{Risk} & \mkth{Level} & \mkth{Response} \\
+    Backups stay on site and are not encrypted & High & Accepted. No off-site copy \\
+    \mkalt The full setup has not run on the real server or a real tunnel & Medium & First install follows the runbook's checks \\
+    Cloudflare can read all traffic & Medium & Accepted \\
+    \mkalt When the tunnel is down, nobody can reach the app, and nothing alerts & Not rated & Services restart; weekly check \\
+    Red-green colour-blind users may confuse status colours & Medium & Marker shape still shows the type \\
+    \mkalt Deleted files may be recoverable after the pilot & Medium & Delete the server, snapshots and tunnel \\
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Decisions and support requested}{Each item can be acted on now}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \begin{mkcard}[mkdark,height=54mm]
+        \mktag{Repo owner}\par\vskip 1.5mm
+        \begin{enumerate}\small
+          \item Merge the pilot release into main
+          \item After the first green build, set the package Public
+          \item Confirm the legal basis
+          \item Set the pilot's milestone dates
+        \end{enumerate}
+      \end{mkcard}
+    \column{0.48\textwidth}
+      \begin{mkcard}[height=54mm]
+        \mktag{Operator}\par\vskip 1.5mm
+        \begin{enumerate}\small
+          \item First install and tunnel, per the runbook
+          \item Install the backup job and snapshot
+          \item Check Cloudflare Pseudo IPv4
+          \item Pass a restore test before real data
+        \end{enumerate}
+      \end{mkcard}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Current status and next steps}{Milestone dates are not yet set}
+  \vskip 2mm
+  \renewcommand\arraystretch{1.5}\small
+  \begin{tabular}{p{0.55\textwidth}p{0.33\textwidth}}
+    \mkthead \mkth{Milestone} & \mkth{Status} \\
+    All screens built & Done (December 2026) \\
+    \mkalt Database, sign-in and deployment (spec \#23) & Done, waiting for merge into main \\
+    First install on the real server and restore test & Not yet set \\
+    \mkalt Real data goes in and the pilot starts & Not yet set \\
+  \end{tabular}
+  \vfill
+  \mknote{Not yet tested}{a tunnel with a real token, starting on the real server, the backup cron job, and Pseudo IPv4}
+\end{frame}
+
+\mkclosingframe{Thank you}{The full documents are in the as-dashboard repo}{%
+  \mkcontact{Summary}{docs/executive-summary.en.md}
+  \mkcontact{Runbook}{docs/runbook.md}
+  \mkcontact{Changes}{CHANGELOG.md}}
+
+\end{document}
