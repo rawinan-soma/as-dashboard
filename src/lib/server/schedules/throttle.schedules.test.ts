@@ -45,6 +45,8 @@ interface Seen {
 	verified: number[];
 	/** The ops that have their answer. */
 	finished: number[];
+	/** How many queue wait timers are running. */
+	timers: number;
 }
 
 let throttle = new SignInThrottle();
@@ -220,7 +222,8 @@ const scenarioOf = (spec: Spec): Scenario<Seen> => ({
 	observe: async () => ({
 		counts: throttle.counts(),
 		verified: [...verified].sort(),
-		finished: [...finished].sort()
+		finished: [...finished].sort(),
+		timers: timers.size
 	})
 });
 
@@ -319,13 +322,9 @@ function checkStraight(
  */
 function queueRefusals(spec: Spec, run: ScheduleRun<Seen>): Set<number> {
 	const refused = new Set<number>();
-	const called: number[] = [];
 	run.schedule.forEach((choice, step) => {
 		if (choice.kind !== 'call') return;
-		const prior = step === 0 ? null : run.quiets[step - 1];
-		const waiting = called.filter(
-			(op) => !prior?.seen.finished.includes(op) && !prior?.held.includes(op)
-		);
+		const waiting = waitingBefore(run, step);
 		const current = spec.ops[choice.op];
 		if (!isAttempt(current)) {
 			for (const op of waiting) refused.add(op);
@@ -333,9 +332,17 @@ function queueRefusals(spec: Spec, run: ScheduleRun<Seen>): Set<number> {
 			const sameIp = waiting.filter((op) => (spec.ops[op] as Attempt).ip === current.ip);
 			if (sameIp.length >= (spec.queueLimit ?? QUEUE_RULE.limit)) refused.add(choice.op);
 		}
-		called.push(choice.op);
 	});
 	return refused;
+}
+
+/** The ops waiting in a queue just before `step`: called, not finished and not held in a check. */
+function waitingBefore(run: ScheduleRun<Seen>, step: number): number[] {
+	const prior = step === 0 ? null : run.quiets[step - 1];
+	return run.schedule
+		.slice(0, step)
+		.flatMap((choice) => (choice.kind === 'call' ? [choice.op] : []))
+		.filter((op) => !prior?.seen.finished.includes(op) && !prior?.held.includes(op));
 }
 
 function checkSchedule(
@@ -352,6 +359,12 @@ function checkSchedule(
 			new Set(ips).size,
 			`one verification at a time per IP, after step ${step + 1} of: ${where}`
 		).toBe(ips.length);
+	});
+	run.quiets.forEach(({ seen }, step) => {
+		expect(
+			seen.timers,
+			`one wait timer per waiting attempt, after step ${step + 1} of: ${where}`
+		).toBe(waitingBefore(run, step + 1).length);
 	});
 	const pending = run.results.flatMap((r, op) => (r.status === 'pending' ? [ops[op].label] : []));
 	expect(pending, `every attempt finished in: ${where}`).toEqual([]);

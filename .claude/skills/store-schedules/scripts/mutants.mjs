@@ -110,14 +110,14 @@ const MUTANTS = [
 		file: THROTTLE,
 		from: '\t\t\t\tlane.splice(lane.indexOf(start), 1);\n',
 		to: '',
-		breaks: /throttled for 1 minute before verification|reached verification as one at a time/
+		breaks: /every attempt finished|throttled for 1 minute before verification|reached verification as one at a time/
 	},
 	{
 		name: 'an attempt that got its turn keeps its wait timer',
 		file: THROTTLE,
 		from: '\t\t\t\tcancel();\n\t\t\t\tresolve(true);',
 		to: '\t\t\t\tresolve(true);',
-		breaks: /every attempt finished|the queue lets in got the answer/
+		breaks: /one wait timer per waiting attempt/
 	},
 	{
 		name: 'the throttle records a failure before verification ends',
