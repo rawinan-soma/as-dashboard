@@ -8,7 +8,7 @@
 | **Date** | 2026-12-10 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
 | **Derived from** | [PRD](prd.en.md) v0.3 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
-| **Feeds** | [TRD](trd.en.md) v0.8, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
+| **Feeds** | [TRD](trd.en.md) v0.9, [Backend Schema](backend-schema.en.md) v0.2, [App Flow](app-flow.en.md) v0.6, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n), a closed issue (#n) or a question the repo owner answered (OQ-nn, §6.4), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.

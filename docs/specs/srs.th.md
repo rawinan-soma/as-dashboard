@@ -8,7 +8,7 @@
 | **วันที่** | 2026-12-10 |
 | **สถานะ** | Draft SRS นี้ไม่เพิ่มความต้องการใดที่ PRD หรือ issue ที่ปิดแล้วไม่รองรับ |
 | **มาจาก** | [PRD](prd.th.md) v0.3 (Draft; คำสั่ง `complete-document` ของเจ้าของ repo คือการอนุญาตให้เขียนต่อจาก Draft); [`GLOSSARY.md`](../../GLOSSARY.md) บน `main` ที่ 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) ถึง [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); แม่แบบนำเข้าที่ยืนยันใน [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); คำตอบของเจ้าของ repo ต่อคำถามที่ยังเปิดอยู่ 2026-12-09 (§6.4) |
-| **เอกสารที่มาจากเอกสารนี้** | [TRD](trd.th.md) v0.8, [Backend Schema](backend-schema.th.md) v0.2, [App Flow](app-flow.th.md) v0.6 ทั้งหมดเป็น Draft |
+| **เอกสารที่มาจากเอกสารนี้** | [TRD](trd.th.md) v0.9, [Backend Schema](backend-schema.th.md) v0.2, [App Flow](app-flow.th.md) v0.6 ทั้งหมดเป็น Draft |
 | **ลำดับความถูกต้อง** | issues ที่ปิดแล้วเก็บการตัดสินใจ `GLOSSARY.md` คือ glossary หลัก **ถ้า SRS นี้ขัดกับข้อใดข้อหนึ่ง ข้อนั้นถูก และความขัดแย้งนั้นเป็นข้อผิดพลาดของเอกสารนี้: ให้แจ้ง** ถ้า issues กับ glossary ขัดกันเอง SRS นี้เปิด OQ และไม่เลือกข้างใด |
 
 > **เอกสารนี้ไม่แต่งเติมสิ่งใด** ทุกความต้องการด้านล่างสืบย้อนไปยัง user story ของ PRD (US-nn) ข้อในขอบเขตของ PRD (S-n) issue ที่ปิดแล้ว (#n) หรือคำถามที่เจ้าของ repo ตอบแล้ว (OQ-nn, §6.4) และระบุที่มาไว้บนความต้องการนั้น สิ่งที่ยังไม่ได้ตัดสินจริงๆ อยู่ใน §6.4 คำถามที่ยังเปิดอยู่ ไม่ใช่การเดา
