@@ -47,7 +47,7 @@ docker compose version
 
 ### 1.2 Copy the project files
 
-The LXC needs these files from the repository, taken at the same commit as the image you will run: `compose.yaml`, `compose.restore-test.yaml`, `docker/db-init/`, `ops/`, `.env.example` and this runbook. Nothing is built on the server. Put them in `/opt/as-dashboard`.
+The LXC needs these files from the repository, taken at the same commit as the image you will run: `compose.yaml`, `compose.restore-test.yaml`, `docker/db-init/`, `ops/`, `.env.example` and this runbook, for reading: record results in the repository copy (see [Records](#records)). Nothing is built on the server. Put them in `/opt/as-dashboard`.
 
 ### 1.3 Write `.env`
 
@@ -163,7 +163,7 @@ ops/restore.sh /root/<the dump>
 docker compose up -d
 ```
 
-`ops/restore.sh` restores only into a new, empty database and refuses one that holds tables.
+`ops/restore.sh` restores only into a new, empty database and refuses one that holds tables, with exit code 3.
 
 After a major change, such as a new PostgreSQL major version in `compose.yaml`, run the restore test again (NFR-08).
 
@@ -205,7 +205,7 @@ The restored LXC is a copy of production, with the production tunnel token. If i
    docker compose ps -a
    ```
 
-   `ops/restore.sh` prints how many users and original import files it restored. Compare them with production: **LXC 210** `docker compose exec db psql -U as_dashboard_owner -d as_dashboard -c 'select count(*) from authorized_users' -c 'select count(*) from imports'`. A dump is from 02:00, so a user or import added since then is not in it.
+   `ops/restore.sh` prints how many authorized users and original import files it restored. Compare them with production: **LXC 210** `docker compose exec db psql -U as_dashboard_owner -d as_dashboard -c 'select count(*) from authorized_users' -c 'select count(*) from imports'`. A dump is from 02:00, so a user or import added since then is not in it.
 
 4. **host.** Bring the network up: `pct set 290 --net0 name=eth0,bridge=vmbr0,ip=192.0.2.90/24,gw=192.0.2.1,link_down=0`.
 5. On your own computer, forward a port and open the app: `ssh -L 3000:127.0.0.1:3000 root@192.0.2.90`, then `http://localhost:3000`.
@@ -213,7 +213,7 @@ The restored LXC is a copy of production, with the production tunnel token. If i
    - **The map shows data:** the map shows the places of the latest import.
    - **The original files are present:** on the Import page, every import in the history has its file. Download the newest and open it.
 6. **host.** Remove the temporary LXC and the copies: `pct stop 290 && pct destroy 290 --purge`. Delete `/root/<dump>` on `210` if you copied one there.
-7. Record the date, the snapshot and the result in [Records](#records).
+7. Record the date, the snapshot and the result in [Records](#records), in the repository.
 
 The developer's machine runs the same backup and restore, with made-up data, through the verify skill's `restore-check.sh`.
 
@@ -240,9 +240,12 @@ NFR-04, no real data or secret in the repository or the image:
 
 - **LXC.** `stat -c '%a %U' .env` prints `600 root`.
 - **LXC.** `docker image inspect <image in compose.yaml> --format '{{json .Config.Env}}'` lists no password, token or `DATABASE_URL`.
+- **Image layers.** On a developer's machine with the repository checked out, pull the image `compose.yaml` names and scan every layer: `docker pull <image in compose.yaml>`, then `.claude/skills/verify/scripts/scan-image.sh <image in compose.yaml> <empty scratch folder>`. It unpacks each layer and fails when one holds a `.env` file, a key, a data file, a database data folder or run state; on success it prints what `/app` holds. Never pass it the production passwords: they stay on the LXC, and CI builds the image from the repository alone. The developer's `compose-checks.sh` runs the same scan on every image built from a branch.
 - In the repository, `.env` is in `.gitignore`; issues, branches, fixtures and tests hold no real results, real coordinates, real emails or secrets.
 
 Also check, from SRS §6.5: `ADDRESS_HEADER` is `cf-connecting-ip` and `ORIGIN` is the real https address (1.6).
+
+Record each review in [Records](#records).
 
 ## 8. When sign-in misbehaves
 
@@ -268,6 +271,8 @@ Delete all real data with these five steps, in order (NFR-07). Record each date 
 
 ## Records
 
+The authoritative copy of these tables is this file in the repository, not the copy on the LXC: the LXC copy goes with the LXC at deletion step 2, and these rows are the evidence for NFR-06, NFR-07 and NFR-08. Record a row with a pull request to the repository, with dates and role names only.
+
 ### Cloudflare
 
 | Date checked | Pseudo IPv4 setting | Checked by (role) |
@@ -279,6 +284,12 @@ Delete all real data with these five steps, in order (NFR-07). Record each date 
 | Date | Snapshot restored | Image tag | Sign-in works | Map shows data | Original files present | Result | By (role) |
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
+
+### Review checks (NFR-03 and NFR-04)
+
+| Date | Image tag | NFR-03 result | NFR-04 result (including the layer scan) | Checked by (role) |
+|---|---|---|---|---|
+| | | | | |
 
 ### Deletion (NFR-07)
 

@@ -4,9 +4,9 @@ The operator's nightly backup and its restore, as `docs/runbook.md` describes th
 
 ## Sub-features
 
-- `backup-dump` writes a whole dump under a `.partial` name, renames it once `pg_dump` succeeds, and keeps the newest `BACKUP_KEEP` (default 7).
+- `backup-dump` writes a whole dump under a `.partial` name, renames it once `pg_dump` succeeds, keeps the newest `BACKUP_KEEP` (default 7), and ends with the line `dump: <file name>`.
 - `restore-fresh` restores a dump into a fresh database; migrate then exits 0 with nothing to apply.
-- `restore-refuse` refuses to restore onto a database that holds tables.
+- `restore-refuse` refuses to restore onto a database that holds tables, with exit code 3.
 - `restore-same-data` keeps every table's row count and every original file's bytes.
 - `restore-test-overlay` leaves cloudflared out and serves the app on `127.0.0.1:3000` without `cf-connecting-ip`.
 

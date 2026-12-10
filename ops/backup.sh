@@ -7,6 +7,7 @@
 # every table, the original import files among them (TD-12). It is written under a .partial name
 # and renamed only once pg_dump succeeds, so a file ending in .dump is always a whole dump. Only the
 # newest BACKUP_KEEP dumps (default 7) stay in the volume; the snapshots keep older nights.
+# On success the last line is `dump: <file name>`.
 # Run it from anywhere: it uses the Compose project in the folder above this script.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -18,9 +19,10 @@ docker compose exec -T db sh -eu -c '
 	umask 077
 	file=/dumps/$1 keep=$2
 	trap "rm -f \"$file.partial\"" EXIT
-	pg_dump --username=as_dashboard_owner --dbname=as_dashboard --format=custom --file="$file.partial"
+	pg_dump --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --format=custom --file="$file.partial"
 	mv "$file.partial" "$file"
 	ls -1t /dumps/as_dashboard-*.dump | tail -n +$((keep + 1)) | xargs -r rm -f --
 	echo "$(ls -l "$file" | awk "{ print \$5 }") bytes; kept: $(ls /dumps/as_dashboard-*.dump | wc -l) dumps"
 ' sh "$name" "$keep"
 echo "$(date -Is) backup $name: done"
+echo "dump: $name"
