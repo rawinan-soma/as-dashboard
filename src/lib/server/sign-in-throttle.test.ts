@@ -57,7 +57,7 @@ describe('SignInThrottle', () => {
 
 		/** A password check that answers only when its `answer` is called. */
 		const held = () => {
-			let answer = (_: string | null) => {};
+			let answer: (value: string | null) => void = () => {};
 			const check = () => new Promise<string | null>((resolve) => (answer = resolve));
 			return { check, answer: (value: string | null) => answer(value) };
 		};

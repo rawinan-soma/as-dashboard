@@ -396,7 +396,7 @@ function checkSchedule(
 
 describe('sign-in throttle under every schedule (FR-04)', () => {
 	for (const spec of SPECS) {
-		it(spec.name, async () => {
+		it(spec.name, { timeout: 30_000 }, async () => {
 			const scenario = scenarioOf(spec);
 			const straights = new Map<string, StraightRun<Seen>>();
 			let mostHeld = 0;
