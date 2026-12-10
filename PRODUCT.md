@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Decided in the TRD (`docs/specs/trd.en.md` §3, TD-01 to TD-21): SvelteKit 2 + Svelte 5 on Node 24, strict TypeScript, Tailwind CSS v4 + daisyUI 5, Leaflet 1.9 in a hand-written Svelte component, hand-written SVG charts with `d3-scale` and `d3-brush`. No code exists yet.
+Decided in the TRD (`docs/specs/trd.en.md` §3, TD-01 to TD-21): SvelteKit 2 + Svelte 5 on Node 24, strict TypeScript, Tailwind CSS v4 + daisyUI 5, Leaflet 1.9 in a hand-written Svelte component, hand-written SVG charts with `d3-scale` and `d3-brush`. The app is built on `dev` (spec #23): data lives in PostgreSQL through Drizzle, users sign in with email and password, and the pilot deployment (Docker Compose behind Cloudflare Tunnel, nightly backups, operator runbook in `docs/runbook.md`) is ready but not yet run on the real server.
 
 ## Users
 
@@ -29,7 +29,7 @@ A map that refuses to over-claim. Each sample type is judged only against its ow
 
 ## Operating Context
 
-- Desktop browsers only (latest Chrome, Edge, Firefox), screens at least 1280 px wide. No phone support in the pilot.
+- Desktop browsers only (latest Chrome and Firefox), screens at least 1280 px wide. No phone support in the pilot.
 - Thai UI only; dates in the Buddhist era (พ.ศ.), times in Asia/Bangkok.
 - One map page with layer toggles, a monthly bar chart with a range brush, a side panel with per-type lists (worst first) and place history. No popups; history lives in the side panel.
 - Admins prepare data outside the app in a fixed Excel template (two sheets per sample type) and upload it; an import replaces each present sample type wholesale or rejects the whole file.
