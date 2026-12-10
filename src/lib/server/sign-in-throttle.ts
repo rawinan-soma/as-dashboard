@@ -5,7 +5,9 @@
  *
  * Attempts from one IP run one after another: a sign-in awaits password verification between
  * reading the counts and recording its failure, so a burst of concurrent guesses would otherwise
- * all pass the check before any failure counts.
+ * all pass the check before any failure counts. At most `QUEUE_RULE.limit` attempts from one IP
+ * wait behind the one in progress, and none waits longer than `QUEUE_RULE.waitMs` for its turn, so
+ * a flood or a password check that never settles cannot hold requests in memory without end.
  */
 
 import { normalEmail } from './email';
@@ -31,6 +33,10 @@ export const IP_RULE: ThrottleRule = {
 	windowMs: 15 * MINUTE_MS,
 	blockMs: 15 * MINUTE_MS
 };
+
+/** 10 attempts from one IP may wait behind the one in progress, each for up to 30 seconds. */
+export const QUEUE_RULE = { limit: 10, waitMs: 30_000 };
+export type QueueRule = typeof QUEUE_RULE;
 
 /** One key's failures inside the window, oldest first, and when its block ends (0: none). */
 export interface Count {
@@ -76,6 +82,9 @@ class Counter {
 	}
 }
 
+/** The key that groups an IP's attempts in the queue and its failures in the per-IP count. */
+export const ipKey = (ip: string) => ip;
+
 /** The key of one (account, IP) pair: the lower-cased email and the IP. */
 export const pairKey = (email: string, ip: string) => `${normalEmail(email)} ${ip}`;
 
@@ -86,17 +95,37 @@ export type ThrottledAnswer<T> =
 
 const waitMinutes = (until: number, now: number) => Math.ceil((until - now) / MINUTE_MS);
 
+/** The answer to an attempt the queue turns away: the throttled refusal with a wait of 1 minute. */
+const QUEUE_REFUSAL = { kind: 'throttled', waitMinutes: 1 } as const;
+
+/** Starts a timer that calls `fire` after `ms`, and returns what cancels it. */
+export type StartTimer = (ms: number, fire: () => void) => () => void;
+
+const startRealTimer: StartTimer = (ms, fire) => {
+	const timer = setTimeout(fire, ms);
+	return () => clearTimeout(timer);
+};
+
+/** The attempts from one IP that wait for the one in progress, oldest first. */
+type Lane = (() => void)[];
+
 export class SignInThrottle {
 	private readonly pairs = new Counter(PAIR_RULE);
 	private readonly ips = new Counter(IP_RULE);
-	/** The last attempt queued for each IP. */
-	private readonly queues = new Map<string, Promise<unknown>>();
+	/** An IP has a lane while one of its attempts is in progress. */
+	private readonly lanes = new Map<string, Lane>();
+
+	constructor(
+		private readonly queue: QueueRule = QUEUE_RULE,
+		private readonly startTimer: StartTimer = startRealTimer
+	) {}
 
 	/**
 	 * Runs `signIn` unless the pair or the IP is blocked, and counts it as a failure when it returns
 	 * null. A blocked attempt never reaches `signIn`, so the right password is refused too, and it
 	 * does not count. The failure that starts a block is answered as throttled. An error from
-	 * `signIn` counts as nothing.
+	 * `signIn` counts as nothing. An attempt the queue turns away, because it is full or the wait ran
+	 * out, is answered as throttled for 1 minute, never reaches `signIn` and counts nothing.
 	 */
 	attempt<T>(
 		email: string,
@@ -104,17 +133,37 @@ export class SignInThrottle {
 		now: Date,
 		signIn: () => Promise<T | null>
 	): Promise<ThrottledAnswer<T>> {
-		const run = (this.queues.get(ip) ?? Promise.resolve()).then(() =>
-			this.decide(pairKey(email, ip), ip, now.getTime(), signIn)
-		);
-		const tail = run.then(
-			() => {},
-			() => {}
-		);
-		this.queues.set(ip, tail);
-		void tail.then(() => {
-			if (this.queues.get(ip) === tail) this.queues.delete(ip);
+		const key = ipKey(ip);
+		const decide = () => this.decide(pairKey(email, ip), key, now.getTime(), signIn);
+		const lane = this.lanes.get(key);
+		if (!lane) {
+			this.lanes.set(key, []);
+			return this.turn(key, decide);
+		}
+		if (lane.length >= this.queue.limit) return Promise.resolve(QUEUE_REFUSAL);
+		const started = new Promise<boolean>((resolve) => {
+			const start = () => {
+				cancel();
+				resolve(true);
+			};
+			const cancel = this.startTimer(this.queue.waitMs, () => {
+				lane.splice(lane.indexOf(start), 1);
+				resolve(false);
+			});
+			lane.push(start);
 		});
+		return started.then((ok) => (ok ? this.turn(key, decide) : QUEUE_REFUSAL));
+	}
+
+	/** Runs an attempt whose turn it is, then starts the next waiting one or closes the lane. */
+	private turn<T>(key: string, decide: () => Promise<T>): Promise<T> {
+		const run = decide();
+		const next = () => {
+			const start = this.lanes.get(key)!.shift();
+			if (start) start();
+			else this.lanes.delete(key);
+		};
+		run.then(next, next);
 		return run;
 	}
 
