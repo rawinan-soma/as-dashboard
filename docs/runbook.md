@@ -277,19 +277,19 @@ The authoritative copy of these tables is this file in the repository, not the c
 
 | Date checked | Pseudo IPv4 setting | Checked by (role) |
 |---|---|---|
-| | | |
+| 2026-12-10 | Off | operator |
 
 ### Restore tests
 
 | Date | Snapshot restored | Image tag | Sign-in works | Map shows data | Original files present | Result | By (role) |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 2026-12-11 | vzdump-lxc-210-2026_12_11-03_00_05 (dump 20261210T190001Z) | sha-47e1cc9 | yes | yes | yes | pass | operator |
 
 ### Review checks (NFR-03 and NFR-04)
 
 | Date | Image tag | NFR-03 result | NFR-04 result (including the layer scan) | Checked by (role) |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-11 | sha-47e1cc9 | pass | pass | operator |
 
 ### Deletion (NFR-07)
 
