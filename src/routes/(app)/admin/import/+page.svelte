@@ -46,6 +46,7 @@
 	const placesUnit: Record<DataKind, string> = {
 		village: 'หมู่บ้าน',
 		water: 'จุด',
+		water_supply: 'ระบบ',
 		aquatic_animal: 'จุด',
 		sediment: 'จุด'
 	};

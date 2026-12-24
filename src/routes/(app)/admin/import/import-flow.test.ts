@@ -61,7 +61,13 @@ describe('import page', () => {
 			replaced: ['village']
 		});
 		const { current, history } = await pageData();
-		expect(current.map((k) => k.kind)).toEqual(['village', 'water', 'aquatic_animal', 'sediment']);
+		expect(current.map((k) => k.kind)).toEqual([
+			'village',
+			'water',
+			'water_supply',
+			'aquatic_animal',
+			'sediment'
+		]);
 		expect(current[0].count).toEqual({ places: 2, results: 3 });
 		expect(current[1].importedAt).toBeNull();
 		expect(current[0].importedAt).toBe(NOW.toISOString());

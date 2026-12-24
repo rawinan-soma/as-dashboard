@@ -1,6 +1,6 @@
 import type { IsoDate, YearMonth } from './dates';
 
-export const SAMPLE_MEDIA = ['water', 'aquatic_animal', 'sediment'] as const;
+export const SAMPLE_MEDIA = ['water', 'water_supply', 'aquatic_animal', 'sediment'] as const;
 export type SampleMedium = (typeof SAMPLE_MEDIA)[number];
 
 export const DATA_KINDS = ['village', ...SAMPLE_MEDIA] as const;

@@ -52,7 +52,7 @@ const everything = async () => ({
 describe('data store on PostgreSQL', () => {
 	it('holds nothing on a fresh database, and the map is empty', async () => {
 		expect(await currentKinds()).toEqual(
-			['village', 'water', 'aquatic_animal', 'sediment'].map((kind) => ({
+			['village', 'water', 'water_supply', 'aquatic_animal', 'sediment'].map((kind) => ({
 				kind,
 				count: { places: 0, results: 0 },
 				importedAt: null

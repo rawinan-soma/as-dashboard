@@ -38,6 +38,7 @@ describe('a file that passes every check', () => {
 		expect(counts).toEqual({
 			village: [2, 3],
 			water: [2, 3],
+			water_supply: [2, 3],
 			aquatic_animal: [1, 2],
 			sediment: [1, 1]
 		});
@@ -294,12 +295,18 @@ describe('the blank template', () => {
 		const result = await checkFile('import-template.xlsx', await buildTemplate(), today);
 		expect(result.step).toBe('rejected');
 		if (result.step !== 'rejected') return;
-		for (const sheet of ['village', 'water_site', 'aquatic_animal_site', 'sediment_site']) {
+		for (const sheet of [
+			'village',
+			'water_site',
+			'water_supply_site',
+			'aquatic_animal_site',
+			'sediment_site'
+		]) {
 			expect(result.message).toContain(sheet);
 		}
 	});
 
-	it('has the guide sheet then the eight sheets, headers on row 2 and panes frozen at A3', async () => {
+	it('has the guide sheet then the ten sheets, headers on row 2 and panes frozen at A3', async () => {
 		const workbook = new ExcelJS.Workbook();
 		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
 		expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
@@ -308,6 +315,8 @@ describe('the blank template', () => {
 			'village_screening',
 			'water_site',
 			'water',
+			'water_supply_site',
+			'water_supply',
 			'aquatic_animal_site',
 			'aquatic_animal',
 			'sediment_site',

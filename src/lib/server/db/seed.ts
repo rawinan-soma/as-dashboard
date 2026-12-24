@@ -22,6 +22,7 @@ const medium = (m: SampleMedium) => ({
 export const district: Dataset = {
 	village: { places: fixture.villages, results: fixture.villageScreenings },
 	water: medium('water'),
+	water_supply: medium('water_supply'),
 	aquatic_animal: medium('aquatic_animal'),
 	sediment: medium('sediment')
 };

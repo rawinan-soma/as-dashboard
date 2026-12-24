@@ -59,15 +59,25 @@ const col = (
 	choices?: readonly string[]
 ): ColumnSpec => ({ name, required, cell, format, description, ...(choices ? { choices } : {}) });
 
-const SITE_LIST = [
-	col('site_code', true, 'code', 'ข้อความ', 'รหัสจุดเก็บ ห้ามซ้ำใน sheet นี้ จุดที่ย้ายตำแหน่งให้ตั้งรหัสใหม่'),
-	col('site_name', true, 'text', 'ข้อความ', 'ชื่อจุดเก็บ'),
+/** What one row of a list sheet is. */
+type SiteNoun = 'จุดเก็บ' | 'ระบบ';
+
+const siteList = (noun: SiteNoun, codeAdvice: string) => [
+	col('site_code', true, 'code', 'ข้อความ', `รหัส${noun} ห้ามซ้ำใน sheet นี้ ${codeAdvice}`),
+	col('site_name', true, 'text', 'ข้อความ', `ชื่อ${noun}`),
 	col('lat', true, 'lat', 'ทศนิยม WGS84', 'ละติจูด เช่น 14.123456'),
 	col('lon', true, 'lon', 'ทศนิยม WGS84', 'ลองจิจูด เช่น 100.123456')
 ];
 
-const resultColumns = (unit: string, listSheet: SheetName, extra: ColumnSpec[] = []) => [
-	col('site_code', true, 'code', 'ข้อความ', `รหัสจุดเก็บ ต้องมีอยู่ใน sheet ${listSheet}`),
+const SITE_LIST = siteList('จุดเก็บ', 'จุดที่ย้ายตำแหน่งให้ตั้งรหัสใหม่');
+
+const resultColumns = (
+	unit: string,
+	listSheet: SheetName,
+	extra: ColumnSpec[] = [],
+	noun: SiteNoun = 'จุดเก็บ'
+) => [
+	col('site_code', true, 'code', 'ข้อความ', `รหัส${noun} ต้องมีอยู่ใน sheet ${listSheet}`),
 	col('sample_date', true, 'date', 'YYYY-MM-DD (ค.ศ.)', 'วันที่เก็บตัวอย่าง'),
 	...extra,
 	col(
@@ -142,6 +152,23 @@ export const SHEETS: readonly SheetSpec[] = [
 		role: 'results',
 		title: 'ผลตรวจแหล่งน้ำ: หน่วย mg/L หนึ่งแถว = ตัวอย่างหนึ่ง',
 		columns: resultColumns('mg/L', 'water_site')
+	},
+	{
+		name: 'water_supply_site',
+		kind: 'water_supply',
+		role: 'list',
+		title:
+			'รายชื่อระบบประปา: หนึ่งแถว = ระบบหนึ่ง (รับเฉพาะน้ำที่ผ่านการผลิตแล้ว น้ำดิบให้กรอกเป็นแหล่งน้ำใน sheet water_site)',
+		columns: siteList('ระบบ', 'ระบบที่ยังไม่มีรหัสให้ตั้งรหัสเอง'),
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'water_supply',
+		kind: 'water_supply',
+		role: 'results',
+		title:
+			'ผลตรวจระบบประปา: หน่วย mg/L หนึ่งแถว = ตัวอย่างหนึ่ง (รับเฉพาะน้ำที่ผ่านการผลิตแล้ว น้ำดิบให้กรอกเป็นแหล่งน้ำใน sheet water)',
+		columns: resultColumns('mg/L', 'water_supply_site', [], 'ระบบ')
 	},
 	{
 		name: 'aquatic_animal_site',
