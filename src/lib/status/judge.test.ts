@@ -85,6 +85,21 @@ describe('judgeSample (FR-15)', () => {
 		);
 	});
 
+	it('counts a น้ำดื่ม value equal to the limit as exceeding, by its own threshold', () => {
+		expect(judgeSample('drinking_water', value('2025-01-01', 0.01), t)).toBe('exceedsLimit');
+		expect(judgeSample('drinking_water', value('2025-01-01', 0.0099), t)).toBe('withinLimit');
+		const lowerOthers: Thresholds = {
+			...t,
+			water: { ...t.water, limit: 0.005 },
+			water_supply: { ...t.water_supply, limit: 0.005 }
+		};
+		expect(judgeSample('drinking_water', value('2025-01-01', 0.007), lowerOthers)).toBe(
+			'withinLimit'
+		);
+		const lower: Thresholds = { ...t, drinking_water: { ...t.drinking_water, limit: 0.005 } };
+		expect(judgeSample('drinking_water', value('2025-01-01', 0.007), lower)).toBe('exceedsLimit');
+	});
+
 	it('counts sediment at exactly 10 mg/kg as exceeding', () => {
 		expect(judgeSample('sediment', value('2025-01-01', 10), t)).toBe('exceedsLimit');
 		expect(judgeSample('sediment', value('2025-01-01', 9.99), t)).toBe('withinLimit');
@@ -93,6 +108,7 @@ describe('judgeSample (FR-15)', () => {
 	it('judges a below-detection result as within the limit', () => {
 		expect(judgeSample('water', notDetected('2025-01-01'), t)).toBe('withinLimit');
 		expect(judgeSample('water_supply', notDetected('2025-01-01'), t)).toBe('withinLimit');
+		expect(judgeSample('drinking_water', notDetected('2025-01-01'), t)).toBe('withinLimit');
 		expect(judgeSample('sediment', notDetected('2025-01-01'), t)).toBe('withinLimit');
 		const fishNd: AquaticAnimalSample = {
 			...fish('2025-01-01', 0, 'total'),

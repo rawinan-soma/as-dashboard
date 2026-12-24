@@ -49,6 +49,7 @@
 		village: true,
 		water: true,
 		water_supply: true,
+		drinking_water: true,
 		aquatic_animal: true,
 		sediment: true
 	};
@@ -57,6 +58,7 @@
 		village: 'top',
 		water: 'top',
 		water_supply: 'top',
+		drinking_water: 'top',
 		aquatic_animal: 'top',
 		sediment: 'top'
 	});

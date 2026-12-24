@@ -77,6 +77,21 @@ export function validSheets(): Record<string, TestSheet> {
 				['P-2', '2026-04-04', 'ตรวจไม่พบ']
 			]
 		},
+		drinking_water_site: {
+			header: siteHeader,
+			rows: [
+				['D-1', 'ตู้น้ำดื่มทดสอบ', 14.9, 100.9],
+				['D-2', 'เครื่องกรองน้ำทดสอบ', 15, 101]
+			]
+		},
+		drinking_water: {
+			header: resultHeader,
+			rows: [
+				['D-1', '2026-04-05', 0.013],
+				['D-1', '2026-04-05', 0.004],
+				['D-2', '2026-04-05', 'ตรวจไม่พบ']
+			]
+		},
 		aquatic_animal_site: { header: siteHeader, rows: [['A-1', 'บ่อเลี้ยงทดสอบ', 14.5, 100.5]] },
 		aquatic_animal: {
 			header: ['site_code', 'sample_date', 'species', 'tissue', 'arsenic_form', 'result'],
@@ -92,12 +107,19 @@ export function validSheets(): Record<string, TestSheet> {
 
 const LIMIT_PLACES = {
 	village: 400,
-	water: 150,
+	water: 100,
 	water_supply: 50,
+	drinking_water: 50,
 	aquatic_animal: 100,
 	sediment: 100
 };
-const LIMIT_RESULTS = { village: 30, water: 80, water_supply: 80, aquatic_animal: 80 };
+const LIMIT_RESULTS = {
+	village: 30,
+	water: 80,
+	water_supply: 80,
+	drinking_water: 80,
+	aquatic_animal: 80
+};
 
 /**
  * A valid file of exactly MAX_ROWS data rows, the pilot target of NFR-14 and NFR-15: 800 made-up
@@ -163,6 +185,13 @@ export function limitSheets(): Record<string, TestSheet> {
 	sheets.water_supply.rows = waterResults(
 		systems.map((site) => site.code),
 		LIMIT_RESULTS.water_supply
+	);
+
+	const drinking = sites('D', LIMIT_PLACES.drinking_water, 0.05);
+	sheets.drinking_water_site.rows = drinking.map((site) => site.row);
+	sheets.drinking_water.rows = waterResults(
+		drinking.map((site) => site.code),
+		LIMIT_RESULTS.drinking_water
 	);
 
 	const aquatic = sites('A', LIMIT_PLACES.aquatic_animal, 0.02);

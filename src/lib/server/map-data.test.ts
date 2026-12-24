@@ -55,7 +55,7 @@ describe('map data loader', () => {
 		expect(data.villages).toHaveLength(15);
 		expect(data.villages.every((v) => /^99\d{6}$/.test(v.code))).toBe(true);
 		expect(new Set(data.sites.map((s) => s.kind))).toEqual(
-			new Set(['water', 'water_supply', 'aquatic_animal', 'sediment'])
+			new Set(['water', 'water_supply', 'drinking_water', 'aquatic_animal', 'sediment'])
 		);
 	});
 
@@ -91,10 +91,10 @@ describe('fixture coverage', () => {
 		);
 	});
 
-	it('shows a waterworks system in every status the type can have', () => {
+	it.each(['water_supply', 'drinking_water'])('shows %s in every status it can have', (kind) => {
 		const statuses = [range('2024-01', '2026-12'), range('2025-01', '2026-12')].flatMap((r) =>
 			data.sites
-				.filter((s) => s.kind === 'water_supply')
+				.filter((s) => s.kind === kind)
 				.map((s) => judgePlace(s, r, appConfig.thresholds).judgement.status)
 		);
 		expect(new Set(statuses)).toEqual(

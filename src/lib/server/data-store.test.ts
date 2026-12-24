@@ -53,11 +53,13 @@ const everything = async () => ({
 describe('data store on PostgreSQL', () => {
 	it('holds nothing on a fresh database, and the map is empty', async () => {
 		expect(await currentKinds()).toEqual(
-			['village', 'water', 'water_supply', 'aquatic_animal', 'sediment'].map((kind) => ({
-				kind,
-				count: { places: 0, results: 0 },
-				importedAt: null
-			}))
+			['village', 'water', 'water_supply', 'drinking_water', 'aquatic_animal', 'sediment'].map(
+				(kind) => ({
+					kind,
+					count: { places: 0, results: 0 },
+					importedAt: null
+				})
+			)
 		);
 		expect(await importHistory()).toEqual([]);
 		expect(await loadMapData()).toEqual({ villages: [], sites: [] });
@@ -94,7 +96,11 @@ describe('data store on PostgreSQL', () => {
 
 	it.each([
 		['water', 'water_supply'],
-		['water_supply', 'water']
+		['water_supply', 'water'],
+		['water', 'drinking_water'],
+		['drinking_water', 'water'],
+		['water_supply', 'drinking_water'],
+		['drinking_water', 'water_supply']
 	] as const)(
 		'replacing %s leaves %s as it was when both use one site code',
 		async (kind, other) => {

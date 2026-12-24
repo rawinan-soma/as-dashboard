@@ -1,10 +1,11 @@
 import type { DataKind } from '$lib/domain/model';
 
-/** The ten template sheets, two per data kind: a list sheet and its result sheet (#6, #12). */
+/** The twelve template sheets, two per data kind: a list sheet and its result sheet (#6, #12). */
 export const SHEET_PAIRS = {
 	village: { list: 'village', results: 'village_screening' },
 	water: { list: 'water_site', results: 'water' },
 	water_supply: { list: 'water_supply_site', results: 'water_supply' },
+	drinking_water: { list: 'drinking_water_site', results: 'drinking_water' },
 	aquatic_animal: { list: 'aquatic_animal_site', results: 'aquatic_animal' },
 	sediment: { list: 'sediment_site', results: 'sediment' }
 } as const satisfies Record<DataKind, { list: string; results: string }>;

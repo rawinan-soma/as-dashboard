@@ -20,6 +20,7 @@ export function thresholdText(kind: DataKind, t: Thresholds): ThresholdText {
 			};
 		case 'water':
 		case 'water_supply':
+		case 'drinking_water':
 			return {
 				rule: `เกินเกณฑ์ เมื่อ ≥ ${formatValue(t[kind].limit)} ${t[kind].unit}`,
 				source: t[kind].source ?? ''

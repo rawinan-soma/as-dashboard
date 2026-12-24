@@ -39,6 +39,7 @@ describe('a file that passes every check', () => {
 			village: [2, 3],
 			water: [2, 3],
 			water_supply: [2, 3],
+			drinking_water: [2, 3],
 			aquatic_animal: [1, 2],
 			sediment: [1, 1]
 		});
@@ -93,15 +94,26 @@ describe('a file that passes every check', () => {
 	});
 });
 
-describe('a file made with the earlier eight-sheet template', () => {
-	it('is ready and carries only its own four kinds', async () => {
+describe('a file made with an earlier template', () => {
+	it.each([
+		{
+			added: ['water_supply', 'drinking_water'],
+			kinds: ['village', 'water', 'aquatic_animal', 'sediment']
+		},
+		{
+			added: ['drinking_water'],
+			kinds: ['village', 'water', 'water_supply', 'aquatic_animal', 'sediment']
+		}
+	])('is ready without $added and carries only its own kinds', async ({ added, kinds }) => {
 		const sheets = validSheets();
-		delete sheets.water_supply_site;
-		delete sheets.water_supply;
-		expect(Object.keys(sheets)).toHaveLength(8);
+		for (const kind of added) {
+			delete sheets[`${kind}_site`];
+			delete sheets[kind];
+		}
+		expect(Object.keys(sheets)).toHaveLength(2 * kinds.length);
 		const result = await check(sheets);
 		if (result.step !== 'ready') throw new Error(result.step);
-		expect(Object.keys(result.data)).toEqual(['village', 'water', 'aquatic_animal', 'sediment']);
+		expect(Object.keys(result.data)).toEqual(kinds);
 	});
 });
 
@@ -126,6 +138,24 @@ describe('a file with bad rows', () => {
 				sheet: 'water_supply',
 				column: 'site_code',
 				problem: 'ไม่มีรหัสนี้ใน sheet water_supply_site',
+				rows: [5]
+			}
+		]);
+	});
+
+	it('names the น้ำดื่ม sheet, Excel row and column of each bad cell', async () => {
+		const groups = await groupsOf(
+			edit((sheets) => {
+				sheets.drinking_water_site.rows[1][2] = 'north';
+				sheets.drinking_water.rows[2][0] = 'P-1';
+			})
+		);
+		expect(groups).toEqual([
+			{ sheet: 'drinking_water_site', column: 'lat', problem: 'ต้องเป็นตัวเลขทศนิยม', rows: [4] },
+			{
+				sheet: 'drinking_water',
+				column: 'site_code',
+				problem: 'ไม่มีรหัสนี้ใน sheet drinking_water_site',
 				rows: [5]
 			}
 		]);
@@ -287,7 +317,9 @@ describe('a file refused as a whole', () => {
 
 	it.each([
 		['water_supply_site', 'water_supply'],
-		['water_supply', 'water_supply_site']
+		['water_supply', 'water_supply_site'],
+		['drinking_water_site', 'drinking_water'],
+		['drinking_water', 'drinking_water_site']
 	])('refuses a file with %s but no %s', async (have, lack) => {
 		const { [have]: only } = validSheets();
 		expect(await check({ [have]: only })).toEqual({
@@ -340,6 +372,7 @@ describe('the blank template', () => {
 			'village',
 			'water_site',
 			'water_supply_site',
+			'drinking_water_site',
 			'aquatic_animal_site',
 			'sediment_site'
 		]) {
@@ -347,7 +380,7 @@ describe('the blank template', () => {
 		}
 	});
 
-	it('has the guide sheet then the ten sheets, headers on row 2 and panes frozen at A3', async () => {
+	it('has the guide sheet then the twelve sheets, headers on row 2 and panes frozen at A3', async () => {
 		const workbook = new ExcelJS.Workbook();
 		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
 		expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
@@ -358,6 +391,8 @@ describe('the blank template', () => {
 			'water',
 			'water_supply_site',
 			'water_supply',
+			'drinking_water_site',
+			'drinking_water',
 			'aquatic_animal_site',
 			'aquatic_animal',
 			'sediment_site',
@@ -384,12 +419,26 @@ describe('the blank template', () => {
 		expect(fills[0]).toBe('FFF4CCCC');
 	});
 
-	it('gives the ระบบประปา sheets the same columns as the water source sheets', async () => {
+	it.each(['water_supply', 'drinking_water'])(
+		'gives the %s sheets the water columns',
+		async (kind) => {
+			const workbook = new ExcelJS.Workbook();
+			await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
+			const header = (name: string) => workbook.getWorksheet(name)!.getRow(2).values;
+			expect(header(`${kind}_site`)).toEqual(header('water_site'));
+			expect(header(kind)).toEqual(header('water'));
+		}
+	);
+
+	it('states on its first sheet what belongs in each of the three water types', async () => {
 		const workbook = new ExcelJS.Workbook();
 		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
-		const header = (name: string) => workbook.getWorksheet(name)!.getRow(2).values;
-		expect(header('water_supply_site')).toEqual(header('water_site'));
-		expect(header('water_supply')).toEqual(header('water'));
+		const guide: string[] = [];
+		workbook.worksheets[0].eachRow((row) => guide.push(row.getCell(1).text));
+		const about = (kind: string) => guide.find((text) => text.includes(`(${kind}_site, ${kind}):`));
+		expect(about('water')).toContain('น้ำที่เก็บจากแหล่งน้ำโดยตรง');
+		expect(about('water_supply')).toContain('เฉพาะน้ำที่ผ่านการผลิตแล้ว');
+		expect(about('drinking_water')).toContain('น้ำที่จัดไว้ให้ดื่มโดยเฉพาะ');
 	});
 
 	it('round-trips: the template filled with valid rows is ready', async () => {

@@ -97,6 +97,7 @@ const TABLES: { [K in DataKind]: KindTables<K> } = {
 	village: villageTables,
 	water: mediumTables('water'),
 	water_supply: mediumTables('water_supply'),
+	drinking_water: mediumTables('drinking_water'),
 	aquatic_animal: mediumTables('aquatic_animal'),
 	sediment: mediumTables('sediment')
 };
