@@ -1,11 +1,12 @@
 import { parseIsoDate } from '$lib/domain/dates';
-import type {
-	EnvironmentalSample,
-	MapData,
-	PlaceKey,
-	SamplingSite,
-	Village,
-	VillageScreening
+import {
+	SAMPLE_MEDIA,
+	type EnvironmentalSample,
+	type MapData,
+	type PlaceKey,
+	type SamplingSite,
+	type Village,
+	type VillageScreening
 } from '$lib/domain/model';
 import { currentData } from './data-store';
 import type { EnvironmentalSampleRow } from './rows';
@@ -62,23 +63,14 @@ export async function loadMapData(): Promise<MapData> {
 	}));
 
 	const samples = new Map<PlaceKey, EnvironmentalSample[]>();
-	const environmentalSamples = [
-		...data.water.results,
-		...data.aquatic_animal.results,
-		...data.sediment.results
-	];
-	for (const row of environmentalSamples) {
+	for (const row of SAMPLE_MEDIA.flatMap((medium) => data[medium].results)) {
 		const key: PlaceKey = `${row.medium}:${row.siteCode}`;
 		const list = samples.get(key) ?? [];
 		list.push(toSample(row));
 		samples.set(key, list);
 	}
 
-	const samplingSites = [
-		...data.water.places,
-		...data.aquatic_animal.places,
-		...data.sediment.places
-	];
+	const samplingSites = SAMPLE_MEDIA.flatMap((medium) => data[medium].places);
 	const sites = samplingSites.flatMap((row): SamplingSite[] => {
 		const own = samples.get(`${row.medium}:${row.siteCode}`)?.sort(byDate);
 		// A site with no result at all is never shown, even with the no-samples switch on (OQ-17).
