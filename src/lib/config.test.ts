@@ -6,13 +6,17 @@ describe('configuration check (NFR-12)', () => {
 		expect(() => assertValidConfig(appConfig)).not.toThrow();
 	});
 
-	it('refuses a threshold that is not a positive number', () => {
-		const bad = {
-			...appConfig,
-			thresholds: { ...appConfig.thresholds, water: { ...appConfig.thresholds.water, limit: 0 } }
-		};
-		expect(() => assertValidConfig(bad)).toThrow(/water\.limit/);
-	});
+	it.each(['water', 'water_supply'] as const)(
+		'refuses a %s threshold that is not a positive number',
+		(kind) => {
+			const { thresholds } = appConfig;
+			const bad = {
+				...appConfig,
+				thresholds: { ...thresholds, [kind]: { ...thresholds[kind], limit: 0 } }
+			};
+			expect(() => assertValidConfig(bad)).toThrow(`${kind}.limit`);
+		}
+	);
 
 	it('refuses a tile URL without tile coordinates', () => {
 		const bad = {
