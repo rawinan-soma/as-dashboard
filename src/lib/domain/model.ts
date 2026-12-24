@@ -41,6 +41,16 @@ export type SampleResult = { type: 'value'; value: number } | { type: 'belowDete
 export type ArsenicForm = 'total' | 'inorganic';
 export type AquaticTissue = 'เนื้อ' | 'ทั้งตัว' | 'อื่นๆ';
 
+export const PRODUCE_GROUPS = ['polished_rice', 'husked_rice', 'other_crop'] as const;
+export type ProduceGroup = (typeof PRODUCE_GROUPS)[number];
+
+/** The import file and the pages name a group by the same Thai words. */
+export const PRODUCE_GROUP_LABEL: Record<ProduceGroup, string> = {
+	polished_rice: 'ข้าวขัดสี',
+	husked_rice: 'ข้าวกล้อง',
+	other_crop: 'พืชอื่น'
+};
+
 interface SampleBase {
 	date: IsoDate;
 	result: SampleResult;

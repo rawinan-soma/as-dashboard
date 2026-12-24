@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appConfig, assertValidConfig } from './config';
+import { PRODUCE_GROUPS } from './domain/model';
 
 describe('configuration check (NFR-12)', () => {
 	it('accepts the shipped configuration', () => {
@@ -17,6 +18,17 @@ describe('configuration check (NFR-12)', () => {
 			expect(() => assertValidConfig(bad)).toThrow(`${kind}.limit`);
 		}
 	);
+
+	it.each(PRODUCE_GROUPS)('refuses a %s limit that is not a positive number', (group) => {
+		const { thresholds } = appConfig;
+		const { agricultural_produce: produce } = thresholds;
+		const groups = { ...produce.groups, [group]: { ...produce.groups[group], limit: Number.NaN } };
+		const bad = {
+			...appConfig,
+			thresholds: { ...thresholds, agricultural_produce: { ...produce, groups } }
+		};
+		expect(() => assertValidConfig(bad)).toThrow(`agricultural_produce.${group}.limit`);
+	});
 
 	it('refuses a tile URL without tile coordinates', () => {
 		const bad = {
