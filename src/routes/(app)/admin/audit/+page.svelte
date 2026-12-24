@@ -79,11 +79,11 @@
 								{#if entry.action === 'import'}
 									{@const kinds = entry.kinds.map((k) => KIND_META[k].label).join(', ')}
 									<span
-										class="flex min-w-0 items-baseline gap-2"
+										class="flex min-w-0 flex-wrap items-baseline gap-x-2"
 										title="{entry.fileName} · แทนที่ {kinds}"
 									>
-										<span class="truncate">{entry.fileName}</span>
-										<span class="shrink-0 text-ink-muted">แทนที่ {kinds}</span>
+										<span class="min-w-0 wrap-anywhere">{entry.fileName}</span>
+										<span class="text-ink-muted">แทนที่ {kinds}</span>
 									</span>
 								{:else}
 									<span class="flex min-w-0 items-center gap-2" title={entry.targetEmail}>
