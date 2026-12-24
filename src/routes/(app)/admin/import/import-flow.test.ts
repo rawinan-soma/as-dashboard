@@ -68,6 +68,7 @@ describe('import page', () => {
 			'village',
 			'water',
 			'water_supply',
+			'drinking_water',
 			'aquatic_animal',
 			'sediment'
 		]);
@@ -104,72 +105,88 @@ describe('import page', () => {
 		);
 	});
 
-	it('imports ระบบประปา alone, and each system reaches the map with its status', async () => {
-		const seeded = await loadMapData();
-		const { water_supply_site, water_supply } = validSheets();
-		water_supply_site.rows = [
-			['99-001', 'ระบบประปาทดสอบหนึ่ง', 14.7, 100.7],
-			['P-2', 'ระบบประปาทดสอบสอง', 14.8, 100.8],
-			['P-3', 'ระบบประปาทดสอบสาม', 14.9, 100.9]
-		];
-		water_supply.rows = [
-			['99-001', '2026-04-04', 0.002],
-			['99-001', '2026-04-04', 0.01],
-			['P-2', '2026-03-04', 0.02],
-			['P-2', '2026-04-04', 'ตรวจไม่พบ'],
-			['P-3', '2026-04-04', 0.0099]
-		];
-		const bytes = await workbookBytes({ water_supply_site, water_supply });
+	it.each([
+		['ระบบประปา', 'water_supply'],
+		['น้ำดื่ม', 'drinking_water']
+	] as const)(
+		'imports %s alone, and each place reaches the map with its status',
+		async (_, kind) => {
+			const seeded = await loadMapData();
+			const { [`${kind}_site`]: list, [kind]: results } = validSheets();
+			list.rows = [
+				['99-001', 'จุดทดสอบหนึ่ง', 14.7, 100.7],
+				['P-2', 'จุดทดสอบสอง', 14.8, 100.8],
+				['P-3', 'จุดทดสอบสาม', 14.9, 100.9]
+			];
+			results.rows = [
+				['99-001', '2026-04-04', 0.002],
+				['99-001', '2026-04-04', 0.01],
+				['P-2', '2026-03-04', 0.02],
+				['P-2', '2026-04-04', 'ตรวจไม่พบ'],
+				['P-3', '2026-04-04', 0.0099]
+			];
+			const bytes = await workbookBytes({ [`${kind}_site`]: list, [kind]: results });
 
-		expect(await post('check', 'supply.xlsx', bytes)).toMatchObject({
-			step: 'ready',
-			replaces: [{ kind: 'water_supply', count: { places: 3, results: 5 } }]
-		});
-		expect(await post('import', 'supply.xlsx', bytes)).toMatchObject({
-			step: 'done',
-			replaced: ['water_supply']
-		});
+			expect(await post('check', 'supply.xlsx', bytes)).toMatchObject({
+				step: 'ready',
+				replaces: [{ kind, count: { places: 3, results: 5 } }]
+			});
+			expect(await post('import', 'supply.xlsx', bytes)).toMatchObject({
+				step: 'done',
+				replaced: [kind]
+			});
 
-		const map = await loadMapData();
-		const range = { from: parseYearMonth('2024-01'), to: parseYearMonth('2026-12') };
-		const statuses = map.sites
-			.filter((site) => site.kind === 'water_supply')
-			.map((site) => [
-				site.code,
-				site.samples.length,
-				judgePlace(site, range, appConfig.thresholds).judgement.status
+			const map = await loadMapData();
+			const range = { from: parseYearMonth('2024-01'), to: parseYearMonth('2026-12') };
+			const statuses = map.sites
+				.filter((site) => site.kind === kind)
+				.map((site) => [
+					site.code,
+					site.samples.length,
+					judgePlace(site, range, appConfig.thresholds).judgement.status
+				]);
+			expect(statuses).toEqual([
+				['99-001', 2, 'exceedsLimit'],
+				['P-2', 2, 'withinLimit'],
+				['P-3', 1, 'withinLimit']
 			]);
-		expect(statuses).toEqual([
-			['99-001', 2, 'exceedsLimit'],
-			['P-2', 2, 'withinLimit'],
-			['P-3', 1, 'withinLimit']
-		]);
-		const others = (data: typeof map) => data.sites.filter((s) => s.kind !== 'water_supply');
-		expect(others(map), 'the other sample types stay').toEqual(others(seeded));
+			const others = (data: typeof map) => data.sites.filter((s) => s.kind !== kind);
+			expect(others(map), 'the other sample types stay').toEqual(others(seeded));
 
-		const { current, history } = await pageData();
-		expect(current.filter((k) => k.importedAt !== null)).toEqual([
-			{ kind: 'water_supply', count: { places: 3, results: 5 }, importedAt: NOW.toISOString() }
-		]);
-		expect(history[0].kinds).toEqual(['water_supply']);
-		expect((await auditPage(1))!.entries[0]).toMatchObject({ kinds: ['water_supply'] });
-	});
+			const { current, history } = await pageData();
+			expect(current.filter((k) => k.importedAt !== null)).toEqual([
+				{ kind, count: { places: 3, results: 5 }, importedAt: NOW.toISOString() }
+			]);
+			expect(history[0].kinds).toEqual([kind]);
+			expect((await auditPage(1))!.entries[0]).toMatchObject({ kinds: [kind] });
+		}
+	);
 
-	it('imports a file of the earlier eight sheets and leaves ระบบประปา as it was', async () => {
-		const systems = async () =>
-			(await loadMapData()).sites.filter((site) => site.kind === 'water_supply');
-		const before = await systems();
-		const sheets = validSheets();
-		delete sheets.water_supply_site;
-		delete sheets.water_supply;
+	it.each([
+		{ sheetCount: 8, added: ['water_supply', 'drinking_water'] },
+		{ sheetCount: 10, added: ['drinking_water'] }
+	])(
+		'imports a file of the earlier $sheetCount sheets and leaves $added as it was',
+		async ({ sheetCount, added }) => {
+			const places = async () =>
+				(await loadMapData()).sites.filter((site) => added.includes(site.kind));
+			const before = await places();
+			const sheets = validSheets();
+			for (const kind of added) {
+				delete sheets[`${kind}_site`];
+				delete sheets[kind];
+			}
+			expect(Object.keys(sheets)).toHaveLength(sheetCount);
 
-		expect(await post('import', 'old.xlsx', await workbookBytes(sheets))).toMatchObject({
-			step: 'done',
-			replaced: ['village', 'water', 'aquatic_animal', 'sediment']
-		});
-		expect(before.length).toBeGreaterThan(0);
-		expect(await systems()).toEqual(before);
-	});
+			expect(await post('import', 'old.xlsx', await workbookBytes(sheets))).toMatchObject({
+				step: 'done'
+			});
+			expect(new Set(before.map((site) => site.kind))).toEqual(new Set(added));
+			expect(await places()).toEqual(before);
+			const { current } = await pageData();
+			expect(current.filter((k) => k.importedAt === null).map((k) => k.kind)).toEqual(added);
+		}
+	);
 
 	it('imports nothing from a file with a bad row, even when asked to import', async () => {
 		const sheets = validSheets();
