@@ -21,7 +21,7 @@ Admins (ผู้ดูแล, 1 to 3) do everything a viewer does, import the E
 
 ## Product Purpose
 
-Show every arsenic result of an area on one map: village urine screening counts, water sources (แหล่งน้ำ), waterworks systems (ระบบประปา), aquatic animals and sediment, each judged against one fixed Thai threshold per sample type, to authorized users only. It exists because these kinds of results were never read together, are easy to misread against Thai standards, and the village counts are sensitive. Success at the end of the pilot: viewers see the real results of all five types on one map, every status matches the configured thresholds, and nobody outside the authorized list saw the data (PRD §3).
+Show every arsenic result of an area on one map: village urine screening counts, water sources (แหล่งน้ำ), waterworks systems (ระบบประปา), drinking water (น้ำดื่ม), aquatic animals and sediment, each judged against one fixed Thai threshold per sample type, to authorized users only. It exists because these kinds of results were never read together, are easy to misread against Thai standards, and the village counts are sensitive. Success at the end of the pilot: viewers see the real results of all six types on one map, every status matches the configured thresholds, and nobody outside the authorized list saw the data (PRD §3).
 
 ## Positioning
 
@@ -32,7 +32,7 @@ A map that refuses to over-claim. Each sample type is judged only against its ow
 - Desktop browsers only (latest Chrome and Firefox), screens at least 1280 px wide. No phone support in the pilot.
 - Thai UI only; dates in the Buddhist era (พ.ศ.), times in Asia/Bangkok.
 - One map page with layer toggles, a monthly bar chart with a range brush, a side panel with per-type lists (worst first) and place history. No popups; history lives in the side panel.
-- Admins prepare data outside the app in a fixed Excel template (two sheets per sample type, ten data sheets in all) and upload it; an import replaces each present sample type wholesale or rejects the whole file.
+- Admins prepare data outside the app in a fixed Excel template (two sheets per sample type, twelve data sheets in all) and upload it; an import replaces each present sample type wholesale or rejects the whole file.
 - Access is granted by an admin after confirming identity outside the system; password setup links are sent by hand, no email is sent by the system.
 - Pilot hosting on a private Proxmox server behind Cloudflare Tunnel. Development uses made-up data; the pilot uses real data.
 
@@ -40,8 +40,9 @@ A map that refuses to over-claim. Each sample type is judged only against its ow
 
 Full requirements live in `docs/specs/` (PRD, SRS, TRD, App Flow, Backend Schema). Durable constraints that shape any design:
 
-- **Icon encodes sample type; colour encodes status.** Every marker is a circular pin filled with its status colour, with a Lucide icon inside: `house` = village, `droplet` = water source, `faucet` = waterworks system, `fish-symbol` = aquatic animal, `layers` = sediment (OQ-56, OQ-57).
+- **Icon encodes sample type; colour encodes status.** Every marker is a circular pin filled with its status colour, with a Lucide icon inside: `house` = village, `droplet` = water source, `faucet` = waterworks system, `glass-water` = drinking water, `fish-symbol` = aquatic animal, `layers` = sediment (OQ-56, OQ-57, OQ-58).
 - **One ระบบประปา site is one waterworks system**, and holds treated water only. Raw water is แหล่งน้ำ. The threshold is 0.01 mg/L, from the Department of Health's 2569 announcement. Only the latest collection date counts, so a later result from another part of the system can hide an earlier exceedance. This is an accepted trade-off (R12); the earlier result stays in the system's history.
+- **น้ำดื่ม is water provided for drinking**, such as bottled water, vending machine water or water from a filter. One site is the point where the water was collected. Water straight from a waterworks tap is ระบบประปา, and water taken straight from a source is แหล่งน้ำ, even if people drink it. The threshold is 0.01 mg/L, from Ministry of Public Health announcement No. 462. That announcement covers water in sealed containers, and the dashboard uses its limit for all น้ำดื่ม (OQ-58). Never claim that it legally governs vending machine or filtered water.
 - **Status colours are fixed:** green = within limit / screened, not detected (including lab "not detected"); yellow = needs inorganic test; red = exceeds / detected; hollow grey outline = site with no samples in range. Grey is used for nothing else. Red-green colour-blind difficulty is a known, accepted cost (R9); do not change the colours without reopening issue #8.
 - Village counts appear only in the side panel, never on the map. Unscreened villages are not drawn on the map.
 - Overlapping markers stay at their real coordinates; no clustering, no popups.

@@ -21,6 +21,7 @@ const LIST_SHEETS = [
 	'village',
 	'water_site',
 	'water_supply_site',
+	'drinking_water_site',
 	'aquatic_animal_site',
 	'sediment_site'
 ];

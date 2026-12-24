@@ -44,6 +44,7 @@ const exact = (name: string) => numeric(name, { mode: 'number' });
 export const sampleMedium = pgEnum('sample_medium', [
 	'water',
 	'water_supply',
+	'drinking_water',
 	'aquatic_animal',
 	'sediment'
 ]);
@@ -51,6 +52,7 @@ export const dataKind = pgEnum('data_kind', [
 	'village',
 	'water',
 	'water_supply',
+	'drinking_water',
 	'aquatic_animal',
 	'sediment'
 ]);

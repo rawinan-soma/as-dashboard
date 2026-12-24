@@ -171,6 +171,23 @@ export const SHEETS: readonly SheetSpec[] = [
 		columns: resultColumns('mg/L', 'water_supply_site', [], 'ระบบ')
 	},
 	{
+		name: 'drinking_water_site',
+		kind: 'drinking_water',
+		role: 'list',
+		title:
+			'จุดเก็บน้ำดื่ม: หนึ่งแถว = จุดเก็บหนึ่ง (รับเฉพาะน้ำที่จัดไว้ให้ดื่มโดยเฉพาะ น้ำจากก๊อกประปาโดยตรงให้กรอกใน sheet water_supply_site น้ำที่เก็บจากแหล่งน้ำโดยตรงให้กรอกใน sheet water_site)',
+		columns: SITE_LIST,
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'drinking_water',
+		kind: 'drinking_water',
+		role: 'results',
+		title:
+			'ผลตรวจน้ำดื่ม: หน่วย mg/L หนึ่งแถว = ตัวอย่างหนึ่ง (รับเฉพาะน้ำที่จัดไว้ให้ดื่มโดยเฉพาะ น้ำจากก๊อกประปาโดยตรงให้กรอกใน sheet water_supply น้ำที่เก็บจากแหล่งน้ำโดยตรงให้กรอกใน sheet water)',
+		columns: resultColumns('mg/L', 'drinking_water_site')
+	},
+	{
 		name: 'aquatic_animal_site',
 		kind: 'aquatic_animal',
 		role: 'list',
