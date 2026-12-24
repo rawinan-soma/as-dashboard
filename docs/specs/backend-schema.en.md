@@ -4,10 +4,10 @@
 |---|---|
 | **Document owner** | @rawinan-soma, backend lead and reviewer (OQ-37) |
 | **Database** | PostgreSQL 18 in its own Compose container (#13, #16, TD-03). Schema name: not stated in any source. Nothing below depends on it. |
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Date** | 2026-12-24 |
 | **Status** | Draft |
-| **Derived from** | [SRS](srs.en.md) v0.11 (Draft), [TRD](trd.en.md) v0.11 (Draft). The owner's `complete-document` command is the go-ahead to derive from Drafts. Also [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#4](https://github.com/rawinan-soma/as-dashboard/issues/4), [#5](https://github.com/rawinan-soma/as-dashboard/issues/5), [#6](https://github.com/rawinan-soma/as-dashboard/issues/6), [#7](https://github.com/rawinan-soma/as-dashboard/issues/7), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#11](https://github.com/rawinan-soma/as-dashboard/issues/11), [#12](https://github.com/rawinan-soma/as-dashboard/issues/12), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), [#57](https://github.com/rawinan-soma/as-dashboard/issues/57); the import template confirmed in #12 (`templates/make_template.py` on branch `wayfinder/import-template`, commit 3d2f9bf); the login prototype on branch `prototype/password-login` (#15) |
+| **Derived from** | [SRS](srs.en.md) v0.12 (Draft), [TRD](trd.en.md) v0.12 (Draft). The owner's `complete-document` command is the go-ahead to derive from Drafts. Also [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#4](https://github.com/rawinan-soma/as-dashboard/issues/4), [#5](https://github.com/rawinan-soma/as-dashboard/issues/5), [#6](https://github.com/rawinan-soma/as-dashboard/issues/6), [#7](https://github.com/rawinan-soma/as-dashboard/issues/7), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#11](https://github.com/rawinan-soma/as-dashboard/issues/11), [#12](https://github.com/rawinan-soma/as-dashboard/issues/12), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), [#57](https://github.com/rawinan-soma/as-dashboard/issues/57), [#64](https://github.com/rawinan-soma/as-dashboard/issues/64); the import template confirmed in #12 (`templates/make_template.py` on branch `wayfinder/import-template`, commit 3d2f9bf); the login prototype on branch `prototype/password-login` (#15) |
 
 > **This document owns the whole data model:** the ER diagram, tables, columns, relationships, enums, row-level access, retention and migration. Privacy and retention requirements come from SRS §5.3; this document only shows how the data structure meets them.
 
@@ -46,8 +46,8 @@ Row counts are pilot estimates. About 30 viewers and 1 to 3 admins use the syste
 |---|---|---|---|---|
 | `villages` | Villages from the `village` sheet | No | At most 50,000 rows in one import file (OQ-12) | FR-10, FR-11, FR-14, FR-17, FR-19, FR-20 |
 | `village_screenings` | Two counts per village per screening date (`VillageScreening`) | No | At most 50,000 rows in one import file (OQ-12) | FR-10, FR-11, FR-14, FR-18, FR-19, FR-20 |
-| `sampling_sites` | Sampling sites of the four sample types (`SamplingSite`) | No | At most 50,000 rows in one import file (OQ-12) | FR-10, FR-11, FR-16, FR-17, FR-19, FR-20, FR-21 |
-| `environmental_samples` | One row per water source, waterworks system, aquatic animal or sediment sample (`EnvironmentalSample`) | No. There is no free-text `note` column (OQ-40) | At most 50,000 rows in one import file (OQ-12) | FR-10, FR-11, FR-15, FR-16, FR-18, FR-19, FR-20 |
+| `sampling_sites` | Sampling sites of the five sample types (`SamplingSite`) | No | At most 50,000 rows in one import file (OQ-12) | FR-10, FR-11, FR-16, FR-17, FR-19, FR-20, FR-21 |
+| `environmental_samples` | One row per water source, waterworks system, drinking water, aquatic animal or sediment sample (`EnvironmentalSample`) | No. There is no free-text `note` column (OQ-40) | At most 50,000 rows in one import file (OQ-12) | FR-10, FR-11, FR-15, FR-16, FR-18, FR-19, FR-20 |
 | `authorized_users` | People who may sign in, with their role (`AuthorizedUser`) | Yes | About 35: about 30 viewers and 1 to 3 admins (OQ-13) | FR-01 to FR-03, FR-05 to FR-09, FR-26 |
 | `sessions` | Signed-in sessions, by token hash | Yes (linked to a user) | About one or a few per user; expired rows are deleted when a new session is created (OQ-13, OQ-42) | FR-01 to FR-03, FR-07 |
 | `password_setup_links` | The one active password setup link of a user (`PasswordSetupLink`) | Yes (linked to a user) | At most one per user | FR-02, FR-05, FR-06, FR-07, FR-09 |
@@ -98,11 +98,11 @@ Two counts for one village on one screening date (`VillageScreening`). No row ho
 
 ### `sampling_sites`
 
-One row per sampling site (`SamplingSite`). A site belongs to one sample type: the same place sampled for two types is two sites (`GLOSSARY.md`, #6). A site that moves gets a new code (#6). For ระบบประปา (`water_supply`), one site is one waterworks system, not one physical sampling point (#57, OQ-57).
+One row per sampling site (`SamplingSite`). A site belongs to one sample type: the same place sampled for two types is two sites (`GLOSSARY.md`, #6). A site that moves gets a new code (#6). For ระบบประปา (`water_supply`), one site is one waterworks system, not one physical sampling point (#57, OQ-57). For น้ำดื่ม (`drinking_water`), one site is the point where the water was collected (#64, OQ-58).
 
 | Column | Data type | Null | Default | Key / Constraint | Sensitivity | Description |
 |---|---|---|---|---|---|---|
-| medium | sample_medium | No | | PK (with `site_code`) | General | The sample type: the list sheet it came from (`water_site`, `water_supply_site`, `aquatic_animal_site`, `sediment_site`) |
+| medium | sample_medium | No | | PK (with `site_code`) | General | The sample type: the list sheet it came from (`water_site`, `water_supply_site`, `drinking_water_site`, `aquatic_animal_site`, `sediment_site`) |
 | site_code | text | No | | PK (with `medium`) | Sensitive | Site code, unique within its sheet (FR-11) |
 | site_name | text | No | | | Sensitive | Site name |
 | lat | numeric | No | | Inside Thailand's bounds, checked by the import (OQ-20) | Sensitive | Latitude, decimal WGS84 (NFR-11) |
@@ -118,10 +118,10 @@ One row per sample (`EnvironmentalSample`). One site may have several samples on
 | Column | Data type | Null | Default | Key / Constraint | Sensitivity | Description |
 |---|---|---|---|---|---|---|
 | id | bigint | No | generated always as identity | PK | General | Row ID. The template gives samples no identifier |
-| medium | sample_medium | No | | FK (with `site_code`) → `sampling_sites (medium, site_code)` | General | The sample type: the result sheet it came from (`water`, `water_supply`, `aquatic_animal`, `sediment`) |
+| medium | sample_medium | No | | FK (with `site_code`) → `sampling_sites (medium, site_code)` | General | The sample type: the result sheet it came from (`water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment`) |
 | site_code | text | No | | FK (with `medium`) | Sensitive | The site. Must exist in the list sheet of the same type (FR-11) |
 | sample_date | date | No | | | Sensitive | Collection date |
-| result | numeric | Yes | | CHECK with `below_detection`; CHECK `result >= 0` | Sensitive | Arsenic result in the sheet's fixed unit: water source mg/L, waterworks system mg/L, aquatic animal mg/kg wet weight, sediment mg/kg dry weight (NFR-11). Null only when `below_detection` is true. A negative value is an error (OQ-20). When `below_detection` is true, the side panel shows ตรวจไม่พบ instead of a number, and the sample counts as `withinLimit` (OQ-11) |
+| result | numeric | Yes | | CHECK with `below_detection`; CHECK `result >= 0` | Sensitive | Arsenic result in the sheet's fixed unit: water source mg/L, waterworks system mg/L, drinking water mg/L, aquatic animal mg/kg wet weight, sediment mg/kg dry weight (NFR-11). Null only when `below_detection` is true. A negative value is an error (OQ-20). When `below_detection` is true, the side panel shows ตรวจไม่พบ instead of a number, and the sample counts as `withinLimit` (OQ-11) |
 | below_detection | boolean | No | | CHECK `below_detection = (result IS NULL)` | Sensitive | True when the file's `result` cell holds the exact words `ตรวจไม่พบ` (ผลตรวจไม่พบ, `belowDetection`). No LOD is stored (#5, #6) |
 | species | text | Yes | | CHECK with `medium` | Sensitive | Animal species. Aquatic animals only |
 | tissue | aquatic_tissue | Yes | | CHECK with `medium` | Sensitive | Tissue tested. Aquatic animals only |
@@ -132,7 +132,7 @@ One row per sample (`EnvironmentalSample`). One site may have several samples on
   - `below_detection = (result IS NULL)`: a result is either a number or ตรวจไม่พบ, never both and never neither (FR-11).
   - `medium = 'aquatic_animal'` if and only if `species`, `tissue` and `arsenic_form` are all not null. The three columns are required for aquatic animals and absent from the other sheets (FR-11, template #12).
   - `result >= 0`: a negative value is an error (OQ-20). A `sample_date` in the future is also an error, checked by the import (OQ-20).
-  - `medium` is one of `water`, `water_supply`, `aquatic_animal`, `sediment` through the enum. The foreign key on `(medium, site_code)` makes a sample's type match its site's type (FR-11).
+  - `medium` is one of `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment` through the enum. The foreign key on `(medium, site_code)` makes a sample's type match its site's type (FR-11).
 - **No `note` column**, for the same reason as `village_screenings` (OQ-40).
 
 ### `authorized_users`
@@ -236,8 +236,8 @@ Append-only record of admin actions (`AuditLog`, FR-24, NFR-10). Viewing data an
 
 | Name | Allowed values | Meaning |
 |---|---|---|
-| `sample_medium` | `water`, `water_supply`, `aquatic_animal`, `sediment` | Sample type (ชนิดตัวอย่าง, `SampleMedium`, `GLOSSARY.md`). `water` is แหล่งน้ำ, which includes the raw water of a waterworks. `water_supply` is ระบบประปา, the treated water of one waterworks system (#57). Sediment is bottom sediment of surface water only |
-| `data_kind` | `village`, `water`, `water_supply`, `aquatic_animal`, `sediment` | A sheet pair an import can replace (#6, #57). `village` = `village` + `village_screening`; each medium = its `*_site` sheet + its result sheet. The name is proposed here; the glossary has no term for it |
+| `sample_medium` | `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment` | Sample type (ชนิดตัวอย่าง, `SampleMedium`, `GLOSSARY.md`). `water` is แหล่งน้ำ, which includes the raw water of a waterworks. `water_supply` is ระบบประปา, the treated water of one waterworks system (#57). `drinking_water` is น้ำดื่ม, water provided for drinking, such as bottled water, vending machine water or water from a filter (#64). Sediment is bottom sediment of surface water only |
+| `data_kind` | `village`, `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment` | A sheet pair an import can replace (#6, #57, #64). `village` = `village` + `village_screening`; each medium = its `*_site` sheet + its result sheet. The name is proposed here; the glossary has no term for it |
 | `arsenic_form` | `total`, `inorganic` | Arsenic form measured in an aquatic animal sample (template #12, FR-11) |
 | `aquatic_tissue` | `เนื้อ`, `ทั้งตัว`, `อื่นๆ` | Tissue tested. The values stay in Thai, as the template keeps them (#12) |
 | `user_role` | `viewer`, `admin` | Role of an authorized user (ผู้ดู, ผู้ดูแล; #7) |
@@ -298,7 +298,7 @@ The app reaches the database through one connection pool; PostgreSQL row-level s
   - The operator runs `pg_dump` by hand before an upgrade that has a migration (TD-05, NFR-09). drizzle-kit writes no down migrations, so rolling back means restoring that dump.
   - The `audit_log` triggers (§4), the CHECK constraints in §4 and the app role's grants and revokes (§4, OQ-43) are written into the SQL migration by hand if drizzle-kit does not generate them; the reviewed SQL file is the record.
   - A change to an enum in §6, or to a column that holds real data, is a migration reviewed like any other. A PostgreSQL major upgrade needs a new restore test (#13, NFR-08).
-  - A migration that adds an enum value must not use that value. PostgreSQL does not allow it in the transaction that adds it. `0006_water_supply.sql` only adds `water_supply` to `sample_medium` and `data_kind`, after `water`, and changes no row (#57).
+  - A migration that adds an enum value must not use that value. PostgreSQL does not allow it in the transaction that adds it. `0006_water_supply.sql` only adds `water_supply` to `sample_medium` and `data_kind`, after `water`, and changes no row (#57). `0007_drinking_water.sql` does the same for `drinking_water`, after `water_supply` (#64).
   - Development and CI use made-up data only (NFR-06, NFR-04). Development runs on the developer's machine with Docker Compose, and CI tests against a real PostgreSQL. There is no staging database (OQ-34).
 - **Legacy data migration:** none. There is no earlier system. Real data enters only through an import (FR-10), after the first restore test (NFR-06).
 
@@ -309,3 +309,4 @@ The app reaches the database through one connection pool; PostgreSQL row-level s
 | 0.1 | 2026-12-08 | None yet: no migration exists | First draft of the proposed schema: nine tables, six stored enums, from SRS v0.1 and TRD v0.1 (Drafts). Final consistency pass for the document set: OQ-SCH-1 to OQ-SCH-8 registered in SRS §6.4 as OQ-37 to OQ-44 and the closing list removed; §6 checked against App Flow §5 | Document-writer (agent), for the owner's `complete-document as-dashboard` command |
 | 0.2 | 2026-12-09 | None yet: no migration exists | Resolved open questions per the repo owner's answers (OQ-06, OQ-07, OQ-10, OQ-11, OQ-12, OQ-13, OQ-18, OQ-19, OQ-20, OQ-23, OQ-24, OQ-26, OQ-28, OQ-33, OQ-34, OQ-37 to OQ-44, OQ-51, OQ-52). Dropped both `note` columns; `real_name` and `agency` nullable; `withinLimit` named; `>= 0` and email checks added; database roles and the one-transaction rule for `audit_log` stated; expired sessions and links deleted on insert | Document-writer (AI agent) |
 | 0.3 | 2026-12-24 | `drizzle/0006_water_supply.sql` | Added `water_supply` (ระบบประปา) to `sample_medium` and `data_kind`, after `water` (issue #57, OQ-57). No table, column, constraint or grant changed. The introduction now says where the schema and migrations are | Craftman (AI agent) |
+| 0.4 | 2026-12-24 | `drizzle/0007_drinking_water.sql` | Added `drinking_water` (น้ำดื่ม) to `sample_medium` and `data_kind`, after `water_supply` (issue #64, OQ-58). No table, column, constraint or grant changed | Craftman (AI agent) |
