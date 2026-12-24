@@ -11,7 +11,7 @@
 
 > **This document answers "what are we building, for whom, why, and how far does the scope go".** Testable requirements (FR, NFR), constraints, assumptions, risks and open questions live in the SRS and are not restated here.
 
-Nothing is built yet. This document describes the product as the issues decided it, and cites the issue for each decision. Terms follow `GLOSSARY.md`. The Thai term comes first where the glossary keeps it, with the code name in parentheses.
+This document was written before the system was built. It describes the product as the issues decided it, and cites the issue for each decision. Terms follow `GLOSSARY.md`. The Thai term comes first where the glossary keeps it, with the code name in parentheses.
 
 This document raised OQ-01 to OQ-10. All are resolved per the repo owner's answers, except OQ-04, which stays open for the milestone dates only. They are registered in SRS §6.4 with the same numbers, and each place an answer affects cites its OQ-nn.
 

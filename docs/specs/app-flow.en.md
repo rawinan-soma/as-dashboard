@@ -11,7 +11,7 @@
 
 > **This document owns screens, routes, user flows, state transitions and menus by role.** UI rules that are requirements, and copy that carries a decision, live in SRS §3.1. Every flow cites the US-nn and FR-nn it comes from.
 
-**Nothing is built yet.** Each screen and flow below follows the FRs and the closed issues. Where this document takes a detail from a prototype, it says "as in the prototype". The prototypes are throwaway code, and the issues win where they differ. Only `/login` and `/setup/[token]` come from the login prototype (TRD §6). This document sets the other paths. The questions this document raised are OQ-45 to OQ-52 in SRS §6.4. The repo owner has answered them and every other question this document cited. Each decision is cited as (OQ-nn) where it applies.
+**This document was written before the code.** The app is now built. Each screen and flow below follows the FRs and the closed issues. Where this document takes a detail from a prototype, it says "as in the prototype". The prototypes are throwaway code, and the issues win where they differ. Only `/login` and `/setup/[token]` come from the login prototype (TRD §6). This document sets the other paths. The questions this document raised are OQ-45 to OQ-52 in SRS §6.4. The repo owner has answered them and every other question this document cited. Each decision is cited as (OQ-nn) where it applies.
 
 **Copy.** The UI is in Thai only. Dates show Buddhist-era (พ.ศ.) years. Timestamps are stored in UTC and shown in Asia/Bangkok time (OQ-18). Copy below says what a message means, not its final wording. Load-bearing strings are in SRS §3.1.
 

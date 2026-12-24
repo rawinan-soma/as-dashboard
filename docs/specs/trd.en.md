@@ -11,7 +11,7 @@
 
 > **This document answers "how will we build what the SRS requires".** It adds no requirements. Every design element cites an FR-nn, NFR-nn or interface in the SRS. Where the design work shows something missing or undecided, the question is registered in SRS §6.4 (OQ-27 to OQ-36 were raised by this document). The repo owner has answered them, and each answer is cited as (OQ-nn) at the point it affects.
 
-**Nothing is built yet.** The `main` branch holds no application code, lockfile or infrastructure files. Every decision below comes from a closed issue written by the repo owner or from the owner's answer to an open question, and each row cites it. The login prototype (#15) is throwaway code; where this document uses it as evidence, it says "as in the prototype". Terms follow [`GLOSSARY.md`](../../GLOSSARY.md) and SRS §6.1.
+**This document was written before the code.** The application is now in this repository. Every decision below comes from a closed issue written by the repo owner or from the owner's answer to an open question, and each row cites it. The login prototype (#15) is throwaway code; where this document uses it as evidence, it says "as in the prototype". Terms follow [`GLOSSARY.md`](../../GLOSSARY.md) and SRS §6.1.
 
 ## 1. Technical overview
 
