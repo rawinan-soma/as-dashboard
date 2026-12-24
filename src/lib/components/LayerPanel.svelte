@@ -26,7 +26,7 @@
 		<h2 id="layers-heading" class="mb-1.5 text-sm font-semibold">ชั้นข้อมูล</h2>
 		<ul class="grid grid-cols-2 gap-x-3">
 			{#each DATA_KINDS as kind (kind)}
-				<li>
+				<li class="last:odd:col-span-2">
 					<label class="flex h-9 cursor-pointer items-center gap-2.5 text-sm">
 						<input
 							type="checkbox"

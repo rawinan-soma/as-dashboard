@@ -6,13 +6,15 @@ import * as v from 'valibot';
 import { parseIsoDate, type IsoDate } from '$lib/domain/dates';
 import {
 	DATA_KINDS,
+	PRODUCE_GROUPS,
+	PRODUCE_GROUP_LABEL,
 	type AquaticTissue,
 	type ArsenicForm,
 	type DataKind,
 	type SampleMedium
 } from '$lib/domain/model';
 import { MAX_ROWS, SHEET_PAIRS, type IssueGroup, type SheetName } from '$lib/import/contract';
-import type { Dataset, KindData } from '../rows';
+import type { Dataset, EnvironmentalSampleRow, KindData } from '../rows';
 import type { Cell, RawSheet } from './read';
 import {
 	NOT_DETECTED,
@@ -349,12 +351,48 @@ function villageData(list: ParsedRow[], results: ParsedRow[]): KindData<'village
 	};
 }
 
+type SampleDetails = Pick<
+	EnvironmentalSampleRow,
+	'species' | 'tissue' | 'arsenicForm' | 'produceGroup' | 'produceName'
+>;
+
+const NO_DETAILS: SampleDetails = {
+	species: null,
+	tissue: null,
+	arsenicForm: null,
+	produceGroup: null,
+	produceName: null
+};
+
+/** The columns only some sample types have; null for the rest. */
+function sampleDetails(medium: SampleMedium, cells: ParsedCells): SampleDetails {
+	switch (medium) {
+		case 'aquatic_animal':
+			return {
+				...NO_DETAILS,
+				species: text(cells, 'species'),
+				tissue: cells.tissue as AquaticTissue,
+				arsenicForm: cells.arsenic_form as ArsenicForm
+			};
+		case 'agricultural_produce':
+			return {
+				...NO_DETAILS,
+				arsenicForm: cells.arsenic_form as ArsenicForm,
+				produceGroup: PRODUCE_GROUPS.find(
+					(group) => PRODUCE_GROUP_LABEL[group] === cells.produce_group
+				)!,
+				produceName: text(cells, 'produce_name')
+			};
+		default:
+			return NO_DETAILS;
+	}
+}
+
 function siteData(
 	medium: SampleMedium,
 	list: ParsedRow[],
 	results: ParsedRow[]
 ): KindData<SampleMedium> {
-	const aquatic = medium === 'aquatic_animal';
 	return {
 		places: list.map(({ cells }) => ({
 			medium,
@@ -369,9 +407,7 @@ function siteData(
 			sampleDate: text(cells, 'sample_date'),
 			result: cells.result as number | null,
 			belowDetection: cells.result === null,
-			species: aquatic ? text(cells, 'species') : null,
-			tissue: aquatic ? (cells.tissue as AquaticTissue) : null,
-			arsenicForm: aquatic ? (cells.arsenic_form as ArsenicForm) : null
+			...sampleDetails(medium, cells)
 		}))
 	};
 }

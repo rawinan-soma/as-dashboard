@@ -1,0 +1,7 @@
+CREATE TYPE "public"."produce_group" AS ENUM('polished_rice', 'husked_rice', 'other_crop');--> statement-breakpoint
+ALTER TYPE "public"."data_kind" ADD VALUE 'agricultural_produce';--> statement-breakpoint
+ALTER TYPE "public"."sample_medium" ADD VALUE 'agricultural_produce';--> statement-breakpoint
+ALTER TABLE "environmental_samples" ADD COLUMN "produce_group" "produce_group";--> statement-breakpoint
+ALTER TABLE "environmental_samples" ADD COLUMN "produce_name" text;--> statement-breakpoint
+ALTER TABLE "environmental_samples" ADD CONSTRAINT "environmental_samples_produce_columns_check" CHECK (CASE WHEN "environmental_samples"."medium"::text = 'agricultural_produce' THEN "environmental_samples"."produce_group" IS NOT NULL AND "environmental_samples"."produce_name" IS NOT NULL AND "environmental_samples"."arsenic_form" IS NOT NULL AND "environmental_samples"."species" IS NULL AND "environmental_samples"."tissue" IS NULL ELSE "environmental_samples"."produce_group" IS NULL AND "environmental_samples"."produce_name" IS NULL END);--> statement-breakpoint
+ALTER TABLE "environmental_samples" ADD CONSTRAINT "environmental_samples_other_crop_total_check" CHECK ("environmental_samples"."produce_group" IS DISTINCT FROM 'other_crop' OR "environmental_samples"."arsenic_form" IS NOT DISTINCT FROM 'total');

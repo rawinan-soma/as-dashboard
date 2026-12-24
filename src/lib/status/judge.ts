@@ -1,6 +1,7 @@
-import type { Thresholds } from '$lib/config';
+import type { FormLimit, Thresholds } from '$lib/config';
 import { monthOf, type IsoDate } from '$lib/domain/dates';
 import type {
+	ArsenicForm,
 	EnvironmentalSample,
 	MonthRange,
 	NonEmptyArray,
@@ -50,6 +51,15 @@ function reaches(result: SampleResult, level: number): boolean {
 	return result.type === 'value' && result.value >= level;
 }
 
+/** A high total result cannot be called exceeding while the limit is for inorganic arsenic. */
+function judgeByForm(
+	{ result, arsenicForm }: { result: SampleResult; arsenicForm: ArsenicForm },
+	{ limit, appliesTo }: FormLimit
+): SampleStatus {
+	if (!reaches(result, limit)) return 'withinLimit';
+	return arsenicForm === appliesTo ? 'exceedsLimit' : 'needsInorganicTest';
+}
+
 type SampleRule<M extends SampleMedium> = (sample: SampleOf<M>, t: Thresholds) => SampleStatus;
 
 const SAMPLE_RULES: { [M in SampleMedium]: SampleRule<M> } = {
@@ -59,11 +69,8 @@ const SAMPLE_RULES: { [M in SampleMedium]: SampleRule<M> } = {
 	drinking_water: (s, t) =>
 		reaches(s.result, t.drinking_water.limit) ? 'exceedsLimit' : 'withinLimit',
 	sediment: (s, t) => (reaches(s.result, t.sediment.limit) ? 'exceedsLimit' : 'withinLimit'),
-	aquatic_animal: (s, t) => {
-		if (!reaches(s.result, t.aquatic_animal.limit)) return 'withinLimit';
-		// The limit is for inorganic arsenic; a high total result cannot be called exceeding yet.
-		return s.arsenicForm === t.aquatic_animal.appliesTo ? 'exceedsLimit' : 'needsInorganicTest';
-	}
+	aquatic_animal: (s, t) => judgeByForm(s, t.aquatic_animal),
+	agricultural_produce: (s, t) => judgeByForm(s, t.agricultural_produce.groups[s.produceGroup])
 };
 
 /** FR-15. A below-detection result has no value, so it never reaches a limit. */

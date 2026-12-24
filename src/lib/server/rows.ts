@@ -2,7 +2,13 @@
  * Rows as the Backend Schema tables hold them. The fixture, the import checker and the data store
  * all speak these shapes, so the database can later replace the store without touching the rest.
  */
-import type { AquaticTissue, ArsenicForm, DataKind, SampleMedium } from '$lib/domain/model';
+import type {
+	AquaticTissue,
+	ArsenicForm,
+	DataKind,
+	ProduceGroup,
+	SampleMedium
+} from '$lib/domain/model';
 
 export interface VillageRow {
 	villageCode: string;
@@ -40,6 +46,8 @@ export interface EnvironmentalSampleRow {
 	species: string | null;
 	tissue: AquaticTissue | null;
 	arsenicForm: ArsenicForm | null;
+	produceGroup: ProduceGroup | null;
+	produceName: string | null;
 }
 
 /** One data kind's rows: the list sheet's places and the result sheet's results. */

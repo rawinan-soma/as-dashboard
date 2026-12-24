@@ -46,7 +46,8 @@ export const sampleMedium = pgEnum('sample_medium', [
 	'water_supply',
 	'drinking_water',
 	'aquatic_animal',
-	'sediment'
+	'sediment',
+	'agricultural_produce'
 ]);
 export const dataKind = pgEnum('data_kind', [
 	'village',
@@ -54,10 +55,12 @@ export const dataKind = pgEnum('data_kind', [
 	'water_supply',
 	'drinking_water',
 	'aquatic_animal',
-	'sediment'
+	'sediment',
+	'agricultural_produce'
 ]);
 export const arsenicForm = pgEnum('arsenic_form', ['total', 'inorganic']);
 export const aquaticTissue = pgEnum('aquatic_tissue', ['เนื้อ', 'ทั้งตัว', 'อื่นๆ']);
+export const produceGroup = pgEnum('produce_group', ['polished_rice', 'husked_rice', 'other_crop']);
 export const userRole = pgEnum('user_role', ['viewer', 'admin']);
 export const auditAction = pgEnum('audit_action', [
 	'import',
@@ -123,7 +126,9 @@ export const environmentalSamples = pgTable(
 		belowDetection: boolean('below_detection').notNull(),
 		species: text('species'),
 		tissue: aquaticTissue('tissue'),
-		arsenicForm: arsenicForm('arsenic_form')
+		arsenicForm: arsenicForm('arsenic_form'),
+		produceGroup: produceGroup('produce_group'),
+		produceName: text('produce_name')
 	},
 	(t) => [
 		foreignKey({
@@ -140,6 +145,16 @@ export const environmentalSamples = pgTable(
 		check(
 			'environmental_samples_aquatic_columns_check',
 			sql`(${t.medium} = 'aquatic_animal') = (${t.species} IS NOT NULL AND ${t.tissue} IS NOT NULL AND ${t.arsenicForm} IS NOT NULL)`
+		),
+		// The migrator runs all pending migrations in one transaction, where PostgreSQL refuses an
+		// enum value that the same transaction added. So this compares the text, not the value.
+		check(
+			'environmental_samples_produce_columns_check',
+			sql`CASE WHEN ${t.medium}::text = 'agricultural_produce' THEN ${t.produceGroup} IS NOT NULL AND ${t.produceName} IS NOT NULL AND ${t.arsenicForm} IS NOT NULL AND ${t.species} IS NULL AND ${t.tissue} IS NULL ELSE ${t.produceGroup} IS NULL AND ${t.produceName} IS NULL END`
+		),
+		check(
+			'environmental_samples_other_crop_total_check',
+			sql`${t.produceGroup} IS DISTINCT FROM 'other_crop' OR ${t.arsenicForm} IS NOT DISTINCT FROM 'total'`
 		)
 	]
 );
