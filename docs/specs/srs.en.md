@@ -88,7 +88,7 @@ The software does not diagnose people, store data about individuals, compare sev
 | Ref-2 | [`GLOSSARY.md`](../../GLOSSARY.md) **on `main` at 193b17b**: canonical domain terms, in Thai with code names |
 | Ref-3 | [Issue #1](https://github.com/rawinan-soma/as-dashboard/issues/1): the map issue, with the destination, notes, decision index and "Not yet specified" list |
 | Ref-4 | Closed issues [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), closed 2026-12-03 to 2026-12-08: the decisions this SRS traces to |
-| Ref-5 | Import template `templates/import-template-draft.xlsx` on branch `wayfinder/import-template`, commit 3d2f9bf, confirmed in #12. That draft has eight data sheets; #57 adds the ระบบประปา pair and #64 the น้ำดื่ม pair and #65 the ผลิตผลทางการเกษตร pair. The current template is defined in `src/lib/server/import/sheets.ts` |
+| Ref-5 | Import template `templates/import-template-draft.xlsx` on branch `wayfinder/import-template`, commit 3d2f9bf, confirmed in #12. That draft has eight data sheets; #57 adds the ระบบประปา pair, #64 the น้ำดื่ม pair and #65 the ผลิตผลทางการเกษตร pair. The current template is defined in `src/lib/server/import/sheets.ts` |
 | Ref-6 | [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/), as cited in #14 |
 | Ref-7 | [Issue #57](https://github.com/rawinan-soma/as-dashboard/issues/57): the spec that adds ระบบประปา as a sample type |
 | Ref-8 | [Issue #64](https://github.com/rawinan-soma/as-dashboard/issues/64): the brief that adds น้ำดื่ม as a sample type. It cites the [Royal Gazette text](https://ratchakitcha.soc.go.th/documents/97229.pdf) of announcement No. 462 |
