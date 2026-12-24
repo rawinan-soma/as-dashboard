@@ -4,6 +4,26 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-24 · closes #60
+
+**ภาษาไทย**
+
+- พิสูจน์แล้วว่าโครงการนำร่องอัปเกรดเป็นเวอร์ชันที่เพิ่มระบบประปาได้โดยข้อมูลไม่หาย: ทดสอบจาก image จริงที่เผยแพร่ไว้ (`sha-47e1cc9`) ตามขั้นตอนในคู่มือผู้ดูแลระบบ ด้วยข้อมูลสมมติ
+- ทุกแถวในทุกตารางเหมือนเดิมหลังอัปเกรด session และรหัสผ่านเดิมยังใช้ได้ ไฟล์ต้นฉบับที่เก็บไว้ก่อนอัปเกรดดาวน์โหลดได้ตรงทุกไบต์และนำเข้าซ้ำได้ โดยข้อมูลระบบประปาไม่เปลี่ยน
+- ไฟล์ขนาดสูงสุด 50,000 แถวที่มีระบบประปายังผ่านเป้าหมายเวลาเดิมทั้งใน Chromium และ Firefox: ตรวจไฟล์และนำเข้าอย่างละไม่เกิน 60 วินาที แผนที่ไม่เกิน 3 วินาที
+- คู่มือผู้ดูแลระบบบอกเพิ่มว่าการย้อนกลับไปเวอร์ชันเก่าทำให้ข้อมูลที่เพิ่มหลังการสำรองหายไป และห้ามย้อนกลับโดยเขียน tag เก่าอย่างเดียว เพราะเมื่อมีการนำเข้าระบบประปาแล้ว หน้านำเข้าและหน้าบันทึกการกระทำของเวอร์ชันเก่าจะเปิดไม่ได้
+- เพิ่มสคริปต์ `upgrade-check.sh` ใน verify skill สำหรับทดสอบการอัปเกรดและการย้อนกลับก่อน release ครั้งต่อไป
+- โค้ดของแอปไม่เปลี่ยน
+
+**English**
+
+- The pilot can upgrade to the version that adds ระบบประปา without losing data. This was tested from the real published image (`sha-47e1cc9`), following the operator runbook, with made-up data.
+- Every row in every table is the same after the upgrade. Earlier sessions and passwords still work. An original file stored before the upgrade downloads byte for byte and imports again, and ระบบประปา data stays as it was.
+- The largest file, 50,000 rows with ระบบประปา in it, still meets the existing time targets in Chromium and Firefox: the check and the import within 60 seconds each, and the map within 3 seconds.
+- The runbook now says that going back to the old version loses whatever was added after the backup. It also says not to go back by writing only the old tag: after a ระบบประปา import, the old version cannot open its Import and audit pages.
+- A new script in the verify skill, `upgrade-check.sh`, tests the upgrade and the way back before the next release.
+- The app's code does not change.
+
 ### 2026-12-24 · [#66](https://github.com/rawinan-soma/as-dashboard/pull/66) · closes #61
 
 **ภาษาไทย**
