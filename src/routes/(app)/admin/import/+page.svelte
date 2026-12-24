@@ -435,7 +435,7 @@
 					<colgroup>
 						<col class="w-[10rem]" />
 						<col />
-						<col class="w-[7rem]" />
+						<col class="w-[8rem]" />
 						<col class="w-[12.5rem]" />
 						<col class="w-[7.5rem]" />
 					</colgroup>
