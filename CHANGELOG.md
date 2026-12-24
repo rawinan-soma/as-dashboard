@@ -4,6 +4,30 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-24 · [#PR64](https://github.com/rawinan-soma/as-dashboard/pull/PR64) · closes #64
+
+**ภาษาไทย**
+
+- ผลตรวจของน้ำดื่มมี layer ของตัวเองบนแผนที่แล้ว พร้อมไอคอนแก้วน้ำ อยู่ต่อจากระบบประปา และเปิดอยู่ตั้งแต่แรกเหมือน layer อื่น
+- น้ำดื่มคือน้ำที่จัดไว้ให้ดื่มโดยเฉพาะ เช่น น้ำบรรจุขวด น้ำจากตู้หยอดเหรียญ หรือน้ำที่ผ่านเครื่องกรอง น้ำจากก๊อกประปาโดยตรงเป็นระบบประปา และน้ำที่เก็บจากแหล่งน้ำโดยตรงเป็นแหล่งน้ำ แม้มีคนดื่ม
+- หมุดหนึ่งจุดคือจุดที่เก็บน้ำ ผลตั้งแต่ 0.01 mg/L ขึ้นไปเป็นเกินเกณฑ์ ตามเกณฑ์ของประกาศกระทรวงสาธารณสุข ฉบับที่ 462 ประกาศนี้ครอบคลุมน้ำในภาชนะบรรจุที่ปิดสนิท และ dashboard ใช้เกณฑ์นี้กับน้ำดื่มทั้งหมด
+- แม่แบบนำเข้ามี sheet ใหม่สอง sheet คือ `drinking_water_site` และ `drinking_water` คอลัมน์เหมือนคู่ของแหล่งน้ำ รวมเป็น sheet ข้อมูลสิบสอง sheet และแม่แบบบอกว่าน้ำแบบไหนกรอกในชนิดใด
+- การนำเข้าน้ำดื่มไม่แตะข้อมูลแหล่งน้ำและระบบประปา และกลับกัน แม้ใช้รหัสเดียวกัน
+- ไฟล์จากแม่แบบเดิมที่มีแปดหรือสิบ sheet ยังนำเข้าได้ และไม่เปลี่ยนข้อมูลน้ำดื่ม
+- มี migration ใหม่หนึ่งไฟล์ที่เพิ่มค่าใน enum สองตัว ไม่เปลี่ยนแถวเดิม ผู้ดูแลเซิร์ฟเวอร์ต้องสำรองฐานข้อมูลก่อนอัปเกรดตามคู่มือ
+- เอกสารผลิตภัณฑ์และเอกสารข้อกำหนดทั้งห้าฉบับ ทั้งฉบับไทยและอังกฤษ พร้อมแผนภาพ ระบุน้ำดื่มเป็นชนิดตัวอย่างที่หกแล้ว (OQ-58)
+
+**English**
+
+- Drinking water (น้ำดื่ม) results now have their own map layer with a glass of water icon. It comes after ระบบประปา and is on at the start, like every other layer.
+- น้ำดื่ม is water provided for drinking, such as bottled water, vending machine water or water from a filter. Water straight from a waterworks tap is ระบบประปา. Water taken straight from a source is แหล่งน้ำ, even if people drink it.
+- One pin is the point where the water was collected. A result of 0.01 mg/L or more is เกินเกณฑ์. The limit comes from Ministry of Public Health announcement No. 462. That announcement covers water in sealed containers, and the dashboard uses its limit for all น้ำดื่ม.
+- The import template has two new sheets, `drinking_water_site` and `drinking_water`, with the same columns as the water source pair. That makes twelve data sheets, and the template says which water goes where.
+- Importing น้ำดื่ม does not touch แหล่งน้ำ or ระบบประปา data, and the reverse, even when they use the same code.
+- Files made with the earlier eight-sheet and ten-sheet templates still import, and leave น้ำดื่ม data unchanged.
+- One new migration adds a value to two enums. It changes no existing row. The operator backs up the database before the upgrade, as the runbook says.
+- The product document, the five specifications in Thai and English, and their diagrams now describe น้ำดื่ม as the sixth sample type (OQ-58).
+
 ### 2026-12-24 · [#68](https://github.com/rawinan-soma/as-dashboard/pull/68) · closes #60
 
 **ภาษาไทย**
