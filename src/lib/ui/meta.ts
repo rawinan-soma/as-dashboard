@@ -7,10 +7,19 @@ export type Paint = 'red' | 'yellow' | 'green' | 'hollowGrey' | 'unscreened' | '
 
 type Icon = typeof House;
 
-export const KIND_META: Record<DataKind, { label: string; icon: Icon }> = {
+/** How an icon is drawn inside a pin: its size in pin units and its stroke in icon units. */
+interface PinIcon {
+	size: number;
+	stroke: number;
+}
+
+const PIN_ICON: PinIcon = { size: 15, stroke: 2.5 };
+
+export const KIND_META: Record<DataKind, { label: string; icon: Icon; pinIcon?: PinIcon }> = {
 	village: { label: 'หมู่บ้าน', icon: House },
 	water: { label: 'แหล่งน้ำ', icon: Droplet },
-	water_supply: { label: 'ระบบประปา', icon: Faucet },
+	// The faucet has more detail than the other icons; at their stroke it blurs into a blob at 24px.
+	water_supply: { label: 'ระบบประปา', icon: Faucet, pinIcon: { size: 17, stroke: 1.75 } },
 	aquatic_animal: { label: 'สัตว์น้ำ', icon: FishSymbol },
 	sediment: { label: 'ตะกอนดิน', icon: Layers }
 };
@@ -65,7 +74,6 @@ const PAINT_STYLE: Record<
 };
 
 const PIN = 24;
-const ICON_IN_PIN = 15;
 const LUCIDE_GRID = 24;
 
 function iconMarkup(icon: Icon): string {
@@ -87,15 +95,16 @@ export function markerSvg(
 ): string {
 	const p = PAINT_STYLE[paint];
 	const r = p.ring;
-	const iconSize = r ? ICON_IN_PIN : PIN;
+	const { icon, pinIcon = PIN_ICON } = KIND_META[kind];
+	const { size: iconSize, stroke } = r ? pinIcon : { size: PIN, stroke: 2 };
 	const disc = r
 		? `<circle r="${PIN / 2 - r.width / 2}" fill="${r.fill}" stroke="${r.stroke}" stroke-width="${r.width}"${r.dash ? ` stroke-dasharray="${r.dash}"` : ''}/>`
 		: '';
 	return (
 		`<svg width="${size}" height="${size}" viewBox="${-PIN / 2} ${-PIN / 2} ${PIN} ${PIN}" aria-hidden="true" focusable="false">` +
 		disc +
-		`<g transform="scale(${iconSize / LUCIDE_GRID}) translate(${-LUCIDE_GRID / 2} ${-LUCIDE_GRID / 2})" fill="none" stroke="${p.ink}" stroke-width="${r ? 2.5 : 2}" stroke-linecap="round" stroke-linejoin="round">` +
-		`${iconMarkup(KIND_META[kind].icon)}</g></svg>`
+		`<g transform="scale(${iconSize / LUCIDE_GRID}) translate(${-LUCIDE_GRID / 2} ${-LUCIDE_GRID / 2})" fill="none" stroke="${p.ink}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">` +
+		`${iconMarkup(icon)}</g></svg>`
 	);
 }
 
