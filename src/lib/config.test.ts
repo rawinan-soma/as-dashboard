@@ -6,7 +6,7 @@ describe('configuration check (NFR-12)', () => {
 		expect(() => assertValidConfig(appConfig)).not.toThrow();
 	});
 
-	it.each(['water', 'water_supply'] as const)(
+	it.each(['water', 'water_supply', 'drinking_water'] as const)(
 		'refuses a %s threshold that is not a positive number',
 		(kind) => {
 			const { thresholds } = appConfig;

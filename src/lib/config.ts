@@ -12,6 +12,7 @@ export interface Thresholds {
 	village: ThresholdBase & { source: null };
 	water: ThresholdBase;
 	water_supply: ThresholdBase;
+	drinking_water: ThresholdBase;
 	aquatic_animal: ThresholdBase & { appliesTo: ArsenicForm };
 	sediment: ThresholdBase & { noteLevel: number };
 }
@@ -41,6 +42,12 @@ export const appConfig: AppConfig = {
 			limit: 0.01,
 			unit: 'mg/L',
 			source: 'ประกาศกรมอนามัย เรื่อง เกณฑ์คุณภาพน้ำประปาดื่มได้ กรมอนามัย พ.ศ. 2569'
+		},
+		// The announcement covers water in sealed containers; its limit is used for all น้ำดื่ม (#64).
+		drinking_water: {
+			limit: 0.01,
+			unit: 'mg/L',
+			source: 'ประกาศกระทรวงสาธารณสุข (ฉบับที่ 462) พ.ศ. 2568 เรื่อง น้ำบริโภคในภาชนะบรรจุที่ปิดสนิท'
 		},
 		aquatic_animal: {
 			limit: 2,
