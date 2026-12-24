@@ -1,11 +1,20 @@
-import type { ArsenicForm } from './domain/model';
+import type { ArsenicForm, ProduceGroup } from './domain/model';
 
-interface ThresholdBase {
-	/** A result at or above this value reaches the threshold (FR-15: equal counts as exceeding). */
-	limit: number;
+interface ThresholdOrigin {
 	unit: string;
 	/** The announcement the threshold comes from; null when no official document exists. */
 	source: string | null;
+}
+
+interface ThresholdBase extends ThresholdOrigin {
+	/** A result at or above this value reaches the threshold (FR-15: equal counts as exceeding). */
+	limit: number;
+}
+
+/** A limit on one arsenic form. */
+export interface FormLimit {
+	limit: number;
+	appliesTo: ArsenicForm;
 }
 
 export interface Thresholds {
@@ -13,8 +22,9 @@ export interface Thresholds {
 	water: ThresholdBase;
 	water_supply: ThresholdBase;
 	drinking_water: ThresholdBase;
-	aquatic_animal: ThresholdBase & { appliesTo: ArsenicForm };
+	aquatic_animal: ThresholdBase & FormLimit;
 	sediment: ThresholdBase & { noteLevel: number };
+	agricultural_produce: ThresholdOrigin & { groups: Record<ProduceGroup, FormLimit> };
 }
 
 export interface TileConfig {
@@ -60,6 +70,17 @@ export const appConfig: AppConfig = {
 			noteLevel: 33,
 			unit: 'mg/kg น้ำหนักแห้ง',
 			source: 'ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ เรื่อง กำหนดมาตรฐานคุณภาพตะกอนดินในแหล่งน้ำผิวดิน พ.ศ. 2565'
+		},
+		agricultural_produce: {
+			unit: 'mg/kg',
+			// The announcement has no row for vegetables or fruit, so other_crop takes its
+			// "food other than the above" limit (#65).
+			groups: {
+				polished_rice: { limit: 0.2, appliesTo: 'inorganic' },
+				husked_rice: { limit: 0.35, appliesTo: 'inorganic' },
+				other_crop: { limit: 2, appliesTo: 'total' }
+			},
+			source: 'ประกาศกระทรวงสาธารณสุข (ฉบับที่ 414) พ.ศ. 2563 เรื่อง มาตรฐานอาหารที่มีสารปนเปื้อน'
 		}
 	},
 	tiles: {
@@ -74,9 +95,18 @@ export const appConfig: AppConfig = {
 /** Throws on a value the app must refuse to start with (NFR-12). */
 export function assertValidConfig(config: AppConfig): void {
 	const problems: string[] = [];
-	for (const [kind, t] of Object.entries(config.thresholds)) {
-		if (!(Number.isFinite(t.limit) && t.limit > 0)) problems.push(`${kind}.limit must be > 0`);
-		if (!t.unit) problems.push(`${kind}.unit is empty`);
+	const { agricultural_produce: produce, ...others } = config.thresholds;
+	const limits = [
+		...Object.entries(others),
+		...Object.entries(produce.groups).map(
+			([group, t]) => [`agricultural_produce.${group}`, t] as const
+		)
+	];
+	for (const [name, { limit }] of limits) {
+		if (!(Number.isFinite(limit) && limit > 0)) problems.push(`${name}.limit must be > 0`);
+	}
+	for (const [kind, { unit }] of Object.entries(config.thresholds)) {
+		if (!unit) problems.push(`${kind}.unit is empty`);
 	}
 	const { sediment, tiles } = { ...config.thresholds, tiles: config.tiles };
 	if (!(sediment.noteLevel > sediment.limit)) problems.push('sediment.noteLevel must exceed limit');

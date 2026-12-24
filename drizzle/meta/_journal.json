@@ -57,6 +57,13 @@
       "when": 1798091961315,
       "tag": "0007_drinking_water",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798093072746,
+      "tag": "0008_agricultural_produce",
+      "breakpoints": true
     }
   ]
 }

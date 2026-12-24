@@ -41,7 +41,8 @@ describe('a file that passes every check', () => {
 			water_supply: [2, 3],
 			drinking_water: [2, 3],
 			aquatic_animal: [1, 2],
-			sediment: [1, 1]
+			sediment: [1, 1],
+			agricultural_produce: [3, 4]
 		});
 	});
 
@@ -60,6 +61,30 @@ describe('a file that passes every check', () => {
 			arsenicForm: 'inorganic',
 			result: 0.35,
 			belowDetection: false
+		});
+	});
+
+	it('reads the produce group, crop name and arsenic form of a produce sample', async () => {
+		const result = await check(validSheets());
+		if (result.step !== 'ready') throw new Error(result.step);
+		const rows = result.data.agricultural_produce!.results;
+		expect(rows.map((row) => row.produceGroup)).toEqual([
+			'polished_rice',
+			'husked_rice',
+			'other_crop',
+			'polished_rice'
+		]);
+		expect(rows[3]).toEqual({
+			medium: 'agricultural_produce',
+			siteCode: 'R-3',
+			sampleDate: '2026-04-06',
+			result: null,
+			belowDetection: true,
+			species: null,
+			tissue: null,
+			arsenicForm: 'inorganic',
+			produceGroup: 'polished_rice',
+			produceName: 'ข้าวเหนียว'
 		});
 	});
 
@@ -97,12 +122,16 @@ describe('a file that passes every check', () => {
 describe('a file made with an earlier template', () => {
 	it.each([
 		{
-			added: ['water_supply', 'drinking_water'],
+			added: ['water_supply', 'drinking_water', 'agricultural_produce'],
 			kinds: ['village', 'water', 'aquatic_animal', 'sediment']
 		},
 		{
-			added: ['drinking_water'],
+			added: ['drinking_water', 'agricultural_produce'],
 			kinds: ['village', 'water', 'water_supply', 'aquatic_animal', 'sediment']
+		},
+		{
+			added: ['agricultural_produce'],
+			kinds: ['village', 'water', 'water_supply', 'drinking_water', 'aquatic_animal', 'sediment']
 		}
 	])('is ready without $added and carries only its own kinds', async ({ added, kinds }) => {
 		const sheets = validSheets();
@@ -158,6 +187,67 @@ describe('a file with bad rows', () => {
 				problem: 'ไม่มีรหัสนี้ใน sheet drinking_water_site',
 				rows: [5]
 			}
+		]);
+	});
+
+	it('names the ผลิตผลทางการเกษตร sheet, Excel row and column of each bad cell', async () => {
+		const groups = await groupsOf(
+			edit((sheets) => {
+				sheets.agricultural_produce_site.rows[1][2] = 'north';
+				const { rows } = sheets.agricultural_produce;
+				rows[0][2] = 'ข้าวเปลือก';
+				rows[1][3] = null;
+				rows[2][4] = 'inorganic';
+				rows[3][0] = 'S-1';
+			})
+		);
+		expect(groups).toEqual([
+			{
+				sheet: 'agricultural_produce_site',
+				column: 'lat',
+				problem: 'ต้องเป็นตัวเลขทศนิยม',
+				rows: [4]
+			},
+			{
+				sheet: 'agricultural_produce',
+				column: 'site_code',
+				problem: 'ไม่มีรหัสนี้ใน sheet agricultural_produce_site',
+				rows: [6]
+			},
+			{
+				sheet: 'agricultural_produce',
+				column: 'produce_group',
+				problem: 'ต้องเป็นค่าใดค่าหนึ่งต่อไปนี้: ข้าวขัดสี, ข้าวกล้อง, พืชอื่น',
+				rows: [3]
+			},
+			{
+				sheet: 'agricultural_produce',
+				column: 'produce_name',
+				problem: 'ช่องนี้ต้องกรอก แต่ว่างอยู่',
+				rows: [4]
+			},
+			{
+				sheet: 'agricultural_produce',
+				column: 'arsenic_form',
+				problem: 'พืชอื่นรับเฉพาะผล total',
+				rows: [5]
+			}
+		]);
+	});
+
+	it('refuses a produce group that is none of the three, and a blank group or form', async () => {
+		const groups = await groupsOf(
+			edit((sheets) => {
+				const { rows } = sheets.agricultural_produce;
+				rows[0][2] = 'polished_rice';
+				rows[1][2] = null;
+				rows[2][4] = null;
+			})
+		);
+		expect(groups.map((g) => [g.column, g.rows])).toEqual([
+			['produce_group', [3]],
+			['produce_group', [4]],
+			['arsenic_form', [5]]
 		]);
 	});
 
@@ -319,7 +409,9 @@ describe('a file refused as a whole', () => {
 		['water_supply_site', 'water_supply'],
 		['water_supply', 'water_supply_site'],
 		['drinking_water_site', 'drinking_water'],
-		['drinking_water', 'drinking_water_site']
+		['drinking_water', 'drinking_water_site'],
+		['agricultural_produce_site', 'agricultural_produce'],
+		['agricultural_produce', 'agricultural_produce_site']
 	])('refuses a file with %s but no %s', async (have, lack) => {
 		const { [have]: only } = validSheets();
 		expect(await check({ [have]: only })).toEqual({
@@ -374,13 +466,14 @@ describe('the blank template', () => {
 			'water_supply_site',
 			'drinking_water_site',
 			'aquatic_animal_site',
-			'sediment_site'
+			'sediment_site',
+			'agricultural_produce_site'
 		]) {
 			expect(result.message).toContain(sheet);
 		}
 	});
 
-	it('has the guide sheet then the twelve sheets, headers on row 2 and panes frozen at A3', async () => {
+	it('has the guide sheet then the fourteen sheets, headers on row 2 and panes frozen at A3', async () => {
 		const workbook = new ExcelJS.Workbook();
 		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
 		expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
@@ -396,7 +489,9 @@ describe('the blank template', () => {
 			'aquatic_animal_site',
 			'aquatic_animal',
 			'sediment_site',
-			'sediment'
+			'sediment',
+			'agricultural_produce_site',
+			'agricultural_produce'
 		]);
 		const aquatic = workbook.getWorksheet('aquatic_animal')!;
 		expect(aquatic.getRow(2).values).toEqual([
@@ -429,6 +524,41 @@ describe('the blank template', () => {
 			expect(header(kind)).toEqual(header('water'));
 		}
 	);
+
+	it('gives the produce sheet its group, crop name and arsenic form, with the choices', async () => {
+		const workbook = new ExcelJS.Workbook();
+		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
+		const produce = workbook.getWorksheet('agricultural_produce')!;
+		expect((produce.getRow(2).values as unknown[]).slice(1)).toEqual([
+			'site_code',
+			'sample_date',
+			'produce_group',
+			'produce_name',
+			'arsenic_form',
+			'result'
+		]);
+		expect(produce.getCell('C3').dataValidation.formulae).toEqual(['"ข้าวขัดสี,ข้าวกล้อง,พืชอื่น"']);
+		expect(produce.getCell('E3').dataValidation.formulae).toEqual(['"total,inorganic"']);
+	});
+
+	it('explains the three produce groups, their limits and the forms they take', async () => {
+		const workbook = new ExcelJS.Workbook();
+		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
+		const guide: string[] = [];
+		workbook.worksheets[0].eachRow((row) => guide.push(row.getCell(1).text));
+		const about = guide.find((text) =>
+			text.includes('(agricultural_produce_site, agricultural_produce):')
+		);
+		for (const words of [
+			'ข้าวขัดสี 0.2 mg/kg (inorganic)',
+			'ข้าวกล้อง 0.35 mg/kg (inorganic)',
+			'พืชอื่น 2 mg/kg (total)',
+			'ไม่รับข้าวเปลือก',
+			'พืชอื่นรับเฉพาะผล total'
+		]) {
+			expect(about).toContain(words);
+		}
+	});
 
 	it('states on its first sheet what belongs in each of the three water types', async () => {
 		const workbook = new ExcelJS.Workbook();

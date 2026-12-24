@@ -101,7 +101,32 @@ export function validSheets(): Record<string, TestSheet> {
 			]
 		},
 		sediment_site: { header: siteHeader, rows: [['S-1', 'ท้องห้วยทดสอบ', 14.6, 100.6]] },
-		sediment: { header: resultHeader, rows: [['S-1', '2026-04-03', 12.5]] }
+		sediment: { header: resultHeader, rows: [['S-1', '2026-04-03', 12.5]] },
+		agricultural_produce_site: {
+			header: siteHeader,
+			rows: [
+				['R-1', 'ตลาดทดสอบ', 15.1, 101.1],
+				['R-2', 'โรงสีทดสอบ', 15.2, 101.2],
+				['R-3', 'แผงผักทดสอบ', 15.3, 101.3]
+			]
+		},
+		// One total value in each produce group: only polished rice reaches its limit.
+		agricultural_produce: {
+			header: [
+				'site_code',
+				'sample_date',
+				'produce_group',
+				'produce_name',
+				'arsenic_form',
+				'result'
+			],
+			rows: [
+				['R-1', '2026-04-06', 'ข้าวขัดสี', 'ข้าวหอมมะลิ', 'total', 0.25],
+				['R-2', '2026-04-06', 'ข้าวกล้อง', 'ข้าวกล้องหอมนิล', 'total', 0.25],
+				['R-3', '2026-04-06', 'พืชอื่น', 'ผักบุ้ง', 'total', 0.25],
+				['R-3', '2026-04-06', 'ข้าวขัดสี', 'ข้าวเหนียว', 'inorganic', 'ตรวจไม่พบ']
+			]
+		}
 	};
 }
 
@@ -110,16 +135,24 @@ const LIMIT_PLACES = {
 	water: 100,
 	water_supply: 50,
 	drinking_water: 50,
-	aquatic_animal: 100,
-	sediment: 100
+	aquatic_animal: 50,
+	sediment: 100,
+	agricultural_produce: 50
 };
 const LIMIT_RESULTS = {
 	village: 30,
 	water: 80,
 	water_supply: 80,
 	drinking_water: 80,
-	aquatic_animal: 80
+	aquatic_animal: 80,
+	agricultural_produce: 80
 };
+
+const PRODUCE = [
+	['ข้าวขัดสี', 'ข้าวหอมมะลิ', 0.2],
+	['ข้าวกล้อง', 'ข้าวกล้องหอมนิล', 0.35],
+	['พืชอื่น', 'ผักบุ้ง', 2]
+] as const;
 
 /**
  * A valid file of exactly MAX_ROWS data rows, the pilot target of NFR-14 and NFR-15: 800 made-up
@@ -209,6 +242,23 @@ export function limitSheets(): Record<string, TestSheet> {
 		n % 2 === 0 ? 'inorganic' : 'total',
 		Number((((s * 11 + n * 5) % 40) / 10).toFixed(1))
 	]);
+
+	const produce = sites('R', LIMIT_PLACES.agricultural_produce, 0.06);
+	sheets.agricultural_produce_site.rows = produce.map((site) => site.row);
+	sheets.agricultural_produce.rows = results(
+		produce.map((site) => site.code),
+		LIMIT_RESULTS.agricultural_produce
+	).map(({ code, s, n }) => {
+		const [group, name, limit] = PRODUCE[(s + n) % PRODUCE.length];
+		return [
+			code,
+			month(n),
+			group,
+			name,
+			group === 'พืชอื่น' || n % 2 === 0 ? 'total' : 'inorganic',
+			Number((((s * 11 + n * 5) % 40) * (limit / 20)).toFixed(3))
+		];
+	});
 
 	const sediment = sites('S', LIMIT_PLACES.sediment, 0.03);
 	sheets.sediment_site.rows = sediment.map((site) => site.row);

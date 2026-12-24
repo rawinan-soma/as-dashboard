@@ -4,7 +4,7 @@
  * name, code, moo number and result is invented, and codes start with 99. Rows mirror the Backend
  * Schema tables so the loader can later read the database instead.
  */
-import type { AquaticTissue, ArsenicForm, SampleMedium } from '$lib/domain/model';
+import type { AquaticTissue, ArsenicForm, ProduceGroup, SampleMedium } from '$lib/domain/model';
 import type {
 	EnvironmentalSampleRow,
 	SamplingSiteRow,
@@ -140,13 +140,19 @@ export const samplingSites: SamplingSiteRow[] = [
 	site('sediment', '99-007', 'แม่น้ำกก หน้าบ้านโป่งคำใหม่', 20.1966, 100.0798),
 	site('sediment', '99-008', 'แม่น้ำกก หน้าบ้านเวียงพานคำ จุดที่ 2', 20.2229, 100.1214),
 	// Listed in the site sheet but never sampled: the loader must drop it (OQ-17).
-	site('sediment', '99-009', 'แม่น้ำกก หน้าบ้านเวียงพานคำ จุดที่ 3', 20.2281, 100.1233)
+	site('sediment', '99-009', 'แม่น้ำกก หน้าบ้านเวียงพานคำ จุดที่ 3', 20.2281, 100.1233),
+	site('agricultural_produce', '99-001', 'ตลาดบ้านกิ่วคำ', 20.1366, 100.0641),
+	site('agricultural_produce', '99-002', 'โรงสีบ้านหัวฝายทอง', 20.1571, 100.0774),
+	site('agricultural_produce', '99-003', 'แผงผักบ้านทุ่งฟ้าฮ่าม', 20.1291, 100.0496),
+	site('agricultural_produce', '99-004', 'ตลาดบ้านท่าข้ามทอง', 20.2078, 100.1052),
+	site('agricultural_produce', '99-015', 'โรงสีบ้านดอนชัยงาม', 20.2204, 100.1093),
+	site('agricultural_produce', '99-016', 'แผงผักบ้านสบเกี๋ยง', 20.1071, 100.0331)
 ];
 
 const ND = null;
 
 const plain =
-	(medium: Exclude<SampleMedium, 'aquatic_animal'>) =>
+	(medium: Exclude<SampleMedium, 'aquatic_animal' | 'agricultural_produce'>) =>
 	(siteCode: string, sampleDate: string, result: number | null): EnvironmentalSampleRow => ({
 		medium,
 		siteCode,
@@ -155,7 +161,9 @@ const plain =
 		belowDetection: result === null,
 		species: null,
 		tissue: null,
-		arsenicForm: null
+		arsenicForm: null,
+		produceGroup: null,
+		produceName: null
 	});
 const w = plain('water');
 const ws = plain('water_supply');
@@ -176,7 +184,28 @@ const a = (
 	belowDetection: result === null,
 	species,
 	tissue,
-	arsenicForm
+	arsenicForm,
+	produceGroup: null,
+	produceName: null
+});
+const ap = (
+	siteCode: string,
+	sampleDate: string,
+	result: number | null,
+	produceGroup: ProduceGroup,
+	produceName: string,
+	arsenicForm: ArsenicForm
+): EnvironmentalSampleRow => ({
+	medium: 'agricultural_produce',
+	siteCode,
+	sampleDate,
+	result,
+	belowDetection: result === null,
+	species: null,
+	tissue: null,
+	arsenicForm,
+	produceGroup,
+	produceName
 });
 
 export const environmentalSamples: EnvironmentalSampleRow[] = [
@@ -272,5 +301,22 @@ export const environmentalSamples: EnvironmentalSampleRow[] = [
 	sd('99-005', '2026-06-11', 3.1),
 	sd('99-006', '2024-03-14', 10),
 	sd('99-007', '2026-02-18', 22.4),
-	sd('99-008', '2025-10-08', 4.4)
+	sd('99-008', '2025-10-08', 4.4),
+
+	ap('99-001', '2025-01-16', 0.16, 'polished_rice', 'ข้าวหอมมะลิ', 'inorganic'),
+	ap('99-001', '2026-06-11', 0.24, 'polished_rice', 'ข้าวหอมมะลิ', 'inorganic'),
+	// The total result reached the limit in 2024; the inorganic one that followed did not.
+	ap('99-002', '2024-11-06', 0.42, 'husked_rice', 'ข้าวกล้องหอมนิล', 'total'),
+	ap('99-002', '2025-07-10', 0.21, 'husked_rice', 'ข้าวกล้องหอมนิล', 'inorganic'),
+	ap('99-003', '2025-10-08', 0.6, 'other_crop', 'ผักบุ้ง', 'total'),
+	ap('99-003', '2026-06-12', ND, 'other_crop', 'ผักกาดเขียว', 'total'),
+	// One total value in three groups on the latest date: only polished rice reaches its limit.
+	ap('99-004', '2026-10-08', 0.25, 'polished_rice', 'ข้าวขาวเจ๊กเชย', 'total'),
+	ap('99-004', '2026-10-08', 0.25, 'husked_rice', 'ข้าวกล้องหอมมะลิ', 'total'),
+	ap('99-004', '2026-10-08', 0.25, 'other_crop', 'คะน้า', 'total'),
+	// Results only in 2024: no samples in any range that starts in 2025.
+	ap('99-015', '2024-03-14', 0.38, 'husked_rice', 'ข้าวกล้องสังข์หยด', 'inorganic'),
+	ap('99-015', '2024-11-07', 0.09, 'polished_rice', 'ข้าวสังข์หยด', 'inorganic'),
+	ap('99-016', '2025-01-15', 1.4, 'other_crop', 'ผักชีฝรั่ง', 'total'),
+	ap('99-016', '2026-02-19', 2.3, 'other_crop', 'ผักชีฝรั่ง', 'total')
 ];

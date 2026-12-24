@@ -18,13 +18,15 @@ An admin uploads an xlsx file. The app checks it at once, shows what it would re
 Preconditions:
 
 - A running instance (`launch.sh <port>`). The journey signs in as the admin.
-- A valid file. The journey writes one with `make-workbook.mjs` into its evidence folder (`verify-import.xlsx`, codes starting with 88).
+- A valid file. The journey writes one with `make-workbook.mjs` into its evidence folder (`verify-import.xlsx`, codes starting with 88) and uploads it under a long Thai file name.
 
 - **Note the map.** Run `drive.mjs <port> import`. It counts `.place-marker` on `/` (fact `markersBefore`).
 - **Upload.** It sets `#file` to the workbook. The check runs on choose and the button `ยืนยัน แทนที่ ...` appears.
 - **Confirm.** It chooses that button. The link `ดูบนแผนที่` appears.
 - **Download the stored file.** It follows the first `/admin/import/<id>` link in the history section. The SHA-256 equals the upload's (fact `storedFileMatchesUpload`).
-- **Proof.** The marker count on `/` changes (fact `markersAfter`, 10 on the seed with the valid file). Screenshots `01` to `04`.
+- **Check the produce groups.** On `/`, `ตลาดทดสอบ`, `โรงสีทดสอบ` and `แผงผักทดสอบ` each hold one total result of 0.25 mg/kg. The first (ข้าวขัดสี) shows ต้องตรวจ inorganic, the other two (ข้าวกล้อง, พืชอื่น) ไม่เกินเกณฑ์ (fact `produceAt0.25Total`).
+- **Read the audit entry.** The newest row of `/admin/audit` holds the whole file name and all seven kinds, inside its cell (fact `auditEntry`).
+- **Proof.** The marker count on `/` changes (fact `markersAfter`, 13 on the seed with the valid file). Screenshots `01` to `04`, `05` to `07` for the three produce places and `08` for the audit entry.
 
 ## Gotchas
 

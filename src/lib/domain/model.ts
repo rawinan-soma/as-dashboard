@@ -5,7 +5,8 @@ export const SAMPLE_MEDIA = [
 	'water_supply',
 	'drinking_water',
 	'aquatic_animal',
-	'sediment'
+	'sediment',
+	'agricultural_produce'
 ] as const;
 export type SampleMedium = (typeof SAMPLE_MEDIA)[number];
 
@@ -41,6 +42,16 @@ export type SampleResult = { type: 'value'; value: number } | { type: 'belowDete
 export type ArsenicForm = 'total' | 'inorganic';
 export type AquaticTissue = 'เนื้อ' | 'ทั้งตัว' | 'อื่นๆ';
 
+export const PRODUCE_GROUPS = ['polished_rice', 'husked_rice', 'other_crop'] as const;
+export type ProduceGroup = (typeof PRODUCE_GROUPS)[number];
+
+/** The import file and the pages name a group by the same Thai words. */
+export const PRODUCE_GROUP_LABEL: Record<ProduceGroup, string> = {
+	polished_rice: 'ข้าวขัดสี',
+	husked_rice: 'ข้าวกล้อง',
+	other_crop: 'พืชอื่น'
+};
+
 interface SampleBase {
 	date: IsoDate;
 	result: SampleResult;
@@ -50,17 +61,36 @@ export interface AquaticAnimalSample extends SampleBase {
 	species: string;
 	tissue: AquaticTissue;
 	arsenicForm: ArsenicForm;
+	produceGroup?: never;
+	produceName?: never;
 }
+
+interface ProduceSampleBase extends SampleBase {
+	produceName: string;
+	species?: never;
+	tissue?: never;
+}
+
+/** Crops other than rice are always tested as total arsenic. */
+export type AgriculturalProduceSample = ProduceSampleBase &
+	(
+		| { produceGroup: Exclude<ProduceGroup, 'other_crop'>; arsenicForm: ArsenicForm }
+		| { produceGroup: 'other_crop'; arsenicForm: 'total' }
+	);
 
 export interface PlainSample extends SampleBase {
 	species?: never;
 	tissue?: never;
 	arsenicForm?: never;
+	produceGroup?: never;
+	produceName?: never;
 }
 
 export type SampleOf<M extends SampleMedium> = M extends 'aquatic_animal'
 	? AquaticAnimalSample
-	: PlainSample;
+	: M extends 'agricultural_produce'
+		? AgriculturalProduceSample
+		: PlainSample;
 
 export type EnvironmentalSample = SampleOf<SampleMedium>;
 

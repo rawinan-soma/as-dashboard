@@ -43,11 +43,14 @@ describe('map data loader', () => {
 		expect(data.sites.every((s) => s.samples.length > 0)).toBe(true);
 	});
 
-	it('keeps aquatic-only fields on aquatic samples only', async () => {
+	it.each([
+		['species', 'aquatic_animal'],
+		['tissue', 'aquatic_animal'],
+		['produceGroup', 'agricultural_produce'],
+		['produceName', 'agricultural_produce']
+	])('keeps %s on %s samples only', async (field, kind) => {
 		for (const site of data.sites) {
-			for (const sample of site.samples) {
-				expect('species' in sample).toBe(site.kind === 'aquatic_animal');
-			}
+			for (const sample of site.samples) expect(field in sample).toBe(site.kind === kind);
 		}
 	});
 
@@ -55,7 +58,14 @@ describe('map data loader', () => {
 		expect(data.villages).toHaveLength(15);
 		expect(data.villages.every((v) => /^99\d{6}$/.test(v.code))).toBe(true);
 		expect(new Set(data.sites.map((s) => s.kind))).toEqual(
-			new Set(['water', 'water_supply', 'drinking_water', 'aquatic_animal', 'sediment'])
+			new Set([
+				'water',
+				'water_supply',
+				'drinking_water',
+				'aquatic_animal',
+				'sediment',
+				'agricultural_produce'
+			])
 		);
 	});
 
@@ -91,15 +101,20 @@ describe('fixture coverage', () => {
 		);
 	});
 
-	it.each(['water_supply', 'drinking_water'])('shows %s in every status it can have', (kind) => {
+	it.each([
+		['water_supply', ['exceedsLimit', 'withinLimit', 'no_samples_in_range']],
+		['drinking_water', ['exceedsLimit', 'withinLimit', 'no_samples_in_range']],
+		[
+			'agricultural_produce',
+			['exceedsLimit', 'needsInorganicTest', 'withinLimit', 'no_samples_in_range']
+		]
+	])('shows %s in every status it can have', (kind, all) => {
 		const statuses = [range('2024-01', '2026-12'), range('2025-01', '2026-12')].flatMap((r) =>
 			data.sites
 				.filter((s) => s.kind === kind)
 				.map((s) => judgePlace(s, r, appConfig.thresholds).judgement.status)
 		);
-		expect(new Set(statuses)).toEqual(
-			new Set(['exceedsLimit', 'withinLimit', 'no_samples_in_range'])
-		);
+		expect(new Set(statuses)).toEqual(new Set(all));
 	});
 
 	it('has a below-detection result and a sediment result at the 33 mg/kg note level', async () => {

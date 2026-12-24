@@ -1,14 +1,14 @@
 # Software Requirements Specification: Arsenic map dashboard (Dashboard แผนที่สารหนู)
 
-**Product:** Arsenic map dashboard (`as-dashboard`): one map of arsenic results for villages, water sources, waterworks systems, drinking water, aquatic animals and sediment, for authorized users (ผู้ได้รับอนุญาต) only.
+**Product:** Arsenic map dashboard (`as-dashboard`): one map of arsenic results for villages, water sources, waterworks systems, drinking water, aquatic animals, sediment and agricultural produce, for authorized users (ผู้ได้รับอนุญาต) only.
 
 | | |
 |---|---|
-| **SRS version** | 0.12 |
+| **SRS version** | 0.13 |
 | **Date** | 2026-12-24 |
 | **Status** | Draft. This SRS adds no requirement that the PRD or a closed issue does not support. |
-| **Derived from** | [PRD](prd.en.md) v0.5 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); issue [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) for ระบบประปา and issue [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) for น้ำดื่ม, with the `GLOSSARY.md` terms they add; the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
-| **Feeds** | [TRD](trd.en.md) v0.12, [Backend Schema](backend-schema.en.md) v0.4, [App Flow](app-flow.en.md) v0.8, all Draft |
+| **Derived from** | [PRD](prd.en.md) v0.6 (Draft; the owner's `complete-document` command is the go-ahead to derive from a Draft); [`GLOSSARY.md`](../../GLOSSARY.md) on `main` at 193b17b; issues [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16); issue [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) for ระบบประปา, issue [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) for น้ำดื่ม and issue [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) for ผลิตผลทางการเกษตร, with the `GLOSSARY.md` terms they add; the import template confirmed in [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) (branch `wayfinder/import-template`, commit 3d2f9bf); the repo owner's answers to the open questions, 2026-12-09 (§6.4) |
+| **Feeds** | [TRD](trd.en.md) v0.13, [Backend Schema](backend-schema.en.md) v0.5, [App Flow](app-flow.en.md) v0.9, all Draft |
 | **Authority** | The closed issues hold the decisions. `GLOSSARY.md` is the canonical glossary. **Where this SRS and either of them disagree, they win and the disagreement is a bug in this document: report it.** Where the issues and the glossary disagree with each other, this SRS opens an OQ and does not pick one. |
 
 > **This document invents nothing.** Every requirement below traces to a PRD user story (US-nn), a PRD scope item (S-n), a closed issue (#n) or a question the repo owner answered (OQ-nn, §6.4), and the trace is printed on the requirement. Where something is genuinely undecided, it is listed in §6.4 Open questions rather than guessed at.
@@ -19,9 +19,9 @@
 
 ### 1.1 Purpose of the software
 
-Urine screening counts per village and arsenic results for water sources, waterworks systems, drinking water, aquatic animals and sediment are meant to be read together on one map, and today they are not (PRD §2, problem 1). Thai standards differ in the arsenic form they measure and in the weight basis, so a result is easy to misread (PRD §2, problem 2). Village counts can identify people in small villages, so the data is sensitive (PRD §2, problem 3). PRD §3 holds the goals. Each goal passes or fails on a yes-or-no criterion, checked at the end of the pilot (OQ-01).
+Urine screening counts per village and arsenic results for water sources, waterworks systems, drinking water, aquatic animals, sediment and agricultural produce are meant to be read together on one map, and today they are not (PRD §2, problem 1). Thai standards differ in the arsenic form they measure and in the weight basis, so a result is easy to misread (PRD §2, problem 2). Village counts can identify people in small villages, so the data is sensitive (PRD §2, problem 3). PRD §3 holds the goals. Each goal passes or fails on a yes-or-no criterion, checked at the end of the pilot (OQ-01).
 
-**The purpose of this software is to show every arsenic result of an area on one map, judged against one fixed Thai threshold per sample type, to authorized users only**, in which:
+**The purpose of this software is to show every arsenic result of an area on one map, judged against one fixed Thai threshold per sample type or produce group, to authorized users only**, in which:
 
 - **each village and sampling site gets a status from its latest result in the chosen date range**;
 - **the data changes only when an admin imports a whole Excel file**;
@@ -58,15 +58,17 @@ The software does not diagnose people, store data about individuals, compare sev
 
 ### 1.3 Scope
 
-**Scope is owned by the PRD (§6: S1 to S15 in scope, X1 to X28 out of scope) and is not restated here.** Every FR below cites at least one S-n or US-nn; an FR that cannot is out of scope until the PRD changes.
+**Scope is owned by the PRD (§6: S1 to S15 in scope, X1 to X31 out of scope) and is not restated here.** Every FR below cites at least one S-n or US-nn; an FR that cannot is out of scope until the PRD changes.
 
-**Data scope at requirement level.** The system holds six sample types: village screening (urine total arsenic, counts only), water sources (mg/L), waterworks systems (ระบบประปา, mg/L), drinking water (น้ำดื่ม, mg/L), aquatic animals (mg/kg wet weight) and sediment (mg/kg dry weight) (#4, #6, #12, #57, #64).
+**Data scope at requirement level.** The system holds seven sample types: village screening (urine total arsenic, counts only), water sources (mg/L), waterworks systems (ระบบประปา, mg/L), drinking water (น้ำดื่ม, mg/L), aquatic animals (mg/kg wet weight), sediment (mg/kg dry weight) and agricultural produce (ผลิตผลทางการเกษตร, mg/kg) (#4, #6, #12, #57, #64, #65).
 
 > ⚠️ **ตะกอนดิน means bottom sediment of surface water only.** General soil is not a sample type of this system (#5, X9). Adding soil is a scope change in the PRD, not an import option.
 
 > ⚠️ **One ระบบประปา site is one waterworks system, and only its treated water belongs there.** A sample may come from the plant, the storage tower or a tap. The data does not record which. Raw water, before it enters the system, is แหล่งน้ำ (#57, OQ-57).
 
 > ⚠️ **น้ำดื่ม is water provided for drinking, such as bottled water, vending machine water or water from a filter.** One site is the point where the water was collected. Water straight from a waterworks tap is ระบบประปา. Water taken straight from a source, such as a well, is แหล่งน้ำ, even if people drink it (#64, OQ-58).
+
+> ⚠️ **ผลิตผลทางการเกษตร is rice and other crops that people eat.** It holds no livestock product and no aquatic animal, and the system refuses unhusked rice (ข้าวเปลือก). Every sample belongs to one produce group (กลุ่มผลิตผล). One site is the point where the sample was collected, not where the crop was grown (#65, OQ-59).
 
 ### 1.4 Intended audience and reading order
 
@@ -82,14 +84,15 @@ The software does not diagnose people, store data about individuals, compare sev
 
 | Ref | Document |
 |---|---|
-| Ref-1 | [`PRD`](prd.en.md) **v0.5, 2026-12-24**: scope, user stories, goals |
+| Ref-1 | [`PRD`](prd.en.md) **v0.6, 2026-12-24**: scope, user stories, goals |
 | Ref-2 | [`GLOSSARY.md`](../../GLOSSARY.md) **on `main` at 193b17b**: canonical domain terms, in Thai with code names |
 | Ref-3 | [Issue #1](https://github.com/rawinan-soma/as-dashboard/issues/1): the map issue, with the destination, notes, decision index and "Not yet specified" list |
 | Ref-4 | Closed issues [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) to [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), closed 2026-12-03 to 2026-12-08: the decisions this SRS traces to |
-| Ref-5 | Import template `templates/import-template-draft.xlsx` on branch `wayfinder/import-template`, commit 3d2f9bf, confirmed in #12. That draft has eight data sheets; #57 adds the ระบบประปา pair and #64 the น้ำดื่ม pair. The current template is defined in `src/lib/server/import/sheets.ts` |
+| Ref-5 | Import template `templates/import-template-draft.xlsx` on branch `wayfinder/import-template`, commit 3d2f9bf, confirmed in #12. That draft has eight data sheets; #57 adds the ระบบประปา pair, #64 the น้ำดื่ม pair and #65 the ผลิตผลทางการเกษตร pair. The current template is defined in `src/lib/server/import/sheets.ts` |
 | Ref-6 | [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/), as cited in #14 |
 | Ref-7 | [Issue #57](https://github.com/rawinan-soma/as-dashboard/issues/57): the spec that adds ระบบประปา as a sample type |
 | Ref-8 | [Issue #64](https://github.com/rawinan-soma/as-dashboard/issues/64): the brief that adds น้ำดื่ม as a sample type. It cites the [Royal Gazette text](https://ratchakitcha.soc.go.th/documents/97229.pdf) of announcement No. 462 |
+| Ref-9 | [Issue #65](https://github.com/rawinan-soma/as-dashboard/issues/65): the brief that adds ผลิตผลทางการเกษตร as a sample type. It cites the [FDA's English translation](https://exfood.fda.moph.go.th/law/data/announ_moph/V.English/P414_E.pdf) of announcement No. 414 |
 
 ## 2. Overall Description
 
@@ -115,7 +118,7 @@ Four properties of that position are load-bearing:
 | # | Premise |
 |---|---|
 | P1 | **Counts only, no individuals.** Village screening is two counts per village per screening date. No record identifies a person (#1, X1). |
-| P2 | **One fixed threshold per sample type.** Users cannot change it. A change needs a configuration change and a new deployment (#5, #11, X11). |
+| P2 | **One fixed threshold per sample type, or per produce group for ผลิตผลทางการเกษตร.** Users cannot change it. A change needs a configuration change and a new deployment (#5, #11, #65, X11). |
 | P3 | **An import replaces whole sample types.** There is no row update and no row editing (#6, X7). |
 | P4 | **The latest result in the chosen range decides the status.** Older results in the same range do not change it (`GLOSSARY.md` `VillageStatus`, `SiteStatus`; #8). |
 | P5 | **Access exists only through an admin.** No sign-up, no request button, no email. Every password is set through a one-time link an admin issues (#7, #9, #10). |
@@ -166,7 +169,7 @@ Every authorized user is treated as allowed to see sensitive village counts. The
 | # | Constraint | Consequence |
 |---|---|---|
 | C1 | **OSM tile usage policy** (#14, Ref-6): show "© OpenStreetMap contributors" with a link on the map at all times; the browser must send a Referer header with tile requests; no prefetch and no offline tile storage. | FR-23 and CI2. The app must not set `Referrer-Policy: no-referrer`. `strict-origin-when-cross-origin` is allowed (#14). |
-| C2 | **Thai standards differ in arsenic form and weight basis** (#2): aquatic animals 2 mg/kg is for inorganic arsenic; sediment 10 mg/kg (unsafe at 33) is dry weight and protects bottom-living animals; urine 100 mcg/L is a screening value. | FR-15 gives a total arsenic result in aquatic animals its own judgement (`needsInorganicTest`). FR-22 states the sediment caveat. Units are fixed per sheet (FR-11). |
+| C2 | **Thai standards differ in arsenic form and weight basis** (#2): aquatic animals 2 mg/kg is for inorganic arsenic; polished rice 0.2 and husked rice 0.35 mg/kg are for inorganic arsenic, and other crops 2 mg/kg is for total arsenic (#65); sediment 10 mg/kg (unsafe at 33) is dry weight and protects bottom-living animals; urine 100 mcg/L is a screening value. | FR-15 gives a total arsenic result in aquatic animals and in rice its own judgement (`needsInorganicTest`). FR-22 states the sediment caveat. Units are fixed per sheet (FR-11). |
 | C3 | **Cloudflare ends TLS and sets `CF-Connecting-IP`.** Cloudflare edge rejects a request in which the client sets that header itself (measured on the prototype, #15). | The app takes the client IP from `CF-Connecting-IP` (FR-04). This is safe only while the app is reachable through the tunnel alone (NFR-03). |
 
 **Imposed by the environment:**
@@ -237,7 +240,7 @@ The diagram shows what each user class can do, with the FR that owns each use ca
 
 **One map with every layer, a side panel, and a monthly date filter, for computer screens.** Screens, routes and flows are in App Flow §3 and §4; this section holds only the UI rules that are requirements.
 
-> **Requirement, not styling: the icon shows the sample type and the colour shows the status.** *A reader must tell what a marker is and how it stands without opening it.* Every marker is a circular pin filled with its status colour, with a lucide icon inside: house = village, droplet = water source, faucet = waterworks system, glass of water = drinking water, fish = aquatic animal, layers = sediment (OQ-56, OQ-57, OQ-58). This replaces the shapes in #8.
+> **Requirement, not styling: the icon shows the sample type and the colour shows the status.** *A reader must tell what a marker is and how it stands without opening it.* Every marker is a circular pin filled with its status colour, with a lucide icon inside: house = village, droplet = water source, faucet = waterworks system, glass of water = drinking water, fish = aquatic animal, layers = sediment, ear of wheat = agricultural produce (OQ-56, OQ-57, OQ-58, OQ-59). This replaces the shapes in #8.
 
 > **Requirement, not styling: the status colours are fixed.** *Colours carry the judgement, so they cannot vary by screen.* Not exceeding (`withinLimit`) and ตรวจแล้วไม่พบ: green. ผลตรวจไม่พบ counts as not exceeding, so it is green too (OQ-11). ต้องตรวจ inorganic: yellow. เกินเกณฑ์ and พบ: red. Sediment at 10 mg/kg or more is เกินเกณฑ์ and red, like every other type. A result at 33 mg/kg or more gets a note in the side panel and no colour of its own (OQ-06). This follows OQ-06 and OQ-11 instead of the orange, purple and grey in #8.
 
@@ -281,7 +284,7 @@ The diagram shows what each user class can do, with the FR that owns each use ca
 | **Map tile provider** | Outbound, from the browser | Default `https://tile.openstreetmap.org` tiles, URL in configuration (#14). Attribution, Referer and no-prefetch rules in C1. A replacement provider (for example CARTO Positron) may need an API key and its own credit line (#14). The URL template follows #14. Zoom runs from 5 to 18 (OQ-12). |
 | **GHCR** | Inbound to the host, at deploy time only | A public image with no data and no secret, built by CI and pulled by the operator (#13). GitHub Actions builds it on a push to `main` after the tests pass and tags it `sha-<short>`. The operator sets that tag in the Compose file and pulls it (OQ-32). |
 | **On-site backup storage** | Outbound, nightly | A database dump to a volume at 02:00 before the container snapshot at 03:00, Thai time; snapshots go to on-site storage, 7 kept, not encrypted (#13, OQ-33). Only root on the Proxmox host can reach the storage (OQ-33). |
-| **Import file (`.xlsx`)** | Inbound, uploaded by an admin | Fixed template with 12 data sheets, two per sample type: `village` + `village_screening`, `water_site` + `water`, `water_supply_site` + `water_supply`, `drinking_water_site` + `drinking_water`, `aquatic_animal_site` + `aquatic_animal`, `sediment_site` + `sediment` (#6, #12, #57, #64). Column rules in FR-11. |
+| **Import file (`.xlsx`)** | Inbound, uploaded by an admin | Fixed template with 14 data sheets, two per sample type: `village` + `village_screening`, `water_site` + `water`, `water_supply_site` + `water_supply`, `drinking_water_site` + `drinking_water`, `aquatic_animal_site` + `aquatic_animal`, `sediment_site` + `sediment`, `agricultural_produce_site` + `agricultural_produce` (#6, #12, #57, #64, #65). Column rules in FR-11. |
 
 How each interface is implemented (mechanism, retries, error handling) is in TRD §7.
 
@@ -653,7 +656,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Alternate conditions:**
 
 - **The file is an earlier original** → FR-13. It is imported like any other file (OQ-41).
-- **The file was made with an earlier template, which had no ระบบประปา sheets or no น้ำดื่ม sheets** → it is imported like any other file, and the data of each type it lacks is untouched (#57, #64).
+- **The file was made with an earlier template, which had no ระบบประปา, น้ำดื่ม or ผลิตผลทางการเกษตร sheets** → it is imported like any other file, and the data of each type it lacks is untouched (#57, #64, #65).
 - **The admin cancels at the confirm step** → no data changes. The file is not kept and the audit log has no entry (OQ-23, OQ-46).
 
 **Workflow:**
@@ -667,7 +670,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 > ⚠️ **There is no row update and no row edit.** *Do not "fix" this.* A file must hold every screening date of each type it contains, not only new rounds (#6, template Ref-5, X7).
 
-**Source:** US-13, US-26, S5 · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#16](https://github.com/rawinan-soma/as-dashboard/issues/16) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · `GLOSSARY.md` `Import` · OQ-23, OQ-26, OQ-41
+**Source:** US-13, US-26, S5 · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#16](https://github.com/rawinan-soma/as-dashboard/issues/16) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) · `GLOSSARY.md` `Import` · OQ-23, OQ-26, OQ-41
 
 ### 4.11 FR-11: Check every row before importing
 
@@ -692,8 +695,9 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 - Each failed check below is an error. The checks come from #6 and the template confirmed in #12 (Ref-5):
   - **List sheets** (`village`, `*_site`): required columns filled; `village_code` is 8 digits and unique in `village`; `site_code` is unique in its sheet; `lat` and `lon` are decimal WGS84.
   - **`village_screening`**: `village_code` exists in `village`; `screening_date` is `YYYY-MM-DD` (ค.ศ.); `tested_count` and `high_count` are whole numbers and `high_count` is not more than `tested_count`; no two rows share a village and a screening date.
-  - **`water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment`**: `site_code` exists in the list sheet of the same type; `sample_date` is `YYYY-MM-DD` (ค.ศ.); `result` is a number or the exact words `ตรวจไม่พบ`.
+  - **`water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment`, `agricultural_produce`**: `site_code` exists in the list sheet of the same type; `sample_date` is `YYYY-MM-DD` (ค.ศ.); `result` is a number or the exact words `ตรวจไม่พบ`.
   - **`aquatic_animal`**: `species` is filled; `tissue` is one of เนื้อ, ทั้งตัว, อื่นๆ; `arsenic_form` is `total` or `inorganic`.
+  - **`agricultural_produce`**: `produce_group` is one of ข้าวขัดสี, ข้าวกล้อง, พืชอื่น; `produce_name` is filled; `arsenic_form` is `total` or `inorganic`, and only `total` when the group is พืชอื่น (#65).
   - **Every sheet** (OQ-20): `lat` and `lon` lie inside Thailand's bounding box; no count or `result` is negative; no date is in the future; no code appears twice where the template asks for a unique code.
   - **The whole file** (OQ-12, OQ-20): at most 10 MB and at most 50,000 rows.
 
@@ -708,7 +712,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 2. The system checks every row and collects all errors.
 3. If any error exists, the system stops and shows all of them.
 
-**Source:** US-14, US-26, S5 · [#4](https://github.com/rawinan-soma/as-dashboard/issues/4) · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · OQ-12, OQ-20
+**Source:** US-14, US-26, S5 · [#4](https://github.com/rawinan-soma/as-dashboard/issues/4) · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) · OQ-12, OQ-20
 
 ### 4.12 FR-12: Keep every original import file
 
@@ -809,7 +813,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 **Actor:** The system.
 
-**Purpose:** Judge every result by one fixed Thai threshold per sample type, the same way for every user.
+**Purpose:** Judge every result by one fixed Thai threshold per sample type, or per produce group for agricultural produce, the same way for every user.
 
 **Pre-conditions:**
 
@@ -823,6 +827,9 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 - **Aquatic animal, `inorganic`**: **2 mg/kg** or more → เกินเกณฑ์; below → not exceeding.
 - **Aquatic animal, `total`**: **2 mg/kg** or more → ต้องตรวจ inorganic (`needsInorganicTest`); below → not exceeding.
 - **Sediment** (dry weight): **10 mg/kg** or more → exceeding; below → not exceeding. **33 mg/kg** is not a status. A result at 33 mg/kg or more gets a note in the side panel and no colour of its own (FR-20). This follows `GLOSSARY.md` instead of the second level in #5 and #8 (OQ-06).
+- **Agricultural produce** (ผลิตผลทางการเกษตร): each sample is judged by the limit of its own produce group. The three limits are from `ประกาศกระทรวงสาธารณสุข (ฉบับที่ 414) พ.ศ. 2563 เรื่อง มาตรฐานอาหารที่มีสารปนเปื้อน` (#65).
+  - **Polished rice** (ข้าวขัดสี): **0.2 mg/kg** of inorganic arsenic. **Husked rice** (ข้าวกล้อง): **0.35 mg/kg** of inorganic arsenic. An `inorganic` result at the limit or more → เกินเกณฑ์. A `total` result at the limit or more → ต้องตรวจ inorganic (`needsInorganicTest`). Below the limit, in either form → not exceeding.
+  - **Other crops** (พืชอื่น): **2 mg/kg** of total arsenic or more → เกินเกณฑ์; below → not exceeding.
 - **ตรวจไม่พบ** → ผลตรวจไม่พบ (`belowDetection`), judged `withinLimit` (OQ-11).
 - Every result is judged by the thresholds in force now, including results older than the current announcement.
 
@@ -836,8 +843,8 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 **Workflow:**
 
-1. The system reads the sample type, the result and, for aquatic animals, the arsenic form.
-2. The system compares the result with the type's threshold.
+1. The system reads the sample type, the result and, for aquatic animals and agricultural produce, the arsenic form. For agricultural produce, it also reads the produce group.
+2. The system compares the result with the threshold of the type or the produce group.
 
 > ⚠️ **A value equal to the threshold counts as exceeding, even where an announcement says "not more than".** *Do not "fix" this.* It applies to every sample type (#5).
 
@@ -849,7 +856,9 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 > ⚠️ **Announcement No. 462 covers water in sealed containers only.** The dashboard uses its limit for all น้ำดื่ม. *Do not claim that it legally governs vending machine water or filtered water, or that any water is safe to drink* (#64, OQ-58).
 
-**Source:** US-04, US-05, US-25, S3, S15 · [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) · [#5](https://github.com/rawinan-soma/as-dashboard/issues/5) · [#11](https://github.com/rawinan-soma/as-dashboard/issues/11) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · `GLOSSARY.md` `exceedsLimit`, `belowDetection`, `needsInorganicTest` · OQ-06, OQ-11, OQ-44, OQ-57, OQ-58
+> ⚠️ **Announcement No. 414 has no row for vegetables or fruit.** Its limit for "food, other than the above mentioned", 2 mg/kg of total arsenic, is used for พืชอื่น. *Do not judge พืชอื่น by an inorganic limit, and do not convert a total result to inorganic* (#65, OQ-59).
+
+**Source:** US-04, US-05, US-25, S3, S15 · [#2](https://github.com/rawinan-soma/as-dashboard/issues/2) · [#5](https://github.com/rawinan-soma/as-dashboard/issues/5) · [#11](https://github.com/rawinan-soma/as-dashboard/issues/11) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) · `GLOSSARY.md` `exceedsLimit`, `belowDetection`, `needsInorganicTest` · OQ-06, OQ-11, OQ-44, OQ-57, OQ-58, OQ-59
 
 ### 4.16 FR-16: Give each sampling site a status
 
@@ -876,6 +885,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 **Alternate conditions:**
 
 - **On one date, an aquatic animal sample is total 2 mg/kg or more and another is inorganic below 2** → the site is ต้องตรวจ inorganic (yellow). The viewer opens the side panel to see each sample (#8).
+- **On one date, agricultural produce samples belong to different produce groups** → each is judged by its own limit, and the site takes the worst status. A total result of 0.25 mg/kg is ต้องตรวจ inorganic for polished rice, and not exceeding for husked rice and other crops (#65).
 - **Some or all samples of that date are ผลตรวจไม่พบ** → they count as `withinLimit`, so the site is green when nothing worse is present. There is no grey for not detected. The side panel shows the words "ตรวจไม่พบ" in place of a number (FR-20). This follows OQ-11 instead of the grey in #8.
 
 **Workflow:**
@@ -886,9 +896,9 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 > ⚠️ **For ระบบประปา, a later result from another part of the system can hide an earlier exceedance.** *Do not "fix" this.* One site is one system and only the latest date counts. A tap over the limit on day 1 is hidden by a storage tower below the limit on day 5. The owner chose this so that colours mean the same on every layer. The earlier result stays in the system's history (FR-20) (#57, OQ-57, R12).
 
-**Source:** US-04, US-05, S3 · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · `GLOSSARY.md` `SiteStatus`, `no_samples_in_range` · OQ-11, OQ-44, OQ-52, OQ-57, OQ-58
+**Source:** US-04, US-05, S3 · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) · `GLOSSARY.md` `SiteStatus`, `no_samples_in_range` · OQ-11, OQ-44, OQ-52, OQ-57, OQ-58, OQ-59
 
-### 4.17 FR-17: Show six layers on one map
+### 4.17 FR-17: Show seven layers on one map
 
 **Actor:** Viewer or admin.
 
@@ -900,7 +910,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 **Post-conditions:**
 
-- Villages, water sources, waterworks systems, drinking water, aquatic animals and sediment show as markers on one map, at their real coordinates.
+- Villages, water sources, waterworks systems, drinking water, aquatic animals, sediment and agricultural produce show as markers on one map, at their real coordinates.
 - A village with no screening in the range is not shown (FR-14, OQ-10).
 - Each layer can be turned on or off.
 - At start, every layer is on and the range is the full date range.
@@ -920,7 +930,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 > ⚠️ **Layers and range are not remembered, in the URL or in the browser.** *Do not "fix" this* (#8, X17).
 
-**Source:** US-01, S1, S4 · [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · OQ-10, OQ-57, OQ-58
+**Source:** US-01, S1, S4 · [#1](https://github.com/rawinan-soma/as-dashboard/issues/1) · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) · OQ-10, OQ-57, OQ-58
 
 ### 4.18 FR-18: Choose a date range by month
 
@@ -1003,6 +1013,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 - For a village, the panel shows the number of people screened and the number at 100 mcg/L or more for each screening date.
 - A ผลตรวจไม่พบ result shows as the words "ตรวจไม่พบ" in place of a number (OQ-11).
 - A sediment result at 33 mg/kg or more carries a note that it reaches the unsafe level (OQ-06).
+- An agricultural produce result carries its produce group, crop name and arsenic form. The panel gives the limits of all three groups with their source, and the chart draws one labelled limit line for each group the site holds (#65).
 
 **Exception conditions:**
 
@@ -1081,7 +1092,7 @@ Each requirement below carries **Actor · Purpose · Pre-conditions · Post-cond
 
 1. The system reads each announcement's name with its threshold from configuration.
 
-**Source:** US-09, S15 · [#5](https://github.com/rawinan-soma/as-dashboard/issues/5) · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · OQ-11, OQ-52
+**Source:** US-09, S15 · [#5](https://github.com/rawinan-soma/as-dashboard/issues/5) · [#8](https://github.com/rawinan-soma/as-dashboard/issues/8) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65) · OQ-11, OQ-52
 
 ### 4.23 FR-23: Show the base map
 
@@ -1324,13 +1335,13 @@ The repo owner set these targets as pilot defaults (OQ-12). Expected use is abou
 
 #### NFR-11: Accept import dates and coordinates in one format
 
-**Requirement.** Import dates are `YYYY-MM-DD` in the Gregorian calendar (ค.ศ.). Coordinates are decimal latitude and longitude in WGS84. Units are fixed per sheet: urine counts at mcg/L, water sources mg/L, waterworks systems mg/L, drinking water mg/L, aquatic animals mg/kg wet weight, sediment mg/kg dry weight.
+**Requirement.** Import dates are `YYYY-MM-DD` in the Gregorian calendar (ค.ศ.). Coordinates are decimal latitude and longitude in WGS84. Units are fixed per sheet: urine counts at mcg/L, water sources mg/L, waterworks systems mg/L, drinking water mg/L, aquatic animals mg/kg wet weight, sediment mg/kg dry weight, agricultural produce mg/kg.
 
 **Measure.** Tests: a Buddhist-era date (for example `2569-03-15`) is refused; a degree-minute coordinate is refused.
 
 > How dates show in the UI is NFR-16. Import dates stay ค.ศ.
 
-**Source:** US-26, S5 · [#4](https://github.com/rawinan-soma/as-dashboard/issues/4) · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64)
+**Source:** US-26, S5 · [#4](https://github.com/rawinan-soma/as-dashboard/issues/4) · [#6](https://github.com/rawinan-soma/as-dashboard/issues/6) · [#12](https://github.com/rawinan-soma/as-dashboard/issues/12) · [#57](https://github.com/rawinan-soma/as-dashboard/issues/57) · [#64](https://github.com/rawinan-soma/as-dashboard/issues/64) · [#65](https://github.com/rawinan-soma/as-dashboard/issues/65)
 
 #### NFR-16: Show the UI in Thai with Buddhist-era dates and Bangkok time
 
@@ -1373,18 +1384,20 @@ The repo owner set these targets as pilot defaults (OQ-12). Expected use is abou
 | **หมู่บ้านที่พบ** (`detected`) | Latest screening in range has at least one person at 100 mcg/L or more. | หมู่บ้านเสี่ยง, หมู่บ้านปนเปื้อน |
 | **หมู่บ้านที่ตรวจแล้วไม่พบ** (`not_detected`) | Latest screening in range has nobody at 100 mcg/L or more. | หมู่บ้านปลอดภัย |
 | **หมู่บ้านที่ยังไม่ได้ตรวจ** (`not_screened`) | No screening in the range. | หมู่บ้านไม่พบ |
-| **ตัวอย่างสิ่งแวดล้อม** (`EnvironmentalSample`) | One water source, waterworks system, drinking water, aquatic animal or sediment sample from one site on one day. | |
+| **ตัวอย่างสิ่งแวดล้อม** (`EnvironmentalSample`) | One water source, waterworks system, drinking water, aquatic animal, sediment or agricultural produce sample from one site on one day. | |
 | **จุดเก็บตัวอย่าง** (`SamplingSite`) | A fixed place for one sample type, with code, name and coordinates. For ระบบประปา, one site is one system. | สถานี |
 | **สถานะจุดเก็บตัวอย่าง** (`SiteStatus`) | เกินเกณฑ์, ต้องตรวจ inorganic or ไม่เกินเกณฑ์, from the worst sample of the latest date in range. | |
 | **ไม่เกินเกณฑ์** (`withinLimit`) | A sample or a site below its type's threshold, including ผลตรวจไม่พบ (OQ-11, OQ-44). | |
 | **จุดที่ไม่มีผลในช่วง** (`no_samples_in_range`) | A site with no samples in the range; hidden by default. | จุดไม่เกิน, จุดว่าง |
-| **ชนิดตัวอย่าง** (`SampleMedium`) | `water`, `water_supply`, `drinking_water`, `aquatic_animal` or `sediment`. | |
+| **ชนิดตัวอย่าง** (`SampleMedium`) | `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment` or `agricultural_produce`. | |
 | **ระบบประปา** (`water_supply`) | Treated water of one waterworks system, from the plant, the storage tower or a tap. Raw water is แหล่งน้ำ. | น้ำประปา, ระบบน้ำประปา, น้ำก๊อก |
 | **น้ำดื่ม** (`drinking_water`) | Water provided for drinking, such as bottled water, vending machine water or water from a filter. One site is the point where the water was collected. | น้ำบริโภค, น้ำสะอาด |
 | **ตะกอนดิน** (`sediment`) | Bottom sediment of surface water only. | ดิน |
-| **เกินเกณฑ์** (`exceedsLimit`) | A result at or above its type's one threshold. | อันตราย, ปนเปื้อน |
+| **ผลิตผลทางการเกษตร** (`agricultural_produce`) | Rice and other crops that people eat; no livestock and no aquatic animals. One site is the point where the sample was collected, not where the crop was grown. | พืชผล, สินค้าเกษตร |
+| **กลุ่มผลิตผล** (`ProduceGroup`) | `polished_rice` (ข้าวขัดสี), `husked_rice` (ข้าวกล้อง) or `other_crop` (พืชอื่น). It picks the limit of the sample. | |
+| **เกินเกณฑ์** (`exceedsLimit`) | A result at or above its type's one threshold, or its produce group's for ผลิตผลทางการเกษตร. | อันตราย, ปนเปื้อน |
 | **ผลตรวจไม่พบ** (`belowDetection`) | A lab result of "not detected" with no number; counts as not exceeding. | ต่ำกว่า LOD, เป็นศูนย์ |
-| **ต้องตรวจ inorganic** (`needsInorganicTest`) | A total arsenic aquatic animal result at or above 2 mg/kg. | สงสัยเกิน, เกินเบื้องต้น |
+| **ต้องตรวจ inorganic** (`needsInorganicTest`) | A total arsenic result in an aquatic animal, polished rice or husked rice at or above the limit, which is for inorganic arsenic. | สงสัยเกิน, เกินเบื้องต้น |
 | **ผู้ได้รับอนุญาต** (`AuthorizedUser`) | A person an admin added by email with real name and agency. | สมาชิก, ผู้สมัคร |
 | **ลิงก์ตั้งรหัสผ่าน** (`PasswordSetupLink`) | A one-time, time-limited link an admin issues and sends outside the system. | invite, reset email |
 | **ผู้ดู** (`viewer`) | An authorized user who sees every layer and changes nothing. | |
@@ -1414,19 +1427,19 @@ The ADRs / TD columns cite the TRD §4 decisions that affect each requirement. N
 | FR-07 | Remove an authorized user | US-17, US-18, S8 | `admin` | #7, #10, #15 | TD-07 | SC-05; FL-07 | `authorized_users`, `sessions`, `password_setup_links` |
 | FR-08 | Change a user's role | US-18, S8 | `viewer`, `admin` | #7, #10 | none | SC-05; FL-08 | `authorized_users` |
 | FR-09 | Create the first admin or a new admin link by server command | US-20, S10 | | #10, #15 | TD-09 | Server command; FL-12 | `authorized_users`, `password_setup_links` |
-| FR-10 | Import an Excel file that replaces whole sample types | US-13, US-26, S5 | `Import` | #6, #12, #16, #57, #64 | TD-03, TD-04, TD-11, TD-12 | SC-06; FL-09 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples`, `imports` |
-| FR-11 | Check every row before importing | US-14, US-26, S5 | `Import` | #4, #6, #12, #57, #64 | TD-10, TD-11 | SC-06; FL-09 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
+| FR-10 | Import an Excel file that replaces whole sample types | US-13, US-26, S5 | `Import` | #6, #12, #16, #57, #64, #65 | TD-03, TD-04, TD-11, TD-12 | SC-06; FL-09 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples`, `imports` |
+| FR-11 | Check every row before importing | US-14, US-26, S5 | `Import` | #4, #6, #12, #57, #64, #65 | TD-10, TD-11 | SC-06; FL-09 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
 | FR-12 | Keep every original import file | US-15, S6 | `Import` | #13, #16 | TD-03, TD-04, TD-12, TD-19 | SC-06; FL-09, FL-10 | `imports` |
 | FR-13 | Import an earlier original file again | US-15, S6 | `Import` | #13 | TD-12 | SC-06; FL-10 | `imports` |
 | FR-14 | Give each village a status | US-02, S2, S3 | `VillageStatus` | #1, #6, #11 | none | SC-03; FL-03 | `villages`, `village_screenings` |
-| FR-15 | Judge each environmental sample against its threshold | US-04, US-05, US-25, S3, S15 | `exceedsLimit`, `belowDetection`, `needsInorganicTest` | #2, #5, #11, #57, #64 | TD-20 | SC-03; FL-03 | `environmental_samples` |
-| FR-16 | Give each sampling site a status | US-04, US-05, S3 | `SiteStatus` | #8, #57, #64 | none | SC-03; FL-03 | `sampling_sites`, `environmental_samples` |
-| FR-17 | Show six layers on one map | US-01, S1, S4 | `water_supply`, `drinking_water` | #1, #8, #57, #64 | TD-13 | SC-03; FL-03 | `villages`, `sampling_sites` |
+| FR-15 | Judge each environmental sample against its threshold | US-04, US-05, US-25, S3, S15 | `exceedsLimit`, `belowDetection`, `needsInorganicTest`, `ProduceGroup` | #2, #5, #11, #57, #64, #65 | TD-20 | SC-03; FL-03 | `environmental_samples` |
+| FR-16 | Give each sampling site a status | US-04, US-05, S3 | `SiteStatus` | #8, #57, #64, #65 | none | SC-03; FL-03 | `sampling_sites`, `environmental_samples` |
+| FR-17 | Show seven layers on one map | US-01, S1, S4 | `water_supply`, `drinking_water`, `agricultural_produce` | #1, #8, #57, #64, #65 | TD-13 | SC-03; FL-03 | `villages`, `sampling_sites` |
 | FR-18 | Choose a date range by month | US-06, S4 | | #8 | TD-15 | SC-03; FL-03 | `village_screenings`, `environmental_samples` |
 | FR-19 | List places per sample type, worst first | US-08, S4 | | #8 | none | SC-03; FL-03 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
 | FR-20 | Show a place's history in the side panel | US-03, US-07, S4 | `VillageScreening` | #1, #8 | TD-15 | SC-04; FL-04 | `villages`, `village_screenings`, `sampling_sites`, `environmental_samples` |
 | FR-21 | Show sampling sites with no samples in the range | US-10 | `no_samples_in_range` | none | none | SC-03; FL-03 | `sampling_sites` |
-| FR-22 | Name each threshold's source in the legend and the detail view | US-09, S15 | `sediment` | #5, #8, #57, #64 | TD-20 | SC-03, SC-04; FL-03, FL-04 | None: configuration (TD-20) |
+| FR-22 | Name each threshold's source in the legend and the detail view | US-09, S15 | `sediment` | #5, #8, #57, #64, #65 | TD-20 | SC-03, SC-04; FL-03, FL-04 | None: configuration (TD-20) |
 | FR-23 | Show the base map | S14 | | #14 | TD-13, TD-20 | SC-03; FL-03 | None: configuration (TD-20) |
 | FR-24 | Record admin actions in the audit log | US-19, S9 | `AuditLog` | #13 | TD-04 | SC-05, SC-06, SC-07; FL-05 to FL-11 | `imports`, `audit_log` |
 | FR-25 | Admins read the audit log in the app | US-19, S9 | `AuditLog` | #13 | none | SC-07, SC-08; FL-11 | `audit_log` |
@@ -1446,7 +1459,7 @@ The ADRs / TD columns cite the TRD §4 decisions that affect each requirement. N
 | NFR-08 | Back up nightly and prove the restore | US-22, S12 | | #13 | TD-03, TD-12, TD-19 | TD-19 |
 | NFR-09 | Deploy only by hand | US-21 | | #13, #16 | TD-04, TD-05, TD-16, TD-18 | TD-05, TD-18 |
 | NFR-10 | Keep the audit log append-only | S9 | `AuditLog` | #13 | TD-04, TD-16 | TD-04; triggers in Backend Schema §4 |
-| NFR-11 | Accept import dates and coordinates in one format | US-26, S5 | | #4, #6, #12, #57, #64 | TD-10 | TD-10, TD-11 |
+| NFR-11 | Accept import dates and coordinates in one format | US-26, S5 | | #4, #6, #12, #57, #64, #65 | TD-10 | TD-10, TD-11 |
 | NFR-12 | Change thresholds and the tile provider by configuration | US-24, US-25, S14, S15 | `exceedsLimit` | #5, #11, #14, #16 | TD-10, TD-13, TD-16, TD-20 | TD-20 |
 | NFR-13 | Target computer screens | S4 | | #1, #8 (OQ-12) | TD-14 | TD-14 |
 | NFR-14 | Show the map within 3 seconds | S1, S4 | | none (OQ-12) | TD-21 | TRD §5 |
@@ -1457,7 +1470,7 @@ The ADRs / TD columns cite the TRD §4 decisions that affect each requirement. N
 
 | Item | Subject | Lands in |
 |---|---|---|
-| US-01 | Six layers on one map, toggled | FR-17 |
+| US-01 | Seven layers on one map, toggled | FR-17 |
 | US-02 | Village status | FR-14 |
 | US-03 | Village counts | FR-20 |
 | US-04 | Site status, needs inorganic test | FR-15, FR-16 |
@@ -1481,9 +1494,9 @@ The ADRs / TD columns cite the TRD §4 decisions that affect each requirement. N
 | US-22 | Nightly backup and tested restore | NFR-08 |
 | US-23 | Data deletion checklist | NFR-07 |
 | US-24 | Change threshold or tile provider by configuration | NFR-12 |
-| US-25 | One fixed threshold per type | FR-15, NFR-12 |
+| US-25 | One fixed threshold per type or produce group | FR-15, NFR-12 |
 | US-26 | One template with fixed units | FR-10, FR-11, NFR-11 |
-| S1 | One map, six layers | FR-17, NFR-14 |
+| S1 | One map, seven layers | FR-17, NFR-14 |
 | S2 | Village counts only | FR-14, NFR-05 |
 | S3 | Statuses from fixed thresholds | FR-14, FR-15, FR-16 (OQ-06, OQ-10) |
 | S4 | Side panel, date filter, history | FR-17, FR-18, FR-19, FR-20, NFR-13, NFR-14, NFR-16 |
@@ -1516,8 +1529,9 @@ The ADRs / TD columns cite the TRD §4 decisions that affect each requirement. N
 | #16 | Remaining stack | FR-10, FR-12, NFR-09, NFR-12 (stack detail owned by the TRD) |
 | #57 | ระบบประปา as its own sample type | FR-10, FR-11, FR-15, FR-16, FR-17, FR-22, NFR-11, §1.3, §3.1, §3.3 (OQ-57, R12) |
 | #64 | น้ำดื่ม as its own sample type | FR-10, FR-11, FR-15, FR-16, FR-17, FR-22, NFR-11, §1.3, §3.1, §3.3 (OQ-58) |
+| #65 | ผลิตผลทางการเกษตร as its own sample type | FR-10, FR-11, FR-15, FR-16, FR-17, FR-20, FR-22, NFR-11, §1.3, §3.1, §3.3 (OQ-59) |
 
-*(No number from #1 to #16 is skipped. #57 and #64 are listed because each adds a sample type.)*
+*(No number from #1 to #16 is skipped. #57, #64 and #65 are listed because each adds a sample type.)*
 
 ### 6.3 Accepted risks
 
@@ -1544,7 +1558,7 @@ Every item here was **put explicitly, weighed, and adopted. None is an oversight
 
 ### 6.4 Open questions
 
-As of 2026-12-24. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. OQ-11 to OQ-26 were raised by this SRS, OQ-27 to OQ-36 by the TRD, OQ-37 to OQ-44 by the Backend Schema, OQ-45 to OQ-52 by the App Flow, OQ-53 and OQ-54 by the Import page design brief, and OQ-55 by the Users page design brief. OQ-57 was raised and answered in issue #57, and OQ-58 in issue #64, on 2026-12-24. **The repo owner answered OQ-01 to OQ-56 on 2026-12-09.** Two stay open in a narrower form: OQ-04 (milestone dates) and OQ-13 (how many operators). Neither blocks building. The three conflicts between the issues and `GLOSSARY.md` (OQ-06, OQ-07, OQ-10) are decided, and the documents now follow the answer. **This is the single open-question register for the PRD, SRS, TRD, Backend Schema and App Flow.** Other documents cite OQ-nn at the point it affects them.
+As of 2026-12-24. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. OQ-11 to OQ-26 were raised by this SRS, OQ-27 to OQ-36 by the TRD, OQ-37 to OQ-44 by the Backend Schema, OQ-45 to OQ-52 by the App Flow, OQ-53 and OQ-54 by the Import page design brief, and OQ-55 by the Users page design brief. OQ-57 was raised and answered in issue #57, OQ-58 in issue #64 and OQ-59 in issue #65, on 2026-12-24. **The repo owner answered OQ-01 to OQ-56 on 2026-12-09.** Two stay open in a narrower form: OQ-04 (milestone dates) and OQ-13 (how many operators). Neither blocks building. The three conflicts between the issues and `GLOSSARY.md` (OQ-06, OQ-07, OQ-10) are decided, and the documents now follow the answer. **This is the single open-question register for the PRD, SRS, TRD, Backend Schema and App Flow.** Other documents cite OQ-nn at the point it affects them.
 
 #### 6.4.1 Still open
 
@@ -1613,6 +1627,7 @@ As of 2026-12-24. OQ-01 to OQ-10 were raised by the PRD and keep their numbers. 
 | **OQ-56** | How a marker shows the sample type | Markers use lucide icons in a status-coloured circular pin instead of shapes (owner, 2026-12-09): house = village, droplet = water, fish = aquatic animal, layers = sediment. A site with no samples in the range is a white pin with a grey outline and a grey icon. Replaces the shape rule of issue #8. | 2026-12-09 | SRS §3.1, FR-21, R9; PRD S1; TRD §2, §3, TD-14; App Flow §1 |
 | **OQ-57** | How waterworks results are held and judged | ระบบประปา (`water_supply`) is a sample type of its own, beside แหล่งน้ำ, with its own layer, `faucet` icon, sheet pair and threshold. One site is one waterworks system. Only treated water belongs there, and raw water is แหล่งน้ำ. The threshold is 0.01 mg/L, from `ประกาศกรมอนามัย เรื่อง เกณฑ์คุณภาพน้ำประปาดื่มได้ กรมอนามัย พ.ศ. 2569`. The status rule is the same as for every site, so a later result from another part of the system can hide an earlier exceedance. The owner accepts this (R12). Adds to the icons of OQ-56. | 2026-12-24 | PRD S1, S3, S5, X26, X27; SRS §1.3, §3.1, §3.3, FR-10, FR-11, FR-15 to FR-17, FR-22, NFR-11; TRD §2, TD-20; Backend Schema §3, §4, §6, §8; App Flow §1, SC-03 |
 | **OQ-58** | How drinking water results are held and judged | น้ำดื่ม (`drinking_water`) is a sample type of its own, separate from แหล่งน้ำ and ระบบประปา, with its own layer, `glass-water` icon, sheet pair and threshold. One site is the point where the water was collected. The owner decided these two points. The rest are defaults set in issue #64, which the owner may override: water straight from a waterworks tap is ระบบประปา, and water taken straight from a source is แหล่งน้ำ, even if people drink it. The threshold is 0.01 mg/L, from `ประกาศกระทรวงสาธารณสุข (ฉบับที่ 462) พ.ศ. 2568 เรื่อง น้ำบริโภคในภาชนะบรรจุที่ปิดสนิท`. That announcement covers water in sealed containers, and the dashboard uses its limit for all น้ำดื่ม. Adds to the icons of OQ-56. | 2026-12-24 | PRD S1, S3, S5, X27, X28; SRS §1.3, §3.1, §3.3, FR-10, FR-11, FR-15 to FR-17, FR-22, NFR-11; TRD §2, TD-20; Backend Schema §3, §4, §6, §8; App Flow §1, SC-03 |
+| **OQ-59** | How crop results are held and judged | ผลิตผลทางการเกษตร (`agricultural_produce`) is a sample type of its own, with its own layer, `wheat` icon and sheet pair. It holds crops only. Rice arrives as polished rice (ข้าวขัดสี) or husked rice (ข้าวกล้อง). Results come as total or inorganic arsenic, and other crops (พืชอื่น) only as total. One site is the point where the sample was collected, not where the crop was grown, and neither the side panel nor the template carries a note about that. The owner decided these points. The rest are defaults set in issue #65, which the owner may override: unhusked rice is refused, and each produce group has its own limit from `ประกาศกระทรวงสาธารณสุข (ฉบับที่ 414) พ.ศ. 2563 เรื่อง มาตรฐานอาหารที่มีสารปนเปื้อน`: 0.2 mg/kg of inorganic arsenic for polished rice, 0.35 mg/kg of inorganic arsenic for husked rice, and 2 mg/kg of total arsenic for other crops, which is the limit for food the announcement does not name. Adds to the icons of OQ-56. | 2026-12-24 | PRD S1, S3, S5, X29 to X31; SRS §1.3, §3.1, §3.3, FR-10, FR-11, FR-15 to FR-17, FR-20, FR-22, NFR-11; TRD §2, TD-20; Backend Schema §3, §4, §6, §8; App Flow §1, SC-03 |
 
 ### 6.5 Dev-cycle asks, restated as a checklist
 
@@ -1658,3 +1673,4 @@ And, at deployment:
 | 0.10 | 2026-12-10 | **Chrome and Firefox only: Microsoft Edge removed (#51).** *Author:* Craftman (AI agent). *Why:* spec #23 and #32 settled on Chromium and Firefox (Edge shares Chromium), the E2E suite merged in #47 runs only those two, and the repo owner approved removing Edge on 2026-12-10. *Changed:* the §2.4 Client row, NFR-13 Requirement and the OQ-12 answer name the latest Chrome and Firefox only; the NFR-13 Measure names the browsers the E2E suite runs, Chromium and Firefox. The header names TRD v0.10. **26 functional requirements, 16 non-functional requirements, 56 open questions (2 open), 11 accepted risks, 0 ADRs.** |
 | 0.11 | 2026-12-24 | **ระบบประปา is the fifth sample type (#57).** *Author:* Craftman (AI agent). *Why:* results of treated water had no place of their own, and looked the same as rivers and wells. *Changed:* §1.1, §1.3, the icon rule in §3.1, the sheets in §3.3, FR-10, FR-11, FR-15, FR-16, FR-17 (now five layers), NFR-11, the glossary index and the traceability matrix. The header names PRD v0.4, TRD v0.11, Backend Schema v0.3 and App Flow v0.7. *Added:* OQ-57, R12, Ref-7. **26 functional requirements, 16 non-functional requirements, 57 open questions (2 open), 12 accepted risks, 0 ADRs.** |
 | 0.12 | 2026-12-24 | **น้ำดื่ม is the sixth sample type (#64).** *Author:* Craftman (AI agent). *Why:* drinking water results had no place of their own. *Changed:* §1.1, §1.3, the icon rule in §3.1, the sheets in §3.3, FR-10, FR-11, FR-15, FR-16, FR-17 (now six layers), FR-22, NFR-11, the glossary index and the traceability matrix. The header names PRD v0.5, TRD v0.12, Backend Schema v0.4 and App Flow v0.8. *Added:* OQ-58, Ref-8. **26 functional requirements, 16 non-functional requirements, 58 open questions (2 open), 12 accepted risks, 0 ADRs.** |
+| 0.13 | 2026-12-24 | **ผลิตผลทางการเกษตร is the seventh sample type, with one limit per produce group (#65).** *Author:* Craftman (AI agent). *Why:* crop results had no place of their own. *Changed:* §1.1, §1.3, P2, C2, the icon rule in §3.1, the sheets in §3.3, FR-10, FR-11, FR-15, FR-16, FR-17 (now seven layers), FR-20, FR-22, NFR-11, the glossary index and the traceability matrix. The header names PRD v0.6, TRD v0.13, Backend Schema v0.5 and App Flow v0.9. *Added:* OQ-59, Ref-9. **26 functional requirements, 16 non-functional requirements, 59 open questions (2 open), 12 accepted risks, 0 ADRs.** |

@@ -24,13 +24,23 @@ function toSample(row: EnvironmentalSampleRow): EnvironmentalSample {
 			? ({ type: 'belowDetection' } as const)
 			: ({ type: 'value', value: required(row.result, `result for ${where}`) } as const)
 	};
-	if (row.medium !== 'aquatic_animal') return base;
-	return {
-		...base,
-		species: required(row.species, `species for ${where}`),
-		tissue: required(row.tissue, `tissue for ${where}`),
-		arsenicForm: required(row.arsenicForm, `arsenic form for ${where}`)
-	};
+	if (row.medium === 'aquatic_animal') {
+		return {
+			...base,
+			species: required(row.species, `species for ${where}`),
+			tissue: required(row.tissue, `tissue for ${where}`),
+			arsenicForm: required(row.arsenicForm, `arsenic form for ${where}`)
+		};
+	}
+	if (row.medium === 'agricultural_produce') {
+		const produceGroup = required(row.produceGroup, `produce group for ${where}`);
+		const arsenicForm = required(row.arsenicForm, `arsenic form for ${where}`);
+		const named = { ...base, produceName: required(row.produceName, `produce name for ${where}`) };
+		if (produceGroup !== 'other_crop') return { ...named, produceGroup, arsenicForm };
+		if (arsenicForm !== 'total') throw new Error(`Inorganic result of another crop: ${where}`);
+		return { ...named, produceGroup, arsenicForm };
+	}
+	return base;
 }
 
 const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date);

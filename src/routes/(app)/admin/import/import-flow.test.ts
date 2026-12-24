@@ -70,7 +70,8 @@ describe('import page', () => {
 			'water_supply',
 			'drinking_water',
 			'aquatic_animal',
-			'sediment'
+			'sediment',
+			'agricultural_produce'
 		]);
 		expect(current[0].count).toEqual({ places: 2, results: 3 });
 		expect(current[1].importedAt).toBeNull();
@@ -105,12 +106,41 @@ describe('import page', () => {
 		);
 	});
 
+	const waterRows = [
+		['99-001', '2026-04-04', 0.002],
+		['99-001', '2026-04-04', 0.01],
+		['P-2', '2026-03-04', 0.02],
+		['P-2', '2026-04-04', 'ตรวจไม่พบ'],
+		['P-3', '2026-04-04', 0.0099]
+	];
+	const waterStatuses = [
+		['99-001', 2, 'exceedsLimit'],
+		['P-2', 2, 'withinLimit'],
+		['P-3', 1, 'withinLimit']
+	];
+
 	it.each([
-		['ระบบประปา', 'water_supply'],
-		['น้ำดื่ม', 'drinking_water']
+		{ name: 'ระบบประปา', kind: 'water_supply', rows: waterRows, statuses: waterStatuses },
+		{ name: 'น้ำดื่ม', kind: 'drinking_water', rows: waterRows, statuses: waterStatuses },
+		{
+			name: 'ผลิตผลทางการเกษตร',
+			kind: 'agricultural_produce',
+			rows: [
+				['99-001', '2026-04-04', 'ข้าวขัดสี', 'ข้าวหอมมะลิ', 'inorganic', 0.2],
+				['99-001', '2026-04-04', 'ข้าวกล้อง', 'ข้าวกล้องหอมนิล', 'total', 0.35],
+				['P-2', '2026-04-04', 'พืชอื่น', 'ผักบุ้ง', 'total', 0.25],
+				['P-2', '2026-04-04', 'ข้าวขัดสี', 'ข้าวหอมมะลิ', 'total', 0.25],
+				['P-3', '2026-04-04', 'ข้าวกล้อง', 'ข้าวกล้องหอมนิล', 'total', 0.25]
+			],
+			statuses: [
+				['99-001', 2, 'exceedsLimit'],
+				['P-2', 2, 'needsInorganicTest'],
+				['P-3', 1, 'withinLimit']
+			]
+		}
 	] as const)(
-		'imports %s alone, and each place reaches the map with its status',
-		async (_, kind) => {
+		'imports $name alone, and each place reaches the map with its status',
+		async ({ kind, rows, statuses: expected }) => {
 			const seeded = await loadMapData();
 			const { [`${kind}_site`]: list, [kind]: results } = validSheets();
 			list.rows = [
@@ -118,13 +148,7 @@ describe('import page', () => {
 				['P-2', 'จุดทดสอบสอง', 14.8, 100.8],
 				['P-3', 'จุดทดสอบสาม', 14.9, 100.9]
 			];
-			results.rows = [
-				['99-001', '2026-04-04', 0.002],
-				['99-001', '2026-04-04', 0.01],
-				['P-2', '2026-03-04', 0.02],
-				['P-2', '2026-04-04', 'ตรวจไม่พบ'],
-				['P-3', '2026-04-04', 0.0099]
-			];
+			results.rows = rows.map((row) => [...row]);
 			const bytes = await workbookBytes({ [`${kind}_site`]: list, [kind]: results });
 
 			expect(await post('check', 'supply.xlsx', bytes)).toMatchObject({
@@ -145,11 +169,7 @@ describe('import page', () => {
 					site.samples.length,
 					judgePlace(site, range, appConfig.thresholds).judgement.status
 				]);
-			expect(statuses).toEqual([
-				['99-001', 2, 'exceedsLimit'],
-				['P-2', 2, 'withinLimit'],
-				['P-3', 1, 'withinLimit']
-			]);
+			expect(statuses).toEqual(expected);
 			const others = (data: typeof map) => data.sites.filter((s) => s.kind !== kind);
 			expect(others(map), 'the other sample types stay').toEqual(others(seeded));
 
@@ -163,8 +183,9 @@ describe('import page', () => {
 	);
 
 	it.each([
-		{ sheetCount: 8, added: ['water_supply', 'drinking_water'] },
-		{ sheetCount: 10, added: ['drinking_water'] }
+		{ sheetCount: 8, added: ['water_supply', 'drinking_water', 'agricultural_produce'] },
+		{ sheetCount: 10, added: ['drinking_water', 'agricultural_produce'] },
+		{ sheetCount: 12, added: ['agricultural_produce'] }
 	])(
 		'imports a file of the earlier $sheetCount sheets and leaves $added as it was',
 		async ({ sheetCount, added }) => {
