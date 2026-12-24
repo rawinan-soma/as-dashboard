@@ -48,6 +48,7 @@
 	const ALL_ON: Record<DataKind, boolean> = {
 		village: true,
 		water: true,
+		water_supply: true,
 		aquatic_animal: true,
 		sediment: true
 	};
@@ -55,6 +56,7 @@
 	let listViews = $state<Record<DataKind, ListView>>({
 		village: 'top',
 		water: 'top',
+		water_supply: 'top',
 		aquatic_animal: 'top',
 		sediment: 'top'
 	});

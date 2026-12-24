@@ -2,6 +2,7 @@
  * `pnpm db:seed`: loads the made-up district and authorized users into a development database,
  * replacing what is there. Production never seeds.
  */
+import { SAMPLE_MEDIA } from '../../../domain/model.ts';
 import { connect } from '../client.ts';
 import { district, madeUpUsers, seedDistrict, seedUsers } from '../seed.ts';
 
@@ -19,10 +20,7 @@ const { client, db } = connect(url, { max: 1 });
 try {
 	await seedDistrict(db);
 	await seedUsers(db, new Date());
-	const sites =
-		district.water.places.length +
-		district.aquatic_animal.places.length +
-		district.sediment.places.length;
+	const sites = SAMPLE_MEDIA.reduce((sum, medium) => sum + district[medium].places.length, 0);
 	console.log(
 		`Seeded ${district.village.places.length} villages, ${sites} sampling sites and ${madeUpUsers.length} users`
 	);

@@ -46,6 +46,7 @@
 	const placesUnit: Record<DataKind, string> = {
 		village: 'หมู่บ้าน',
 		water: 'จุด',
+		water_supply: 'ระบบ',
 		aquatic_animal: 'จุด',
 		sediment: 'จุด'
 	};
@@ -434,7 +435,7 @@
 					<colgroup>
 						<col class="w-[10rem]" />
 						<col />
-						<col class="w-[7rem]" />
+						<col class="w-[8rem]" />
 						<col class="w-[12.5rem]" />
 						<col class="w-[7.5rem]" />
 					</colgroup>

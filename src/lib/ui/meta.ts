@@ -1,4 +1,4 @@
-import { Droplet, FishSymbol, House, Layers } from 'lucide';
+import { Droplet, Faucet, FishSymbol, House, Layers } from 'lucide';
 import type { DataKind } from '$lib/domain/model';
 import type { PlaceStatus } from '$lib/status/judge';
 
@@ -10,6 +10,7 @@ type Icon = typeof House;
 export const KIND_META: Record<DataKind, { label: string; icon: Icon }> = {
 	village: { label: 'หมู่บ้าน', icon: House },
 	water: { label: 'แหล่งน้ำ', icon: Droplet },
+	water_supply: { label: 'ระบบประปา', icon: Faucet },
 	aquatic_animal: { label: 'สัตว์น้ำ', icon: FishSymbol },
 	sediment: { label: 'ตะกอนดิน', icon: Layers }
 };
@@ -28,6 +29,7 @@ export const STATUS_META: Record<PlaceStatus, { label: string; paint: Paint }> =
 export const KIND_STATUSES: Record<DataKind, readonly PlaceStatus[]> = {
 	village: ['detected', 'not_detected', 'not_screened'],
 	water: ['exceedsLimit', 'withinLimit', 'no_samples_in_range'],
+	water_supply: ['exceedsLimit', 'withinLimit', 'no_samples_in_range'],
 	aquatic_animal: ['exceedsLimit', 'needsInorganicTest', 'withinLimit', 'no_samples_in_range'],
 	sediment: ['exceedsLimit', 'withinLimit', 'no_samples_in_range']
 };

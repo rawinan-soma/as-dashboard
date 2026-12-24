@@ -19,9 +19,10 @@ export function thresholdText(kind: DataKind, t: Thresholds): ThresholdText {
 				caveat: 'เป็นค่าคัดกรอง ไม่ใช่การวินิจฉัย'
 			};
 		case 'water':
+		case 'water_supply':
 			return {
-				rule: `เกินเกณฑ์ เมื่อ ≥ ${formatValue(t.water.limit)} ${t.water.unit}`,
-				source: t.water.source ?? ''
+				rule: `เกินเกณฑ์ เมื่อ ≥ ${formatValue(t[kind].limit)} ${t[kind].unit}`,
+				source: t[kind].source ?? ''
 			};
 		case 'aquatic_animal':
 			return {

@@ -62,6 +62,21 @@ export function validSheets(): Record<string, TestSheet> {
 				['W-2', '2026-04-01', 'ตรวจไม่พบ']
 			]
 		},
+		water_supply_site: {
+			header: siteHeader,
+			rows: [
+				['P-1', 'ระบบประปาทดสอบหนึ่ง', 14.7, 100.7],
+				['P-2', 'ระบบประปาทดสอบสอง', 14.8, 100.8]
+			]
+		},
+		water_supply: {
+			header: resultHeader,
+			rows: [
+				['P-1', '2026-04-04', 0.011],
+				['P-1', '2026-04-04', 0.002],
+				['P-2', '2026-04-04', 'ตรวจไม่พบ']
+			]
+		},
 		aquatic_animal_site: { header: siteHeader, rows: [['A-1', 'บ่อเลี้ยงทดสอบ', 14.5, 100.5]] },
 		aquatic_animal: {
 			header: ['site_code', 'sample_date', 'species', 'tissue', 'arsenic_form', 'result'],
@@ -75,8 +90,14 @@ export function validSheets(): Record<string, TestSheet> {
 	};
 }
 
-const LIMIT_PLACES = { village: 400, water: 200, aquatic_animal: 100, sediment: 100 };
-const LIMIT_RESULTS = { village: 30, water: 80, aquatic_animal: 80 };
+const LIMIT_PLACES = {
+	village: 400,
+	water: 150,
+	water_supply: 50,
+	aquatic_animal: 100,
+	sediment: 100
+};
+const LIMIT_RESULTS = { village: 30, water: 80, water_supply: 80, aquatic_animal: 80 };
 
 /**
  * A valid file of exactly MAX_ROWS data rows, the pilot target of NFR-14 and NFR-15: 800 made-up
@@ -123,16 +144,26 @@ export function limitSheets(): Record<string, TestSheet> {
 	const results = (codes: string[], perSite: number) =>
 		codes.flatMap((code, s) => range(perSite).map((n) => ({ code, s, n })));
 
+	const waterResults = (codes: string[], perSite: number) =>
+		results(codes, perSite).map(({ code, s, n }) => [
+			code,
+			month(n),
+			(s + n) % 9 === 0 ? 'ตรวจไม่พบ' : Number((((s * 13 + n * 7) % 60) / 1000).toFixed(3))
+		]);
+
 	const water = sites('W', LIMIT_PLACES.water, 0.01);
 	sheets.water_site.rows = water.map((site) => site.row);
-	sheets.water.rows = results(
+	sheets.water.rows = waterResults(
 		water.map((site) => site.code),
 		LIMIT_RESULTS.water
-	).map(({ code, s, n }) => [
-		code,
-		month(n),
-		(s + n) % 9 === 0 ? 'ตรวจไม่พบ' : Number((((s * 13 + n * 7) % 60) / 1000).toFixed(3))
-	]);
+	);
+
+	const systems = sites('P', LIMIT_PLACES.water_supply, 0.04);
+	sheets.water_supply_site.rows = systems.map((site) => site.row);
+	sheets.water_supply.rows = waterResults(
+		systems.map((site) => site.code),
+		LIMIT_RESULTS.water_supply
+	);
 
 	const aquatic = sites('A', LIMIT_PLACES.aquatic_animal, 0.02);
 	const species = ['ปลานิล', 'หอยขม', 'ปลาตะเพียน', 'กุ้งฝอย'];

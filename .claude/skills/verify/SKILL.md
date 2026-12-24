@@ -75,7 +75,7 @@ Journeys (each signs in as its role; `none` has no session):
 | Journey       | Role   | Proves                                                                              |
 | ------------- | ------ | ----------------------------------------------------------------------------------- |
 | `sign-in`     | none   | no session: a page goes to `/login` and an admin action and endpoint answer 401; a wrong password and an unknown email get one refusal; the right password lands on the map; a tampered cookie goes back to `/login` |
-| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers              |
+| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers; the ระบบประปา layer shows alone and one system opens with its history and threshold source |
 | `admin-guard` | viewer | every admin page, a form action and an endpoint answer 403, also through `/%61dmin` |
 | `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up     |
 | `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes    |

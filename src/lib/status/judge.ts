@@ -54,6 +54,8 @@ type SampleRule<M extends SampleMedium> = (sample: SampleOf<M>, t: Thresholds) =
 
 const SAMPLE_RULES: { [M in SampleMedium]: SampleRule<M> } = {
 	water: (s, t) => (reaches(s.result, t.water.limit) ? 'exceedsLimit' : 'withinLimit'),
+	water_supply: (s, t) =>
+		reaches(s.result, t.water_supply.limit) ? 'exceedsLimit' : 'withinLimit',
 	sediment: (s, t) => (reaches(s.result, t.sediment.limit) ? 'exceedsLimit' : 'withinLimit'),
 	aquatic_animal: (s, t) => {
 		if (!reaches(s.result, t.aquatic_animal.limit)) return 'withinLimit';
