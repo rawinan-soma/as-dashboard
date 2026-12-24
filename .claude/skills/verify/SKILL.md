@@ -75,10 +75,10 @@ Journeys (each signs in as its role; `none` has no session):
 | Journey       | Role   | Proves                                                                              |
 | ------------- | ------ | ----------------------------------------------------------------------------------- |
 | `sign-in`     | none   | no session: a page goes to `/login` and an admin action and endpoint answer 401; a wrong password and an unknown email get one refusal; the right password lands on the map; a tampered cookie goes back to `/login` |
-| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers; the ระบบประปา and น้ำดื่ม layers each show alone, and one place of each opens with its history and threshold source |
+| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers; the ระบบประปา, น้ำดื่ม and ผลิตผลทางการเกษตร layers each show alone, and one place of each opens with its history and threshold source |
 | `admin-guard` | viewer | every admin page, a form action and an endpoint answer 403, also through `/%61dmin` |
 | `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up     |
-| `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes    |
+| `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes; one total result of 0.25 mg/kg gets its status by produce group; the audit entry shows a long file name and all seven kinds |
 | `audit`       | admin  | a role change appears as the newest audit entry and the earlier entries stay        |
 | `users-changes` | admin | add a user, issue a link, remove a user, change a role, edit a name and agency (fresh launch) |
 | `users-kept`  | admin  | after `users-changes` and `restart.sh`: every change is still there, with one audit entry each and none for the edit |
