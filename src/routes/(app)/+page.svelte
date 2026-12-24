@@ -49,16 +49,20 @@
 		village: true,
 		water: true,
 		water_supply: true,
+		drinking_water: true,
 		aquatic_animal: true,
-		sediment: true
+		sediment: true,
+		agricultural_produce: true
 	};
 	let layers = $state({ ...ALL_ON });
 	let listViews = $state<Record<DataKind, ListView>>({
 		village: 'top',
 		water: 'top',
 		water_supply: 'top',
+		drinking_water: 'top',
 		aquatic_animal: 'top',
-		sediment: 'top'
+		sediment: 'top',
+		agricultural_produce: 'top'
 	});
 	let showEmptySites = $state(false);
 	let chosenRange = $state<MonthRange | null>(null);

@@ -47,8 +47,10 @@
 		village: 'หมู่บ้าน',
 		water: 'จุด',
 		water_supply: 'ระบบ',
+		drinking_water: 'จุด',
 		aquatic_animal: 'จุด',
-		sediment: 'จุด'
+		sediment: 'จุด',
+		agricultural_produce: 'จุด'
 	};
 
 	function kindOfSheet(sheet: IssueGroup['sheet']): DataKind {
@@ -435,7 +437,7 @@
 					<colgroup>
 						<col class="w-[10rem]" />
 						<col />
-						<col class="w-[8rem]" />
+						<col class="w-[10.75rem]" />
 						<col class="w-[12.5rem]" />
 						<col class="w-[7.5rem]" />
 					</colgroup>

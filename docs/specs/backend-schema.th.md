@@ -4,10 +4,10 @@
 |---|---|
 | **เจ้าของเอกสาร** | @rawinan-soma, backend lead และผู้ตรวจทาน (OQ-37) |
 | **ฐานข้อมูล** | PostgreSQL 18 ใน Compose container ของตัวเอง (#13, #16, TD-03) ชื่อ schema: ไม่มีแหล่งใดระบุ ไม่มีสิ่งใดด้านล่างที่ขึ้นกับชื่อนี้ |
-| **เวอร์ชัน** | 0.3 |
+| **เวอร์ชัน** | 0.5 |
 | **วันที่** | 2026-12-24 |
 | **สถานะ** | Draft |
-| **มาจาก** | [SRS](srs.th.md) v0.11 (Draft), [TRD](trd.th.md) v0.11 (Draft) คำสั่ง `complete-document` ของเจ้าของ repo คือการอนุญาตให้เขียนต่อจาก Draft นอกจากนี้มาจาก [`GLOSSARY.md`](../../GLOSSARY.md) บน `main` ที่ 193b17b; issues [#4](https://github.com/rawinan-soma/as-dashboard/issues/4), [#5](https://github.com/rawinan-soma/as-dashboard/issues/5), [#6](https://github.com/rawinan-soma/as-dashboard/issues/6), [#7](https://github.com/rawinan-soma/as-dashboard/issues/7), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#11](https://github.com/rawinan-soma/as-dashboard/issues/11), [#12](https://github.com/rawinan-soma/as-dashboard/issues/12), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), [#57](https://github.com/rawinan-soma/as-dashboard/issues/57); แม่แบบนำเข้าที่ยืนยันใน #12 (`templates/make_template.py` บน branch `wayfinder/import-template`, commit 3d2f9bf); prototype การเข้าระบบบน branch `prototype/password-login` (#15) |
+| **มาจาก** | [SRS](srs.th.md) v0.13 (Draft), [TRD](trd.th.md) v0.13 (Draft) คำสั่ง `complete-document` ของเจ้าของ repo คือการอนุญาตให้เขียนต่อจาก Draft นอกจากนี้มาจาก [`GLOSSARY.md`](../../GLOSSARY.md) บน `main` ที่ 193b17b; issues [#4](https://github.com/rawinan-soma/as-dashboard/issues/4), [#5](https://github.com/rawinan-soma/as-dashboard/issues/5), [#6](https://github.com/rawinan-soma/as-dashboard/issues/6), [#7](https://github.com/rawinan-soma/as-dashboard/issues/7), [#10](https://github.com/rawinan-soma/as-dashboard/issues/10), [#11](https://github.com/rawinan-soma/as-dashboard/issues/11), [#12](https://github.com/rawinan-soma/as-dashboard/issues/12), [#13](https://github.com/rawinan-soma/as-dashboard/issues/13), [#15](https://github.com/rawinan-soma/as-dashboard/issues/15), [#16](https://github.com/rawinan-soma/as-dashboard/issues/16), [#57](https://github.com/rawinan-soma/as-dashboard/issues/57), [#64](https://github.com/rawinan-soma/as-dashboard/issues/64), [#65](https://github.com/rawinan-soma/as-dashboard/issues/65); แม่แบบนำเข้าที่ยืนยันใน #12 (`templates/make_template.py` บน branch `wayfinder/import-template`, commit 3d2f9bf); prototype การเข้าระบบบน branch `prototype/password-login` (#15) |
 
 > **เอกสารนี้เป็นเจ้าของแบบจำลองข้อมูลทั้งหมด:** ER diagram ตาราง คอลัมน์ ความสัมพันธ์ enum การเข้าถึงระดับแถว การเก็บรักษา และ migration ความต้องการด้านความเป็นส่วนตัวและการเก็บรักษามาจาก SRS §5.3 เอกสารนี้แสดงเพียงว่าโครงสร้างข้อมูลตอบความต้องการเหล่านั้นอย่างไร
 
@@ -25,7 +25,7 @@
 
 ยังไม่มี codebase จึงไม่มีหลักการที่ต้องทำตาม หลักการด้านล่างเสนอในเอกสารนี้ ยกเว้นที่อ้างแหล่งที่มาไว้
 
-- **ชื่อตาราง:** `snake_case` พหูพจน์ สร้างจากชื่อในโค้ดของ glossary: `VillageScreening` → `village_screenings`, `SamplingSite` → `sampling_sites`, `EnvironmentalSample` → `environmental_samples`, `AuthorizedUser` → `authorized_users`, `PasswordSetupLink` → `password_setup_links`, `Import` → `imports` ส่วน `AuditLog` → `audit_log` คงคำนามรวมเอกพจน์ของ glossary ไว้ `villages` และ `sessions` ไม่มีคำใน glossary: `villages` ตามชื่อ sheet `village` ของแม่แบบ และ `sessions` ตาม prototype ชื่อคอลัมน์ที่มาจากแม่แบบนำเข้าใช้ชื่อเดียวกับแม่แบบทุกตัวอักษร (`village_code`, `site_code`, `screening_date`, `tested_count`, `high_count`, `sample_date`, `result`, `species`, `tissue`, `arsenic_form`)
+- **ชื่อตาราง:** `snake_case` พหูพจน์ สร้างจากชื่อในโค้ดของ glossary: `VillageScreening` → `village_screenings`, `SamplingSite` → `sampling_sites`, `EnvironmentalSample` → `environmental_samples`, `AuthorizedUser` → `authorized_users`, `PasswordSetupLink` → `password_setup_links`, `Import` → `imports` ส่วน `AuditLog` → `audit_log` คงคำนามรวมเอกพจน์ของ glossary ไว้ `villages` และ `sessions` ไม่มีคำใน glossary: `villages` ตามชื่อ sheet `village` ของแม่แบบ และ `sessions` ตาม prototype ชื่อคอลัมน์ที่มาจากแม่แบบนำเข้าใช้ชื่อเดียวกับแม่แบบทุกตัวอักษร (`village_code`, `site_code`, `screening_date`, `tested_count`, `high_count`, `sample_date`, `result`, `species`, `tissue`, `arsenic_form`, `produce_group`, `produce_name`)
 - **Primary key:** ใช้รหัสของแม่แบบเองเมื่อแม่แบบมี เพราะ #6 และ #12 กำหนดให้ `village_code` และ `site_code` เป็นรหัส และการนำเข้าแทนที่ทั้งชุดอยู่แล้ว: `villages.village_code`, `sampling_sites (medium, site_code)`, `village_screenings (village_code, screening_date)` ที่อื่นใช้ `bigint generated always as identity` ซึ่งเป็นรูปแบบปัจจุบันของ `serial` ใน prototype `sessions` และ `password_setup_links` ใช้ hash ของ token เป็น key ตามที่ทำใน prototype
 - **คอลัมน์มาตรฐานในทุกตาราง:** ไม่มี ไม่มี FR ใดต้องการ `updated_at`, `created_by` หรือ soft delete ในทุกตาราง: การนำเข้าแทนที่แถวแทนการแก้แถว (FR-10) และการลบผู้ใช้คือลบผู้ใช้ออกจริง (FR-07, #10) แต่ละตารางมีเฉพาะคอลัมน์เวลาที่ FR ต้องการ
 - **Soft delete:** ไม่มี ผู้ใช้ที่ถูกลบและข้อมูลตัวอย่างที่ถูกแทนที่จะถูกลบออก (FR-07, FR-10)
@@ -46,8 +46,8 @@
 |---|---|---|---|---|
 | `villages` | หมู่บ้านจาก sheet `village` | ไม่มี | ไม่เกิน 50,000 แถวในไฟล์นำเข้าหนึ่งไฟล์ (OQ-12) | FR-10, FR-11, FR-14, FR-17, FR-19, FR-20 |
 | `village_screenings` | จำนวนสองค่าต่อหมู่บ้านต่อวันตรวจ (ผลตรวจหมู่บ้าน, `VillageScreening`) | ไม่มี | ไม่เกิน 50,000 แถวในไฟล์นำเข้าหนึ่งไฟล์ (OQ-12) | FR-10, FR-11, FR-14, FR-18, FR-19, FR-20 |
-| `sampling_sites` | จุดเก็บตัวอย่างของตัวอย่างทั้งสี่ชนิด (`SamplingSite`) | ไม่มี | ไม่เกิน 50,000 แถวในไฟล์นำเข้าหนึ่งไฟล์ (OQ-12) | FR-10, FR-11, FR-16, FR-17, FR-19, FR-20, FR-21 |
-| `environmental_samples` | หนึ่งแถวต่อตัวอย่างแหล่งน้ำ ระบบประปา สัตว์น้ำ หรือตะกอนดินหนึ่งตัวอย่าง (ตัวอย่างสิ่งแวดล้อม, `EnvironmentalSample`) | ไม่มี ไม่มีคอลัมน์ `note` ที่เป็นข้อความอิสระ (OQ-40) | ไม่เกิน 50,000 แถวในไฟล์นำเข้าหนึ่งไฟล์ (OQ-12) | FR-10, FR-11, FR-15, FR-16, FR-18, FR-19, FR-20 |
+| `sampling_sites` | จุดเก็บตัวอย่างของตัวอย่างทั้งหกชนิด (`SamplingSite`) | ไม่มี | ไม่เกิน 50,000 แถวในไฟล์นำเข้าหนึ่งไฟล์ (OQ-12) | FR-10, FR-11, FR-16, FR-17, FR-19, FR-20, FR-21 |
+| `environmental_samples` | หนึ่งแถวต่อตัวอย่างแหล่งน้ำ ระบบประปา น้ำดื่ม สัตว์น้ำ ตะกอนดิน หรือผลิตผลทางการเกษตรหนึ่งตัวอย่าง (ตัวอย่างสิ่งแวดล้อม, `EnvironmentalSample`) | ไม่มี ไม่มีคอลัมน์ `note` ที่เป็นข้อความอิสระ (OQ-40) | ไม่เกิน 50,000 แถวในไฟล์นำเข้าหนึ่งไฟล์ (OQ-12) | FR-10, FR-11, FR-15, FR-16, FR-18, FR-19, FR-20 |
 | `authorized_users` | ผู้ที่เข้าระบบได้ พร้อมบทบาท (ผู้ได้รับอนุญาต, `AuthorizedUser`) | มี | ประมาณ 35: ผู้ดูประมาณ 30 คนและผู้ดูแล 1 ถึง 3 คน (OQ-13) | FR-01 ถึง FR-03, FR-05 ถึง FR-09, FR-26 |
 | `sessions` | session ที่เข้าระบบอยู่ ตาม hash ของ token | มี (ผูกกับผู้ใช้) | ประมาณหนึ่งถึงไม่กี่แถวต่อผู้ใช้ แถวที่หมดอายุถูกลบเมื่อสร้าง session ใหม่ (OQ-13, OQ-42) | FR-01 ถึง FR-03, FR-07 |
 | `password_setup_links` | ลิงก์ตั้งรหัสผ่านที่ใช้ได้หนึ่งลิงก์ของผู้ใช้ (`PasswordSetupLink`) | มี (ผูกกับผู้ใช้) | ไม่เกินหนึ่งแถวต่อผู้ใช้ | FR-02, FR-05, FR-06, FR-07, FR-09 |
@@ -98,11 +98,11 @@
 
 ### `sampling_sites`
 
-หนึ่งแถวต่อจุดเก็บตัวอย่างหนึ่งจุด (`SamplingSite`) จุดหนึ่งเป็นของชนิดตัวอย่างเดียว: ที่เดียวกันที่เก็บสองชนิดตัวอย่างนับเป็นสองจุด (`GLOSSARY.md`, #6) จุดที่ย้ายตำแหน่งได้รหัสใหม่ (#6) สำหรับระบบประปา (`water_supply`) หนึ่งจุดคือหนึ่งระบบ ไม่ใช่ตำแหน่งที่เก็บน้ำจริงแต่ละแห่ง (#57, OQ-57)
+หนึ่งแถวต่อจุดเก็บตัวอย่างหนึ่งจุด (`SamplingSite`) จุดหนึ่งเป็นของชนิดตัวอย่างเดียว: ที่เดียวกันที่เก็บสองชนิดตัวอย่างนับเป็นสองจุด (`GLOSSARY.md`, #6) จุดที่ย้ายตำแหน่งได้รหัสใหม่ (#6) สำหรับระบบประปา (`water_supply`) หนึ่งจุดคือหนึ่งระบบ ไม่ใช่ตำแหน่งที่เก็บน้ำจริงแต่ละแห่ง (#57, OQ-57) สำหรับน้ำดื่ม (`drinking_water`) หนึ่งจุดคือจุดที่เก็บน้ำ (#64, OQ-58) สำหรับผลิตผลทางการเกษตร (`agricultural_produce`) หนึ่งจุดคือจุดที่เก็บตัวอย่าง ไม่ใช่ที่ปลูก (#65, OQ-59)
 
 | คอลัมน์ | ชนิดข้อมูล | Null | ค่าเริ่มต้น | Key / Constraint | ความอ่อนไหว | คำอธิบาย |
 |---|---|---|---|---|---|---|
-| medium | sample_medium | ไม่ได้ | | PK (คู่กับ `site_code`) | ทั่วไป | ชนิดตัวอย่าง: sheet รายการที่แถวนี้มาจาก (`water_site`, `water_supply_site`, `aquatic_animal_site`, `sediment_site`) |
+| medium | sample_medium | ไม่ได้ | | PK (คู่กับ `site_code`) | ทั่วไป | ชนิดตัวอย่าง: sheet รายการที่แถวนี้มาจาก (`water_site`, `water_supply_site`, `drinking_water_site`, `aquatic_animal_site`, `sediment_site`, `agricultural_produce_site`) |
 | site_code | text | ไม่ได้ | | PK (คู่กับ `medium`) | อ่อนไหว | รหัสจุด ไม่ซ้ำภายใน sheet ของตน (FR-11) |
 | site_name | text | ไม่ได้ | | | อ่อนไหว | ชื่อจุด |
 | lat | numeric | ไม่ได้ | | อยู่ในขอบเขตประเทศไทย การนำเข้าเป็นผู้ตรวจ (OQ-20) | อ่อนไหว | ละติจูด ทศนิยม WGS84 (NFR-11) |
@@ -118,21 +118,25 @@
 | คอลัมน์ | ชนิดข้อมูล | Null | ค่าเริ่มต้น | Key / Constraint | ความอ่อนไหว | คำอธิบาย |
 |---|---|---|---|---|---|---|
 | id | bigint | ไม่ได้ | generated always as identity | PK | ทั่วไป | ID ของแถว แม่แบบไม่ได้ให้รหัสแก่ตัวอย่าง |
-| medium | sample_medium | ไม่ได้ | | FK (คู่กับ `site_code`) → `sampling_sites (medium, site_code)` | ทั่วไป | ชนิดตัวอย่าง: sheet ผลตรวจที่แถวนี้มาจาก (`water`, `water_supply`, `aquatic_animal`, `sediment`) |
+| medium | sample_medium | ไม่ได้ | | FK (คู่กับ `site_code`) → `sampling_sites (medium, site_code)` | ทั่วไป | ชนิดตัวอย่าง: sheet ผลตรวจที่แถวนี้มาจาก (`water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment`, `agricultural_produce`) |
 | site_code | text | ไม่ได้ | | FK (คู่กับ `medium`) | อ่อนไหว | จุดเก็บตัวอย่าง ต้องมีอยู่ใน sheet รายการของชนิดเดียวกัน (FR-11) |
 | sample_date | date | ไม่ได้ | | | อ่อนไหว | วันเก็บตัวอย่าง |
-| result | numeric | ได้ | | CHECK คู่กับ `below_detection`; CHECK `result >= 0` | อ่อนไหว | ผลตรวจสารหนูในหน่วยที่คงที่ของ sheet: แหล่งน้ำ mg/L, ระบบประปา mg/L, สัตว์น้ำ mg/kg น้ำหนักเปียก, ตะกอนดิน mg/kg น้ำหนักแห้ง (NFR-11) เป็น null เฉพาะเมื่อ `below_detection` เป็น true ค่าติดลบเป็น error (OQ-20) เมื่อ `below_detection` เป็น true แผงด้านข้างแสดงคำว่า ตรวจไม่พบ แทนตัวเลข และตัวอย่างนับเป็น `withinLimit` (OQ-11) |
+| result | numeric | ได้ | | CHECK คู่กับ `below_detection`; CHECK `result >= 0` | อ่อนไหว | ผลตรวจสารหนูในหน่วยที่คงที่ของ sheet: แหล่งน้ำ mg/L, ระบบประปา mg/L, น้ำดื่ม mg/L, สัตว์น้ำ mg/kg น้ำหนักเปียก, ตะกอนดิน mg/kg น้ำหนักแห้ง, ผลิตผลทางการเกษตร mg/kg (NFR-11) เป็น null เฉพาะเมื่อ `below_detection` เป็น true ค่าติดลบเป็น error (OQ-20) เมื่อ `below_detection` เป็น true แผงด้านข้างแสดงคำว่า ตรวจไม่พบ แทนตัวเลข และตัวอย่างนับเป็น `withinLimit` (OQ-11) |
 | below_detection | boolean | ไม่ได้ | | CHECK `below_detection = (result IS NULL)` | อ่อนไหว | เป็น true เมื่อช่อง `result` ในไฟล์มีคำว่า `ตรวจไม่พบ` ตรงตามนี้ (ผลตรวจไม่พบ, `belowDetection`) ไม่เก็บค่า LOD (#5, #6) |
 | species | text | ได้ | | CHECK คู่กับ `medium` | อ่อนไหว | ชนิดพันธุ์สัตว์ เฉพาะสัตว์น้ำ |
 | tissue | aquatic_tissue | ได้ | | CHECK คู่กับ `medium` | อ่อนไหว | ส่วนที่ตรวจ เฉพาะสัตว์น้ำ |
-| arsenic_form | arsenic_form | ได้ | | CHECK คู่กับ `medium` | อ่อนไหว | `total` หรือ `inorganic` เฉพาะสัตว์น้ำ ใช้ตัดสินระหว่างเกินเกณฑ์กับต้องตรวจ inorganic (FR-15) |
+| arsenic_form | arsenic_form | ได้ | | CHECK คู่กับ `medium` | อ่อนไหว | `total` หรือ `inorganic` สำหรับสัตว์น้ำและผลิตผลทางการเกษตร เป็น `total` เสมอเมื่อเป็น `other_crop` ใช้ตัดสินระหว่างเกินเกณฑ์กับต้องตรวจ inorganic (FR-15) |
+| produce_group | produce_group | ได้ | | CHECK คู่กับ `medium` | อ่อนไหว | กลุ่มผลิตผล (`ProduceGroup`) เฉพาะผลิตผลทางการเกษตร ใช้เลือกเกณฑ์ที่ตัดสินตัวอย่าง (FR-15) |
+| produce_name | text | ได้ | | CHECK คู่กับ `medium` | อ่อนไหว | ชื่อผลิตผลตามที่กรอกในไฟล์ เฉพาะผลิตผลทางการเกษตร |
 
 - **Index:** `environmental_samples_site_date_idx` บน `(medium, site_code, sample_date)` ใช้กับ "ตัวอย่างของวันเก็บล่าสุดในช่วง" (FR-16) และประวัติของจุด (FR-20) และรองรับ foreign key
 - **Check constraint:**
   - `below_detection = (result IS NULL)`: ผลตรวจเป็นตัวเลขหรือตรวจไม่พบ อย่างใดอย่างหนึ่งเท่านั้น ไม่เป็นทั้งสองอย่างและไม่ว่างทั้งสองอย่าง (FR-11)
-  - `medium = 'aquatic_animal'` ก็ต่อเมื่อ `species`, `tissue` และ `arsenic_form` ไม่เป็น null ทั้งสามคอลัมน์ สามคอลัมน์นี้บังคับสำหรับสัตว์น้ำ และไม่มีใน sheet อื่น (FR-11, แม่แบบ #12)
+  - `medium = 'aquatic_animal'` ก็ต่อเมื่อ `species`, `tissue` และ `arsenic_form` ไม่เป็น null ทั้งสามคอลัมน์ สามคอลัมน์นี้บังคับสำหรับสัตว์น้ำ sheet อื่นไม่มี `species` หรือ `tissue` (FR-11, แม่แบบ #12)
+  - เมื่อ `medium` เป็น `agricultural_produce` คอลัมน์ `produce_group`, `produce_name` และ `arsenic_form` ต้องไม่เป็น null และ `species` กับ `tissue` ต้องเป็น null ส่วนชนิดอื่นทุกชนิด `produce_group` และ `produce_name` ต้องเป็น null (FR-11, #65)
+  - เมื่อ `produce_group` เป็น `other_crop` คอลัมน์ `arsenic_form` ต้องเป็น `total` (FR-11, #65)
   - `result >= 0`: ค่าติดลบเป็น error (OQ-20) `sample_date` ในอนาคตก็เป็น error เช่นกัน การนำเข้าเป็นผู้ตรวจ (OQ-20)
-  - `medium` เป็น `water`, `water_supply`, `aquatic_animal` หรือ `sediment` ผ่าน enum foreign key บน `(medium, site_code)` ทำให้ชนิดของตัวอย่างตรงกับชนิดของจุด (FR-11)
+  - `medium` เป็น `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment` หรือ `agricultural_produce` ผ่าน enum foreign key บน `(medium, site_code)` ทำให้ชนิดของตัวอย่างตรงกับชนิดของจุด (FR-11)
 - **ไม่มีคอลัมน์ `note`** ด้วยเหตุผลเดียวกับ `village_screenings` (OQ-40)
 
 ### `authorized_users`
@@ -236,10 +240,11 @@
 
 | ชื่อ | ค่าที่อนุญาต | ความหมาย |
 |---|---|---|
-| `sample_medium` | `water`, `water_supply`, `aquatic_animal`, `sediment` | ชนิดตัวอย่าง (`SampleMedium`, `GLOSSARY.md`) `water` คือแหล่งน้ำ ซึ่งรวมน้ำดิบก่อนเข้าระบบประปา `water_supply` คือระบบประปา หมายถึงน้ำที่ผ่านการผลิตแล้วของระบบประปาหนึ่งระบบ (#57) ตะกอนดินคือตะกอนท้องน้ำในแหล่งน้ำผิวดินเท่านั้น |
-| `data_kind` | `village`, `water`, `water_supply`, `aquatic_animal`, `sediment` | คู่ sheet ที่การนำเข้าแทนที่ได้ (#6, #57) `village` = `village` + `village_screening`; แต่ละชนิดตัวอย่าง = sheet `*_site` ของตน + sheet ผลตรวจของตน ชื่อนี้เสนอในเอกสารนี้ glossary ไม่มีคำนี้ |
-| `arsenic_form` | `total`, `inorganic` | รูปแบบสารหนูที่ตรวจในตัวอย่างสัตว์น้ำ (แม่แบบ #12, FR-11) |
+| `sample_medium` | `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment`, `agricultural_produce` | ชนิดตัวอย่าง (`SampleMedium`, `GLOSSARY.md`) `water` คือแหล่งน้ำ ซึ่งรวมน้ำดิบก่อนเข้าระบบประปา `water_supply` คือระบบประปา หมายถึงน้ำที่ผ่านการผลิตแล้วของระบบประปาหนึ่งระบบ (#57) `drinking_water` คือน้ำดื่ม หมายถึงน้ำที่จัดไว้ให้ดื่มโดยเฉพาะ เช่น น้ำบรรจุขวด น้ำจากตู้หยอดเหรียญ หรือน้ำที่ผ่านเครื่องกรอง (#64) ตะกอนดินคือตะกอนท้องน้ำในแหล่งน้ำผิวดินเท่านั้น `agricultural_produce` คือผลิตผลทางการเกษตร หมายถึงข้าวและพืชอื่นที่คนกิน (#65) |
+| `data_kind` | `village`, `water`, `water_supply`, `drinking_water`, `aquatic_animal`, `sediment`, `agricultural_produce` | คู่ sheet ที่การนำเข้าแทนที่ได้ (#6, #57, #64, #65) `village` = `village` + `village_screening`; แต่ละชนิดตัวอย่าง = sheet `*_site` ของตน + sheet ผลตรวจของตน ชื่อนี้เสนอในเอกสารนี้ glossary ไม่มีคำนี้ |
+| `arsenic_form` | `total`, `inorganic` | รูปแบบสารหนูที่ตรวจในตัวอย่างสัตว์น้ำหรือผลิตผลทางการเกษตร (แม่แบบ #12, #65, FR-11) |
 | `aquatic_tissue` | `เนื้อ`, `ทั้งตัว`, `อื่นๆ` | ส่วนที่ตรวจ ค่าเป็นภาษาไทยตามที่แม่แบบใช้ (#12) |
+| `produce_group` | `polished_rice`, `husked_rice`, `other_crop` | กลุ่มผลิตผล (`ProduceGroup`, `GLOSSARY.md`): ข้าวขัดสี, ข้าวกล้อง, พืชอื่น แม่แบบใช้คำไทย (#65) |
 | `user_role` | `viewer`, `admin` | บทบาทของผู้ได้รับอนุญาต (ผู้ดู, ผู้ดูแล; #7) |
 | `audit_action` | `import`, `add_user`, `remove_user`, `issue_link`, `change_role` | การกระทำของผู้ดูแลที่ถูกบันทึก (FR-24, `GLOSSARY.md` `AuditLog`) การนำเข้าไฟล์ครั้งก่อนอีกครั้ง (FR-13) เป็น `import` ปกติ ไม่แยกในบันทึก (OQ-41) คำสั่งบนเซิร์ฟเวอร์ (FR-09) ไม่เพิ่ม action หรือชนิดผู้กระทำ เพราะไม่ถูกบันทึก (OQ-07) การนำเข้าที่ถูกปฏิเสธไม่ถูกบันทึก (OQ-23) การแก้ชื่อจริงหรือหน่วยงาน (FR-26) ไม่ถูกบันทึก |
 
@@ -248,8 +253,8 @@
 | ชื่อ | ค่าที่อนุญาต | ความหมาย |
 |---|---|---|
 | `VillageStatus` | `detected` (พบ), `not_detected` (ตรวจแล้วไม่พบ), `not_screened` (ยังไม่ได้ตรวจ) | จากผลตรวจล่าสุดของหมู่บ้านในช่วง (FR-14) หมู่บ้าน `not_screened` ไม่ถูกวาดบนแผนที่ สถานะนี้แสดงเฉพาะในแผงด้านข้าง ข้อนี้เป็นไปตาม #6 (OQ-10) |
-| `SiteStatus` | `exceedsLimit` (เกินเกณฑ์), `needsInorganicTest` (ต้องตรวจ inorganic), `withinLimit` (ไม่เกินเกณฑ์, OQ-44), `no_samples_in_range` (จุดที่ไม่มีผลในช่วง) | จากตัวอย่างที่แย่ที่สุดของวันเก็บล่าสุดของจุดในช่วง (FR-16, FR-21) ตะกอนดินมีเกณฑ์เดียวที่ 10 mg/kg ส่วน 33 mg/kg เป็นเพียงหมายเหตุในแผงด้านข้าง ไม่มีสถานะหรือสีของตัวเอง ข้อนี้เป็นไปตาม OQ-06 แทน #5 และ #8 (OQ-06) จุดที่ตัวอย่างบางส่วนหรือทั้งหมดตรวจไม่พบและไม่มีตัวอย่างใดเกินเกณฑ์ เป็น `withinLimit` และแสดงสีเขียว ข้อนี้เป็นไปตาม OQ-11 แทนสีเทาของ #8 (OQ-11) จุด `no_samples_in_range` แสดงเป็น marker กลวงรูปทรงเดียวกับชนิดตัวอย่าง ขอบสีเทา (OQ-52) |
-| ผลการตัดสินตัวอย่าง | `exceedsLimit`, `needsInorganicTest`, `belowDetection` (ผลตรวจไม่พบ), `withinLimit` (ไม่เกินเกณฑ์, OQ-44) | ตัวอย่างหนึ่งตัวอย่างที่ตัดสินเทียบกับเกณฑ์ที่ตั้งไว้ของชนิดตัวอย่างนั้น (FR-15) `belowDetection` นับเป็น `withinLimit` (OQ-11) |
+| `SiteStatus` | `exceedsLimit` (เกินเกณฑ์), `needsInorganicTest` (ต้องตรวจ inorganic), `withinLimit` (ไม่เกินเกณฑ์, OQ-44), `no_samples_in_range` (จุดที่ไม่มีผลในช่วง) | จากตัวอย่างที่แย่ที่สุดของวันเก็บล่าสุดของจุดในช่วง (FR-16, FR-21) ตะกอนดินมีเกณฑ์เดียวที่ 10 mg/kg ส่วน 33 mg/kg เป็นเพียงหมายเหตุในแผงด้านข้าง ไม่มีสถานะหรือสีของตัวเอง ข้อนี้เป็นไปตาม OQ-06 แทน #5 และ #8 (OQ-06) ตัวอย่างผลิตผลทางการเกษตรแต่ละตัวตัดสินด้วยเกณฑ์ของกลุ่มผลิตผลของตัวเอง และตัวอย่างที่แย่ที่สุดยังเป็นตัวตัดสินจุด (OQ-59) จุดที่ตัวอย่างบางส่วนหรือทั้งหมดตรวจไม่พบและไม่มีตัวอย่างใดเกินเกณฑ์ เป็น `withinLimit` และแสดงสีเขียว ข้อนี้เป็นไปตาม OQ-11 แทนสีเทาของ #8 (OQ-11) จุด `no_samples_in_range` แสดงเป็น marker กลวงรูปทรงเดียวกับชนิดตัวอย่าง ขอบสีเทา (OQ-52) |
+| ผลการตัดสินตัวอย่าง | `exceedsLimit`, `needsInorganicTest`, `belowDetection` (ผลตรวจไม่พบ), `withinLimit` (ไม่เกินเกณฑ์, OQ-44) | ตัวอย่างหนึ่งตัวอย่างที่ตัดสินเทียบกับเกณฑ์ที่ตั้งไว้ของชนิดตัวอย่างนั้น หรือของกลุ่มผลิตผลสำหรับผลิตผลทางการเกษตร (FR-15) `belowDetection` นับเป็น `withinLimit` (OQ-11) |
 
 **สถานะที่อนุมาน** (ไม่มีคอลัมน์สถานะ; แต่ละสถานะมาจากการมีหรือไม่มีแถวและเวลาในแถว):
 
@@ -298,7 +303,7 @@ App Flow §5 จับคู่ชื่อสถานะแต่ละชื�
   - ผู้ดูแลเซิร์ฟเวอร์รัน `pg_dump` ด้วยมือก่อนการอัปเกรดที่มี migration (TD-05, NFR-09) drizzle-kit ไม่เขียน down migration การย้อนกลับจึงหมายถึงการกู้คืน dump นั้น
   - trigger ของ `audit_log` (§4), CHECK constraint ใน §4 และการให้และถอนสิทธิ์ของ role ของแอป (§4, OQ-43) เขียนลงใน SQL migration ด้วยมือ ถ้า drizzle-kit ไม่สร้างให้ ไฟล์ SQL ที่ตรวจทานแล้วคือหลักฐาน
   - การเปลี่ยน enum ใน §6 หรือคอลัมน์ที่เก็บข้อมูลจริง เป็น migration ที่ต้องตรวจทานเหมือน migration อื่น การอัปเกรด PostgreSQL ข้ามเวอร์ชันหลักต้องทดสอบการกู้คืนใหม่ (#13, NFR-08)
-  - migration ที่เพิ่มค่าใน enum ต้องไม่ใช้ค่านั้นเอง PostgreSQL ไม่ยอมให้ใช้ใน transaction เดียวกับที่เพิ่ม `0006_water_supply.sql` เพิ่มเพียง `water_supply` ใน `sample_medium` และ `data_kind` ต่อจาก `water` และไม่เปลี่ยนแถวใด (#57)
+  - migration ที่เพิ่มค่าใน enum ต้องไม่ใช้ค่านั้นเอง PostgreSQL ไม่ยอมให้ใช้ใน transaction เดียวกับที่เพิ่ม `0006_water_supply.sql` เพิ่มเพียง `water_supply` ใน `sample_medium` และ `data_kind` ต่อจาก `water` และไม่เปลี่ยนแถวใด (#57) `0007_drinking_water.sql` ทำแบบเดียวกันกับ `drinking_water` ต่อจาก `water_supply` (#64) ตัวรัน migration อาจรันทุกไฟล์ที่ค้างอยู่ใน transaction เดียว การแยกไฟล์จึงไม่ช่วย `0008_agricultural_produce.sql` เพิ่ม `agricultural_produce` เป็นค่าสุดท้าย พร้อมคอลัมน์ที่เป็น null ได้สองคอลัมน์และ check สองข้อ check ที่ระบุชื่อชนิดใหม่เทียบ `medium::text` ไม่ใช่ค่าใน enum การรันครั้งเดียวจึงสำเร็จทั้งบนฐานข้อมูลว่างและบนฐานข้อมูลของเวอร์ชันก่อน (#65)
   - การพัฒนาและ CI ใช้ข้อมูลสมมติเท่านั้น (NFR-06, NFR-04) การพัฒนาทำบนเครื่องของนักพัฒนาด้วย Docker Compose และ CI ทดสอบกับ PostgreSQL จริง ไม่มีฐานข้อมูล staging (OQ-34)
 - **การย้ายข้อมูลจากระบบเดิม:** ไม่มี ไม่มีระบบก่อนหน้า ข้อมูลจริงเข้าระบบผ่านการนำเข้าเท่านั้น (FR-10) หลังการทดสอบการกู้คืนครั้งแรก (NFR-06)
 
@@ -309,3 +314,5 @@ App Flow §5 จับคู่ชื่อสถานะแต่ละชื�
 | 0.1 | 2026-12-08 | ยังไม่มี: ยังไม่มี migration | ฉบับร่างแรกของ schema ที่เสนอ: เก้าตาราง enum ที่เก็บหกตัว จาก SRS v0.1 และ TRD v0.1 (Draft) รอบตรวจความสอดคล้องสุดท้ายของเอกสารทั้งชุด: ลงทะเบียน OQ-SCH-1 ถึง OQ-SCH-8 ใน SRS §6.4 เป็น OQ-37 ถึง OQ-44 และลบรายการท้ายเอกสาร; ตรวจ §6 กับ App Flow §5 แล้ว | Document-writer (agent) ตามคำสั่ง `complete-document as-dashboard` ของเจ้าของ repo |
 | 0.2 | 2026-12-09 | ยังไม่มี: ยังไม่มี migration | ปิดคำถามที่ยังเปิดอยู่ตามคำตอบของเจ้าของ repo (OQ-06, OQ-07, OQ-10, OQ-11, OQ-12, OQ-13, OQ-18, OQ-19, OQ-20, OQ-23, OQ-24, OQ-26, OQ-28, OQ-33, OQ-34, OQ-37 ถึง OQ-44, OQ-51, OQ-52) ตัดคอลัมน์ `note` ทั้งสอง; `real_name` และ `agency` เป็น null ได้; ตั้งชื่อ `withinLimit`; เพิ่ม check `>= 0` และ check ของอีเมล; ระบุ database role และกฎ transaction เดียวของ `audit_log`; ลบ session และลิงก์ที่หมดอายุเมื่อเพิ่มแถวใหม่ | Document-writer (AI agent) |
 | 0.3 | 2026-12-24 | `drizzle/0006_water_supply.sql` | เพิ่ม `water_supply` (ระบบประปา) ใน `sample_medium` และ `data_kind` ต่อจาก `water` (issue #57, OQ-57) ไม่มีตาราง คอลัมน์ constraint หรือสิทธิ์ใดเปลี่ยน บทนำระบุแล้วว่า schema และ migration อยู่ที่ไหน | Craftman (AI agent) |
+| 0.4 | 2026-12-24 | `drizzle/0007_drinking_water.sql` | เพิ่ม `drinking_water` (น้ำดื่ม) ใน `sample_medium` และ `data_kind` ต่อจาก `water_supply` (issue #64, OQ-58) ไม่มีตาราง คอลัมน์ constraint หรือสิทธิ์ใดเปลี่ยน | Craftman (AI agent) |
+| 0.5 | 2026-12-24 | `drizzle/0008_agricultural_produce.sql` | เพิ่ม `agricultural_produce` (ผลิตผลทางการเกษตร) เป็นค่าสุดท้ายใน `sample_medium` และ `data_kind` (issue #65, OQ-59) เพิ่ม enum `produce_group` คอลัมน์ `produce_group` และ `produce_name` ของ `environmental_samples` และ CHECK constraint สองข้อ ไม่มีตารางหรือสิทธิ์ใดเปลี่ยน และไม่มีแถวเดิมเปลี่ยน ER diagram แสดงสองคอลัมน์นี้แล้ว | Craftman (AI agent) |

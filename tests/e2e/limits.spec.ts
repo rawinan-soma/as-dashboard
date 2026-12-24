@@ -21,8 +21,10 @@ const LIST_SHEETS = [
 	'village',
 	'water_site',
 	'water_supply_site',
+	'drinking_water_site',
 	'aquatic_animal_site',
-	'sediment_site'
+	'sediment_site',
+	'agricultural_produce_site'
 ];
 const places = LIST_SHEETS.reduce((sum, name) => sum + sheets[name].rows.length, 0);
 
@@ -40,7 +42,7 @@ test.beforeAll(async () => {
 	await writeFile(validFile, await padWorkbook(await workbookBytes(sheets), MAX_FILE_BYTES));
 
 	const broken = limitSheets();
-	broken.sediment.rows.at(-1)![2] = -1;
+	broken.agricultural_produce.rows.at(-1)![5] = -1;
 	brokenFile = test.info().outputPath('limit-last-row-error.xlsx');
 	await writeFile(brokenFile, await padWorkbook(await workbookBytes(broken), MAX_FILE_BYTES));
 });
@@ -68,8 +70,8 @@ test('the check refuses a file at the limit with an error in its last row within
 		});
 	});
 	expect(ms).toBeLessThanOrEqual(IMPORT_LIMIT_MS);
-	const lastRow = (sheets.sediment.rows.length + 2).toLocaleString('en-US');
-	await expect(page.getByRole('heading', { name: /^sheet sediment/ })).toBeVisible();
+	const lastRow = (sheets.agricultural_produce.rows.length + 2).toLocaleString('en-US');
+	await expect(page.getByRole('heading', { name: /^sheet agricultural_produce/ })).toBeVisible();
 	await expect(page.getByText(`result ต้องไม่ติดลบ แถว ${lastRow}`)).toBeVisible();
 });
 

@@ -23,8 +23,10 @@ export const district: Dataset = {
 	village: { places: fixture.villages, results: fixture.villageScreenings },
 	water: medium('water'),
 	water_supply: medium('water_supply'),
+	drinking_water: medium('drinking_water'),
 	aquatic_animal: medium('aquatic_animal'),
-	sediment: medium('sediment')
+	sediment: medium('sediment'),
+	agricultural_produce: medium('agricultural_produce')
 };
 
 /** Replaces the four sample-data tables with the district, in one transaction. */

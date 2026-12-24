@@ -2,12 +2,13 @@
  * The import template, one entry per sheet (Ref-5, #12, OQ-40). The checker and the blank template
  * both read this table, so a column exists in one exactly when it exists in the other.
  */
-import { DATA_KINDS, type DataKind } from '$lib/domain/model';
+import { DATA_KINDS, PRODUCE_GROUPS, PRODUCE_GROUP_LABEL, type DataKind } from '$lib/domain/model';
 import { SHEET_PAIRS, type SheetName } from '$lib/import/contract';
 
 export const NOT_DETECTED = 'ตรวจไม่พบ';
 export const TISSUES = ['เนื้อ', 'ทั้งตัว', 'อื่นๆ'] as const;
 export const ARSENIC_FORMS = ['total', 'inorganic'] as const;
+const PRODUCE_GROUP_CHOICES = PRODUCE_GROUPS.map((group) => PRODUCE_GROUP_LABEL[group]);
 
 /** How the checker reads a cell. `code` and `date` columns are text-formatted in the template. */
 export type CellType =
@@ -171,6 +172,23 @@ export const SHEETS: readonly SheetSpec[] = [
 		columns: resultColumns('mg/L', 'water_supply_site', [], 'ระบบ')
 	},
 	{
+		name: 'drinking_water_site',
+		kind: 'drinking_water',
+		role: 'list',
+		title:
+			'จุดเก็บน้ำดื่ม: หนึ่งแถว = จุดเก็บหนึ่ง (รับเฉพาะน้ำที่จัดไว้ให้ดื่มโดยเฉพาะ น้ำจากก๊อกประปาโดยตรงให้กรอกใน sheet water_supply_site น้ำที่เก็บจากแหล่งน้ำโดยตรงให้กรอกใน sheet water_site)',
+		columns: SITE_LIST,
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'drinking_water',
+		kind: 'drinking_water',
+		role: 'results',
+		title:
+			'ผลตรวจน้ำดื่ม: หน่วย mg/L หนึ่งแถว = ตัวอย่างหนึ่ง (รับเฉพาะน้ำที่จัดไว้ให้ดื่มโดยเฉพาะ น้ำจากก๊อกประปาโดยตรงให้กรอกใน sheet water_supply น้ำที่เก็บจากแหล่งน้ำโดยตรงให้กรอกใน sheet water)',
+		columns: resultColumns('mg/L', 'drinking_water_site')
+	},
+	{
 		name: 'aquatic_animal_site',
 		kind: 'aquatic_animal',
 		role: 'list',
@@ -210,6 +228,49 @@ export const SHEETS: readonly SheetSpec[] = [
 		role: 'results',
 		title: 'ผลตรวจตะกอนท้องน้ำ: หน่วย mg/kg น้ำหนักแห้ง หนึ่งแถว = ตัวอย่างหนึ่ง',
 		columns: resultColumns('mg/kg', 'sediment_site')
+	},
+	{
+		name: 'agricultural_produce_site',
+		kind: 'agricultural_produce',
+		role: 'list',
+		title: 'จุดเก็บผลิตผลทางการเกษตร: หนึ่งแถว = จุดเก็บหนึ่ง (รับเฉพาะข้าวและพืชอื่นที่คนกิน)',
+		columns: SITE_LIST,
+		unique: uniqueCode('site_code')
+	},
+	{
+		name: 'agricultural_produce',
+		kind: 'agricultural_produce',
+		role: 'results',
+		title:
+			'ผลตรวจผลิตผลทางการเกษตร: หน่วย mg/kg หนึ่งแถว = ตัวอย่างหนึ่ง (รับเฉพาะข้าวขัดสี ข้าวกล้อง และพืชอื่นที่คนกิน ไม่รับข้าวเปลือก)',
+		columns: resultColumns('mg/kg', 'agricultural_produce_site', [
+			col(
+				'produce_group',
+				true,
+				'choice',
+				'ตัวเลือก',
+				'กลุ่มผลิตผล ใช้เลือกเกณฑ์ของตัวอย่าง ไม่รับข้าวเปลือก',
+				PRODUCE_GROUP_CHOICES
+			),
+			col('produce_name', true, 'text', 'ข้อความ', 'ชื่อผลิตผล เช่น ข้าวหอมมะลิ ผักบุ้ง'),
+			col(
+				'arsenic_form',
+				true,
+				'choice',
+				'ตัวเลือก',
+				'total หรือ inorganic พืชอื่นรับเฉพาะ total ผล total ของข้าวที่ถึงเกณฑ์ของกลุ่มจะแสดงเป็น "ต้องตรวจ inorganic"',
+				ARSENIC_FORMS
+			)
+		]),
+		rowChecks: [
+			{
+				reads: ['produce_group', 'arsenic_form'],
+				reportOn: 'arsenic_form',
+				problem: `${PRODUCE_GROUP_LABEL.other_crop}รับเฉพาะผล total`,
+				holds: (cells) =>
+					cells.produce_group !== PRODUCE_GROUP_LABEL.other_crop || cells.arsenic_form === 'total'
+			}
+		]
 	}
 ];
 

@@ -7,12 +7,13 @@
 		inRange,
 		judgeSiteSample,
 		reachesSedimentNoteLevel,
+		SEVERITY_RANK,
 		type Judged,
 		type PlaceStatus
 	} from '$lib/status/judge';
 	import { KIND_META, STATUS_META, formatValue, markerSvg, type Paint } from '$lib/ui/meta';
-	import { thresholdText } from '$lib/ui/thresholds';
-	import { resultText, unitOf } from '$lib/ui/values';
+	import { limitLabels, siteLimits, thresholdText } from '$lib/ui/thresholds';
+	import { detailText, resultText, unitOf } from '$lib/ui/values';
 
 	interface Props {
 		judged: Judged | null;
@@ -59,6 +60,10 @@
 
 	const place = $derived(judged?.place ?? null);
 	const rows = $derived(place ? rowsOf(place) : []);
+	/** Drawn in this order, so where results overlap on the chart the worst one shows. */
+	const worstLast = $derived(
+		[...rows].sort((a, b) => SEVERITY_RANK[b.status] - SEVERITY_RANK[a.status])
+	);
 	const newestFirst = $derived([...rows].reverse());
 	const unit = $derived(place ? unitOf(place.kind, thresholds) : '');
 	const text = $derived(place ? thresholdText(place.kind, thresholds) : null);
@@ -69,6 +74,8 @@
 	const H = 156;
 	const M = { top: 14, right: 10, bottom: 22, left: 40 };
 	const DAY = 86_400_000;
+	/** Closer than this, a line of text does not fit between two limit lines. */
+	const LIMIT_LABEL_GAP = 16;
 
 	const toTime = (d: IsoDate) => Date.parse(`${d}T00:00:00Z`);
 
@@ -80,10 +87,10 @@
 		const x = scaleUtc()
 			.domain([new Date(t0 - pad), new Date(t1 + pad)])
 			.range([M.left, W - M.right]);
-		const limit = place.kind === 'village' ? null : thresholds[place.kind].limit;
+		const limits = place.kind === 'village' ? [] : siteLimits(place, thresholds);
 		const maxValue = Math.max(0, ...rows.map((r) => r.value ?? 0));
 		const y = scaleLinear()
-			.domain([0, Math.max(maxValue, limit ?? 1) * 1.15])
+			.domain([0, Math.max(maxValue, limits.at(-1)?.limit ?? 1) * 1.15])
 			.nice(4)
 			.range([H - M.bottom, M.top]);
 		const yTop = y.domain()[1];
@@ -91,6 +98,8 @@
 			place.kind === 'sediment' && thresholds.sediment.noteLevel <= yTop
 				? thresholds.sediment.noteLevel
 				: null;
+
+		const limitLines = limits.map(({ limit, label }) => ({ y: y(limit), label }));
 
 		const peaks: { date: IsoDate; value: number }[] = [];
 		for (const r of rows) {
@@ -118,8 +127,8 @@
 			px: (r: Row) => x(toTime(r.date)),
 			py: (r: Row) => (r.value === null ? H - M.bottom : y(r.value)),
 			line,
-			limitY: limit === null ? null : y(limit),
-			limit,
+			limitLines,
+			limitLabels: limitLabels(limitLines, LIMIT_LABEL_GAP),
 			noteY: noteLevel === null ? null : y(noteLevel),
 			noteLevel,
 			yTicks: y.ticks(3).map((v) => ({ y: y(v), label: formatValue(v) })),
@@ -258,26 +267,28 @@
 						ระดับหมายเหตุ {chart.noteLevel}
 					</text>
 				{/if}
-				{#if chart.limitY !== null}
+				{#each chart.limitLines as line (line.label)}
 					<line
 						x1={M.left}
 						x2={W - M.right}
-						y1={chart.limitY}
-						y2={chart.limitY}
+						y1={line.y}
+						y2={line.y}
 						stroke="var(--color-ink)"
 						stroke-dasharray="5 3"
 						stroke-width="1.25"
 					/>
+				{/each}
+				{#each chart.limitLabels as label (label.text)}
 					<text
 						x={M.left + 4}
-						y={chart.limitY - 4}
+						y={label.y - 4}
 						font-size="11"
 						font-weight="500"
 						fill="var(--color-ink)"
 					>
-						เกณฑ์ {formatValue(chart.limit ?? 0)}
+						{label.text}
 					</text>
-				{/if}
+				{/each}
 				<polyline
 					points={chart.line}
 					fill="none"
@@ -285,7 +296,7 @@
 					stroke-width="1.25"
 					stroke-linejoin="round"
 				/>
-				{#each rows as r, i (i)}
+				{#each worstLast as r, i (i)}
 					<g opacity={r.inRange || !marksRange ? 1 : 0.38}>
 						{#if r.value === null}
 							<circle
@@ -341,6 +352,7 @@
 				<tbody>
 					{#each newestFirst as r, i (i)}
 						{@const marked = marksRange && r.inRange}
+						{@const detail = r.sample && detailText(r.sample)}
 						<tr class="border-t border-line align-top {marked ? 'bg-accent-tint/70' : ''}">
 							<td
 								class="px-2 py-1 whitespace-nowrap {r.inRange || !marksRange
@@ -355,10 +367,8 @@
 							{:else if r.sample}
 								<td class="px-2 py-1 text-right">
 									<span class="whitespace-nowrap">{resultText(r.sample.result)}</span>
-									{#if r.sample.species}
-										<span class="block text-xs text-ink-muted">
-											{r.sample.species} · {r.sample.tissue} · {r.sample.arsenicForm}
-										</span>
+									{#if detail}
+										<span class="block text-xs text-ink-muted">{detail}</span>
 									{/if}
 								</td>
 							{/if}

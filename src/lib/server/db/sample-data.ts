@@ -9,7 +9,7 @@ import type { Dataset, KindData } from '../rows.ts';
 import type { Executor } from './client.ts';
 import { environmentalSamples, samplingSites, villages, villageScreenings } from './schema.ts';
 
-/** Keeps each insert well under PostgreSQL's 65,535 bind parameters (9 columns at most). */
+/** Keeps each insert well under PostgreSQL's 65,535 bind parameters (11 columns at most). */
 const CHUNK = 1000;
 
 async function insertChunked<R>(rows: R[], insert: (chunk: R[]) => Promise<unknown>) {
@@ -55,7 +55,9 @@ const sampleColumns = {
 	belowDetection: environmentalSamples.belowDetection,
 	species: environmentalSamples.species,
 	tissue: environmentalSamples.tissue,
-	arsenicForm: environmentalSamples.arsenicForm
+	arsenicForm: environmentalSamples.arsenicForm,
+	produceGroup: environmentalSamples.produceGroup,
+	produceName: environmentalSamples.produceName
 };
 
 /** The sites and samples of one medium: both tables, filtered by `medium`. */
@@ -97,8 +99,10 @@ const TABLES: { [K in DataKind]: KindTables<K> } = {
 	village: villageTables,
 	water: mediumTables('water'),
 	water_supply: mediumTables('water_supply'),
+	drinking_water: mediumTables('drinking_water'),
 	aquatic_animal: mediumTables('aquatic_animal'),
-	sediment: mediumTables('sediment')
+	sediment: mediumTables('sediment'),
+	agricultural_produce: mediumTables('agricultural_produce')
 };
 
 /** TypeScript cannot narrow a mapped type by a generic key, hence the cast. */

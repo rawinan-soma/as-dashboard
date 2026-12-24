@@ -167,7 +167,7 @@ docker compose up -d
 
 `ops/restore.sh` restores only into a new, empty database and refuses one that holds tables, with exit code 3.
 
-> ⚠️ **Do not go back by writing only the old tag.** The old version then runs on the new version's database, because no migration is undone. It starts and looks healthy, but it may not understand what the new version stored. For example, migration `0006` adds ระบบประปา (#57). After the first ระบบประปา import, a version from before `0006` answers 500 on the Import and audit pages, and its map leaves those systems out. The data is still there: write the new tag again, and `docker compose up -d` brings the pages back (#60).
+> ⚠️ **Do not go back by writing only the old tag.** The old version then runs on the new version's database, because no migration is undone. It starts and looks healthy, but it may not understand what the new version stored. For example, migration `0006` adds ระบบประปา (#57), `0007` adds น้ำดื่ม (#64) and `0008` adds ผลิตผลทางการเกษตร (#65). After the first import of such a type, a version from before its migration answers 500 on the Import and audit pages, and its map leaves those places out. The data is still there: write the new tag again, and `docker compose up -d` brings the pages back (#60).
 
 The developer's machine runs this upgrade and the way back, with made-up data, through the verify skill's `upgrade-check.sh`.
 

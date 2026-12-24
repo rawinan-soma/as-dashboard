@@ -37,4 +37,4 @@ Preconditions:
 - The restored app ignores `cf-connecting-ip`, so the throttle journeys do not apply to it. Relaunch before any journey other than `sign-in` and `map`.
 - `restore-check.sh` rewrites `.verify/run/<port>/database`, because the restored db gets a new published port.
 - `upgrade-check.sh` leaves the old version running on the restored dump, so journeys for newer features fail there. Run `stop.sh`, then `launch.sh`.
-- Writing the old tag back without restoring the dump is not a rollback. After a ระบบประปา import, a version from before migration `0006` answers 500 on `/admin/import` and `/admin/audit`.
+- Writing the old tag back without restoring the dump is not a rollback. After an import of ระบบประปา, น้ำดื่ม or ผลิตผลทางการเกษตร, a version from before its migration (`0006`, `0007`, `0008`) answers 500 on `/admin/import` and `/admin/audit`.

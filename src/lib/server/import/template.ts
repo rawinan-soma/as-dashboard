@@ -1,4 +1,6 @@
 import ExcelJS from 'exceljs';
+import { appConfig } from '$lib/config';
+import { PRODUCE_GROUPS, PRODUCE_GROUP_LABEL } from '$lib/domain/model';
 import { NOT_DETECTED, SHEETS, type CellType } from './sheets';
 
 const REQUIRED_FILL = 'FFF4CCCC';
@@ -7,13 +9,28 @@ const TEXT_CELLS: ReadonlySet<CellType> = new Set(['code', 'villageCode', 'date'
 const FORMATTED_ROWS = { from: 3, to: 500 };
 const VALIDATED_ROWS = { from: 3, to: 5000 };
 
+const { groups: produceLimits, unit: produceUnit } = appConfig.thresholds.agricultural_produce;
+const PRODUCE_LIMITS = PRODUCE_GROUPS.map((group) => {
+	const { limit, appliesTo } = produceLimits[group];
+	return `${PRODUCE_GROUP_LABEL[group]} ${limit} ${produceUnit} (${appliesTo})`;
+}).join(', ');
+
 const README: [text: string, bold?: true][] = [
 	['Template นำเข้าข้อมูล dashboard แผนที่สารหนู', true],
 	['หัวตาราง: สีแดง = ต้องกรอก, สีเขียว = ไม่บังคับ ห้ามเปลี่ยนชื่อ sheet หรือหัวคอลัมน์'],
 	['แต่ละชนิดมี 2 sheet คู่กัน: รายชื่อ (village, *_site) และผลตรวจ ชื่อ พิกัด และที่อยู่ กรอกใน sheet รายชื่อเท่านั้น'],
 	['ผลตรวจต้องอ้างรหัสที่มีใน sheet รายชื่อของชนิดเดียวกัน ที่เดียวกันที่เก็บหลายชนิด ให้กรอกในรายชื่อของแต่ละชนิด'],
 	[
+		'แหล่งน้ำ (water_site, water): น้ำที่เก็บจากแหล่งน้ำโดยตรง เช่น แม่น้ำหรือบ่อน้ำ แม้มีคนดื่ม และน้ำดิบก่อนเข้าระบบประปา'
+	],
+	[
 		'ระบบประปา (water_supply_site, water_supply): หนึ่งแถวในรายชื่อ = ระบบหนึ่ง ไม่ใช่ก๊อกหนึ่ง ผลจากหลายจุดในระบบเดียวกันใช้รหัสระบบเดียวกัน กรอกเฉพาะน้ำที่ผ่านการผลิตแล้ว น้ำดิบให้กรอกเป็นแหล่งน้ำ (water_site, water)'
+	],
+	[
+		'น้ำดื่ม (drinking_water_site, drinking_water): น้ำที่จัดไว้ให้ดื่มโดยเฉพาะ เช่น น้ำบรรจุขวด น้ำจากตู้หยอดเหรียญ หรือน้ำที่ผ่านเครื่องกรอง หนึ่งแถวในรายชื่อ = จุดที่เก็บน้ำหนึ่งจุด น้ำจากก๊อกประปาโดยตรงให้กรอกเป็นระบบประปา และน้ำที่เก็บจากแหล่งน้ำโดยตรงให้กรอกเป็นแหล่งน้ำ แม้มีคนดื่ม'
+	],
+	[
+		`ผลิตผลทางการเกษตร (agricultural_produce_site, agricultural_produce): ข้าวและพืชอื่นที่คนกิน ไม่รวมปศุสัตว์และสัตว์น้ำ ไม่รับข้าวเปลือก เกณฑ์ขึ้นกับ produce_group คือ ${PRODUCE_LIMITS} ข้าวทั้งสองกลุ่มรับทั้งผล total และ inorganic ส่วนพืชอื่นรับเฉพาะผล total`
 	],
 	['พิกัดใช้ lat/lon ทศนิยม WGS84 วันที่ใช้ YYYY-MM-DD ค.ศ.'],
 	[`ผลที่ lab รายงานว่าตรวจไม่พบ: กรอกคำว่า ${NOT_DETECTED} ในช่อง result`],

@@ -1,4 +1,4 @@
-import { Droplet, Faucet, FishSymbol, House, Layers } from 'lucide';
+import { Droplet, Faucet, FishSymbol, GlassWater, House, Layers, Wheat } from 'lucide';
 import type { DataKind } from '$lib/domain/model';
 import type { PlaceStatus } from '$lib/status/judge';
 
@@ -20,8 +20,15 @@ export const KIND_META: Record<DataKind, { label: string; icon: Icon; pinIcon?: 
 	water: { label: 'แหล่งน้ำ', icon: Droplet },
 	// The faucet has more detail than the other icons; at their stroke it blurs into a blob at 24px.
 	water_supply: { label: 'ระบบประปา', icon: Faucet, pinIcon: { size: 17, stroke: 1.75 } },
+	drinking_water: { label: 'น้ำดื่ม', icon: GlassWater },
 	aquatic_animal: { label: 'สัตว์น้ำ', icon: FishSymbol },
-	sediment: { label: 'ตะกอนดิน', icon: Layers }
+	sediment: { label: 'ตะกอนดิน', icon: Layers },
+	// The wheat's grains also merge at the other icons' stroke, and any larger its tip meets the ring.
+	agricultural_produce: {
+		label: 'ผลิตผลทางการเกษตร',
+		icon: Wheat,
+		pinIcon: { size: 16, stroke: 1.75 }
+	}
 };
 
 export const STATUS_META: Record<PlaceStatus, { label: string; paint: Paint }> = {
@@ -39,8 +46,10 @@ export const KIND_STATUSES: Record<DataKind, readonly PlaceStatus[]> = {
 	village: ['detected', 'not_detected', 'not_screened'],
 	water: ['exceedsLimit', 'withinLimit', 'no_samples_in_range'],
 	water_supply: ['exceedsLimit', 'withinLimit', 'no_samples_in_range'],
+	drinking_water: ['exceedsLimit', 'withinLimit', 'no_samples_in_range'],
 	aquatic_animal: ['exceedsLimit', 'needsInorganicTest', 'withinLimit', 'no_samples_in_range'],
-	sediment: ['exceedsLimit', 'withinLimit', 'no_samples_in_range']
+	sediment: ['exceedsLimit', 'withinLimit', 'no_samples_in_range'],
+	agricultural_produce: ['exceedsLimit', 'needsInorganicTest', 'withinLimit', 'no_samples_in_range']
 };
 
 /** `ring` is the pin's disc; `neutral` has none, since a bare type icon names a kind, not a place. */
