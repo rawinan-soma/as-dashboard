@@ -93,11 +93,41 @@ describe('a file that passes every check', () => {
 	});
 });
 
+describe('a file made with the earlier eight-sheet template', () => {
+	it('is ready and carries only its own four kinds', async () => {
+		const sheets = validSheets();
+		delete sheets.water_supply_site;
+		delete sheets.water_supply;
+		expect(Object.keys(sheets)).toHaveLength(8);
+		const result = await check(sheets);
+		if (result.step !== 'ready') throw new Error(result.step);
+		expect(Object.keys(result.data)).toEqual(['village', 'water', 'aquatic_animal', 'sediment']);
+	});
+});
+
 describe('a file with bad rows', () => {
 	it('names the sheet, Excel row and column of one bad cell among good rows', async () => {
 		const groups = await groupsOf(edit((sheets) => (sheets.water.rows[1][2] = 'สูง')));
 		expect(groups).toEqual([
 			{ sheet: 'water', column: 'result', problem: 'ต้องเป็นตัวเลข หรือคำว่า ตรวจไม่พบ', rows: [4] }
+		]);
+	});
+
+	it('names the ระบบประปา sheet, Excel row and column of each bad cell', async () => {
+		const groups = await groupsOf(
+			edit((sheets) => {
+				sheets.water_supply_site.rows[1][2] = 'north';
+				sheets.water_supply.rows[2][0] = 'W-1';
+			})
+		);
+		expect(groups).toEqual([
+			{ sheet: 'water_supply_site', column: 'lat', problem: 'ต้องเป็นตัวเลขทศนิยม', rows: [4] },
+			{
+				sheet: 'water_supply',
+				column: 'site_code',
+				problem: 'ไม่มีรหัสนี้ใน sheet water_supply_site',
+				rows: [5]
+			}
 		]);
 	});
 
@@ -255,6 +285,17 @@ describe('a file refused as a whole', () => {
 		expect(result.message).toContain('ไม่มี sheet water_site');
 	});
 
+	it.each([
+		['water_supply_site', 'water_supply'],
+		['water_supply', 'water_supply_site']
+	])('refuses a file with %s but no %s', async (have, lack) => {
+		const { [have]: only } = validSheets();
+		expect(await check({ [have]: only })).toEqual({
+			step: 'rejected',
+			message: expect.stringContaining(`ไฟล์มี sheet ${have} แต่ไม่มี sheet ${lack}`)
+		});
+	});
+
 	it('refuses a file with no sheet pair', async () => {
 		const result = await check({ other: { header: ['a'], rows: [['x']] } });
 		expect(result).toMatchObject({ step: 'rejected' });
@@ -341,6 +382,14 @@ describe('the blank template', () => {
 		});
 		expect(fills[2]).toBe('FFD9EAD3');
 		expect(fills[0]).toBe('FFF4CCCC');
+	});
+
+	it('gives the ระบบประปา sheets the same columns as the water source sheets', async () => {
+		const workbook = new ExcelJS.Workbook();
+		await workbook.xlsx.load((await buildTemplate()) as unknown as ArrayBuffer);
+		const header = (name: string) => workbook.getWorksheet(name)!.getRow(2).values;
+		expect(header('water_supply_site')).toEqual(header('water_site'));
+		expect(header('water_supply')).toEqual(header('water'));
 	});
 
 	it('round-trips: the template filled with valid rows is ready', async () => {
