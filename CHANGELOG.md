@@ -4,7 +4,7 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
-### 2026-12-24 · closes #60
+### 2026-12-24 · [#68](https://github.com/rawinan-soma/as-dashboard/pull/68) · closes #60
 
 **ภาษาไทย**
 
