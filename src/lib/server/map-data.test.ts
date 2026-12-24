@@ -3,8 +3,15 @@ import { promisify } from 'node:util';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { appConfig } from '$lib/config';
 import { parseYearMonth } from '$lib/domain/dates';
-import type { EnvironmentalSample, MapData, MonthRange, Place } from '$lib/domain/model';
+import {
+	SAMPLE_MEDIA,
+	type EnvironmentalSample,
+	type MapData,
+	type MonthRange,
+	type Place
+} from '$lib/domain/model';
 import { judgePlace, reachesSedimentNoteLevel } from '$lib/status/judge';
+import { currentData } from './data-store';
 import { useTestDatabase } from './db/test-database';
 import { loadMapData } from './map-data';
 
@@ -50,6 +57,13 @@ describe('map data loader', () => {
 		expect(new Set(data.sites.map((s) => s.kind))).toEqual(
 			new Set(['water', 'aquatic_animal', 'sediment'])
 		);
+	});
+
+	it.each(SAMPLE_MEDIA)('shows every %s site that has a stored result', async (medium) => {
+		const stored = new Set((await currentData())[medium].results.map((row) => row.siteCode));
+		const shown = data.sites.filter((s) => s.kind === medium).map((s) => s.code);
+		expect(stored.size).toBeGreaterThan(0);
+		expect(new Set(shown)).toEqual(stored);
 	});
 
 	it('seeds again over earlier data, leaving the same district', async () => {
