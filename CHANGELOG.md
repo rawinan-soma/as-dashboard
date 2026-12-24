@@ -4,6 +4,34 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-24 · [#PR65](https://github.com/rawinan-soma/as-dashboard/pull/PR65) · closes #65
+
+**ภาษาไทย**
+
+- ผลตรวจของผลิตผลทางการเกษตรมี layer ของตัวเองบนแผนที่แล้ว พร้อมไอคอนรวงข้าวสาลี อยู่ต่อจากตะกอนดิน และเปิดอยู่ตั้งแต่แรกเหมือน layer อื่น
+- ผลิตผลทางการเกษตรคือข้าวและพืชอื่นที่คนกิน ไม่รวมปศุสัตว์และสัตว์น้ำ และระบบไม่รับข้าวเปลือก หมุดหนึ่งจุดคือจุดที่เก็บตัวอย่าง
+- ผลแต่ละผลตัดสินด้วยเกณฑ์ของกลุ่มผลิตผลของตัวเอง ตามประกาศกระทรวงสาธารณสุข ฉบับที่ 414 คือ ข้าวขัดสี 0.2 mg/kg และข้าวกล้อง 0.35 mg/kg สำหรับสารหนูอนินทรีย์ และพืชอื่น 2 mg/kg สำหรับสารหนูรวม
+- ผลสารหนูรวมของข้าวที่ถึงเกณฑ์แสดงเป็น "ต้องตรวจ inorganic" ไม่ใช่เกินเกณฑ์
+- ประวัติของจุดบอกกลุ่มผลิตผล ชื่อผลิตผล และรูปแบบสารหนูของทุกผล และกราฟมีเส้นเกณฑ์หนึ่งเส้นต่อกลุ่มที่จุดนั้นมี
+- แม่แบบนำเข้ามี sheet ใหม่สอง sheet คือ `agricultural_produce_site` และ `agricultural_produce` รวมเป็น sheet ข้อมูลสิบสี่ sheet พืชอื่นรับเฉพาะผล `total`
+- ไฟล์จากแม่แบบเดิมที่มีแปด สิบ หรือสิบสอง sheet ยังนำเข้าได้ และไม่เปลี่ยนข้อมูลผลิตผลทางการเกษตร
+- บันทึกการกระทำของผู้ดูแลแสดงชื่อไฟล์และชนิดข้อมูลที่ถูกแทนที่ครบทุกตัวอักษร โดยขึ้นบรรทัดใหม่เมื่อข้อความยาว
+- มี migration ใหม่หนึ่งไฟล์ที่เพิ่มค่าใน enum สองตัว enum ใหม่หนึ่งตัว และคอลัมน์สองคอลัมน์ ไม่เปลี่ยนข้อมูลเดิม ผู้ดูแลเซิร์ฟเวอร์ต้องสำรองฐานข้อมูลก่อนอัปเกรดตามคู่มือ
+- เอกสารผลิตภัณฑ์และเอกสารข้อกำหนดทั้งห้าฉบับ ทั้งฉบับไทยและอังกฤษ พร้อมแผนภาพ ระบุผลิตผลทางการเกษตรเป็นชนิดตัวอย่างที่เจ็ดแล้ว (OQ-59)
+
+**English**
+
+- Agricultural produce (ผลิตผลทางการเกษตร) results now have their own map layer with an ear of wheat icon. It comes after sediment and is on at the start, like every other layer.
+- ผลิตผลทางการเกษตร is rice and other crops that people eat. It holds no livestock and no aquatic animals, and the system refuses unhusked rice. One pin is the point where the sample was collected.
+- Each result is judged by the limit of its own produce group, from Ministry of Public Health announcement No. 414: 0.2 mg/kg of inorganic arsenic for polished rice, 0.35 mg/kg of inorganic arsenic for husked rice, and 2 mg/kg of total arsenic for other crops.
+- A total arsenic result in rice that reaches the limit shows ต้องตรวจ inorganic, not เกินเกณฑ์.
+- The history of a site gives the produce group, crop name and arsenic form of every result. The chart draws one limit line for each group the site holds.
+- The import template has two new sheets, `agricultural_produce_site` and `agricultural_produce`. That makes fourteen data sheets. Other crops take `total` results only.
+- Files made with the earlier eight-sheet, ten-sheet and twelve-sheet templates still import, and leave ผลิตผลทางการเกษตร data unchanged.
+- The audit log now shows the whole file name and every replaced type. Long text wraps to a new line.
+- One new migration adds a value to two enums, one new enum and two columns. It changes no existing data. The operator backs up the database before the upgrade, as the runbook says.
+- The product document, the five specifications in Thai and English, and their diagrams now describe ผลิตผลทางการเกษตร as the seventh sample type (OQ-59).
+
 ### 2026-12-24 · [#70](https://github.com/rawinan-soma/as-dashboard/pull/70) · closes #64
 
 **ภาษาไทย**
