@@ -43,6 +43,13 @@
       "when": 1796830936757,
       "tag": "0005_sessions_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798085405823,
+      "tag": "0006_water_supply",
+      "breakpoints": true
     }
   ]
 }

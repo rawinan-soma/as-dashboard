@@ -11,6 +11,7 @@ interface ThresholdBase {
 export interface Thresholds {
 	village: ThresholdBase & { source: null };
 	water: ThresholdBase;
+	water_supply: ThresholdBase;
 	aquatic_animal: ThresholdBase & { appliesTo: ArsenicForm };
 	sediment: ThresholdBase & { noteLevel: number };
 }
@@ -35,6 +36,11 @@ export const appConfig: AppConfig = {
 			unit: 'mg/L',
 			source:
 				'ประกาศคณะกรรมการสิ่งแวดล้อมแห่งชาติ ฉบับที่ 8 (พ.ศ. 2537) สำหรับน้ำผิวดิน และฉบับที่ 20 (พ.ศ. 2543) สำหรับน้ำใต้ดิน'
+		},
+		water_supply: {
+			limit: 0.01,
+			unit: 'mg/L',
+			source: 'ประกาศกรมอนามัย เรื่อง เกณฑ์คุณภาพน้ำประปาดื่มได้ กรมอนามัย พ.ศ. 2569'
 		},
 		aquatic_animal: {
 			limit: 2,

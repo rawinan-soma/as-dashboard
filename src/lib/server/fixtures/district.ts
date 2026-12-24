@@ -111,6 +111,12 @@ export const samplingSites: SamplingSiteRow[] = [
 	site('water', '99-008', 'แม่น้ำกก หน้าบ้านเวียงพานคำ', 20.218, 100.1174),
 	site('water', '99-009', 'แม่น้ำกก หน้าบ้านห้วยตองคำ จุดที่ 2', 20.119, 100.0234),
 	site('water', '99-010', 'แม่น้ำกก หน้าบ้านโป่งคำใหม่', 20.2038, 100.0853),
+	site('water_supply', '99-001', 'ระบบประปาบ้านกิ่วคำ', 20.1438, 100.0489),
+	site('water_supply', '99-002', 'ระบบประปาบ้านหัวฝายทอง', 20.1489, 100.0668),
+	site('water_supply', '99-003', 'ระบบประปาบ้านทุ่งฟ้าฮ่าม', 20.1204, 100.0438),
+	site('water_supply', '99-004', 'ระบบประปาบ้านท่าข้ามทอง', 20.2109, 100.0948),
+	site('water_supply', '99-011', 'ระบบประปาบ้านดอนชัยงาม', 20.2241, 100.1048),
+	site('water_supply', '99-012', 'ระบบประปาบ้านสบเกี๋ยง', 20.1036, 100.0227),
 	site('aquatic_animal', '99-001', 'ริมน้ำกก บ้านกิ่วคำ', 20.1548, 100.0544),
 	site('aquatic_animal', '99-002', 'ริมน้ำกก บ้านทุ่งฟ้าฮ่าม', 20.1238, 100.0319),
 	site('aquatic_animal', '99-003', 'ริมน้ำกก บ้านสบเกี๋ยง', 20.1103, 100.0201),
@@ -134,7 +140,7 @@ export const samplingSites: SamplingSiteRow[] = [
 const ND = null;
 
 const plain =
-	(medium: 'water' | 'sediment') =>
+	(medium: Exclude<SampleMedium, 'aquatic_animal'>) =>
 	(siteCode: string, sampleDate: string, result: number | null): EnvironmentalSampleRow => ({
 		medium,
 		siteCode,
@@ -146,6 +152,7 @@ const plain =
 		arsenicForm: null
 	});
 const w = plain('water');
+const ws = plain('water_supply');
 const sd = plain('sediment');
 const a = (
 	siteCode: string,
@@ -192,6 +199,25 @@ export const environmentalSamples: EnvironmentalSampleRow[] = [
 	w('99-009', '2025-10-08', 0.006),
 	w('99-010', '2024-06-20', 0.031),
 	w('99-010', '2026-02-19', 0.026),
+
+	ws('99-001', '2024-06-18', 0.008),
+	ws('99-001', '2025-07-08', 0.011),
+	ws('99-001', '2026-06-10', 0.014),
+	// Exceeded in 2024 and 2025, back under the limit at the latest date.
+	ws('99-002', '2024-11-05', 0.013),
+	ws('99-002', '2025-10-07', 0.016),
+	ws('99-002', '2026-02-17', 0.004),
+	ws('99-003', '2025-01-15', 0.002),
+	ws('99-003', '2026-06-11', ND),
+	// Two samples of one system on its latest date: the worse one decides.
+	ws('99-004', '2024-03-13', 0.005),
+	ws('99-004', '2026-10-06', 0.003),
+	ws('99-004', '2026-10-06', 0.012),
+	// Results only in 2024: no samples in any range that starts in 2025.
+	ws('99-011', '2024-06-19', 0.012),
+	ws('99-011', '2024-11-06', 0.007),
+	ws('99-012', '2025-07-09', 0.006),
+	ws('99-012', '2026-10-07', 0.005),
 
 	a('99-001', '2024-06-18', 1.2, 'ปลาช่อน', 'เนื้อ', 'total'),
 	a('99-001', '2026-06-10', 3.4, 'ปลาช่อน', 'เนื้อ', 'total'),

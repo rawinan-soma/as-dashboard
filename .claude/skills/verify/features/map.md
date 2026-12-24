@@ -5,7 +5,7 @@ Any visitor sees the arsenic results on a map: one marker per place, coloured by
 ## Sub-features
 
 - `map-markers` shows a marker for each place with a result in range.
-- `map-layers` hides and shows a kind (village, water, aquatic animal, sediment) with its checkbox.
+- `map-layers` hides and shows a kind (village, water, waterworks system, aquatic animal, sediment) with its checkbox.
 - `map-list` lists places per kind with counts above and under the threshold.
 
 ## How to get to it (user POV)
@@ -17,11 +17,13 @@ Any visitor sees the arsenic results on a map: one marker per place, coloured by
 Preconditions:
 
 - A running instance (`launch.sh <port>`). The journey signs in as the viewer; an admin sees the same map.
-- Seed data: 40 markers in the default range.
+- Seed data: 46 markers in the default range.
 
-- **Open the map.** Run `drive.mjs <port> map`. The element labelled `แผนที่` is visible and `.place-marker` count is above zero (fact `markersAtStart`, 40 on the seed).
-- **Turn a layer off.** The journey unchecks the first checked box in `section[aria-labelledby="layers-heading"]` (`หมู่บ้าน` on the seed). The marker count drops (fact `markersAfterLayerOff`, 26 on the seed).
-- **Proof.** `01-dashboard.png` and `02-layer-off.png` show the panel and the map before and after.
+- **Open the map.** Run `drive.mjs <port> map`. The element labelled `แผนที่` is visible and `.place-marker` count is above zero (fact `markersAtStart`, 46 on the seed).
+- **Turn a layer off.** The journey unchecks the first checked box in `section[aria-labelledby="layers-heading"]` (`หมู่บ้าน` on the seed). The marker count drops (fact `markersAfterLayerOff`, 32 on the seed).
+- **Show ระบบประปา alone.** The journey unchecks every layer (no marker is left), then checks `ระบบประปา`. Only its markers return (fact `waterSupplyMarkers`, 6 on the seed).
+- **Open one system.** It chooses `ระบบประปาบ้านท่าข้ามทอง` in `#list-water_supply`. The history section shows its three results with dates (fact `waterSupplyHistory`), the 0.01 mg/L threshold and the Department of Health announcement.
+- **Proof.** `01-dashboard.png` and `02-layer-off.png` show the panel and the map before and after. `03-water-supply-only.png` and `04-water-supply-system.png` show the ระบบประปา layer and the open system.
 
 ## Gotchas
 

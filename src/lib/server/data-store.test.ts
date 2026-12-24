@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SampleMedium } from '$lib/domain/model';
 import { auditPage } from './audit-log';
 import {
 	currentData,
@@ -52,7 +53,7 @@ const everything = async () => ({
 describe('data store on PostgreSQL', () => {
 	it('holds nothing on a fresh database, and the map is empty', async () => {
 		expect(await currentKinds()).toEqual(
-			['village', 'water', 'aquatic_animal', 'sediment'].map((kind) => ({
+			['village', 'water', 'water_supply', 'aquatic_animal', 'sediment'].map((kind) => ({
 				kind,
 				count: { places: 0, results: 0 },
 				importedAt: null
@@ -90,6 +91,26 @@ describe('data store on PostgreSQL', () => {
 			['import', 'admin@test.local', '2026-12-09T03:00:00.000Z']
 		]);
 	});
+
+	it.each([
+		['water', 'water_supply'],
+		['water_supply', 'water']
+	] as const)(
+		'replacing %s leaves %s as it was when both use one site code',
+		async (kind, other) => {
+			const oneSite = (medium: SampleMedium, result: number): KindData<SampleMedium> => ({
+				places: [{ ...water.places[0], medium }],
+				results: [{ ...water.results[0], medium, result }]
+			});
+			const before = { [kind]: oneSite(kind, 0.001), [other]: oneSite(other, 0.02) };
+			await replaceKinds(ADMIN, { ...replacement('both.xlsx'), data: before });
+
+			const next = oneSite(kind, 0.03);
+			await replaceKinds(ADMIN, { ...replacement('one.xlsx'), data: { [kind]: next } });
+
+			expect(await currentData()).toMatchObject({ [kind]: next, [other]: before[other] });
+		}
+	);
 
 	it('changes nothing when a row inside the transaction breaks a constraint', async () => {
 		await seedDistrict(db());

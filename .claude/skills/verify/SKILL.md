@@ -75,7 +75,7 @@ Journeys (each signs in as its role; `none` has no session):
 | Journey       | Role   | Proves                                                                              |
 | ------------- | ------ | ----------------------------------------------------------------------------------- |
 | `sign-in`     | none   | no session: a page goes to `/login` and an admin action and endpoint answer 401; a wrong password and an unknown email get one refusal; the right password lands on the map; a tampered cookie goes back to `/login` |
-| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers              |
+| `map`         | viewer | the map shows markers and a layer checkbox removes that kind's markers; the ระบบประปา layer shows alone and one system opens with its history and threshold source |
 | `admin-guard` | viewer | every admin page, a form action and an endpoint answer 403, also through `/%61dmin` |
 | `users`       | admin  | add a user, read the setup link, set a password through it, the link is used up     |
 | `import`      | admin  | upload a valid xlsx, confirm, the stored file equals the upload, the map changes    |
@@ -83,6 +83,8 @@ Journeys (each signs in as its role; `none` has no session):
 | `users-changes` | admin | add a user, issue a link, remove a user, change a role, edit a name and agency (fresh launch) |
 | `users-kept`  | admin  | after `users-changes` and `restart.sh`: every change is still there, with one audit entry each and none for the edit |
 | `first-admin` | none   | (`--no-users` only) the server command creates the first admin and prints a link on stdout only, refuses a second new email, prints a new link for that admin that replaces the first; the admin sets a password through it, signs in, sees one user on the Users page and an empty audit log |
+| `upgrade-before` | admin | (`upgrade-check.sh` only) on the old version: import the file made by the old version's code |
+| `upgrade-after` | none  | (`upgrade-check.sh` only) on the upgraded app: a session and a password from before still work; the kinds the old version lacked import and show on the map; the original stored before is byte-identical, imports again, and leaves the new kinds as they were |
 | `big-upload`  | admin  | (`--built` or `--compose`) a valid 10 MB file passes the check and is imported, and the stored file is the 10 MB upload |
 | `throttle`    | none   | (`--built` or `--compose`) the 5th wrong password from IP A gives the throttled refusal with 15 minutes; the right password from A is still refused; from IP B the same account gets the usual refusal and signs in; the log holds nothing typed |
 | `throttle-ipv6` | none   | (`--built` or `--compose`) wrong passwords from five addresses in one fresh IPv6 /64, each spelled differently: the 5th gives the throttled refusal with 15 minutes; the right password from a sixth address in that /64 is still refused; from the next /64 the same account gets the usual refusal and signs in; the log holds nothing typed |
@@ -109,6 +111,16 @@ It needs a seeded `--compose` launch on that port and proves what no browser jou
 ```
 
 It needs a seeded `--compose` launch on which the `import` journey has run, so the database holds an original import file, and a free `127.0.0.1:3000`. It proves the backup restores the way `docs/runbook.md` tells the operator to (#33, NFR-08). It runs `ops/backup.sh` against the launch's project, copies the dump out of the `dumps` volume, takes the project down with its volumes, runs `ops/restore.sh` into a fresh database, and brings the project up again with `compose.restore-test.yaml` laid on top, as in the restore test's temporary LXC: no cloudflared, the app also on `127.0.0.1:3000`, and the client address from the connection. Every table's row count and every original file's md5 must equal what they were before, migrate must exit 0, and a second restore must be refused. It ends with `RESTORE CHECK PASSED` or a `FAIL` line. Then drive `sign-in` and `map` on the same port to prove sign-in and the map on the restored database. The restored app ignores `cf-connecting-ip`, so relaunch before any other journey.
+
+## Upgrade check
+
+```sh
+.claude/skills/verify/scripts/upgrade-check.sh 5301 ghcr.io/rawinan-soma/as-dashboard:sha-47e1cc9
+```
+
+Run it before each release, with the image the server runs now as the second argument. It takes about a minute and a half on a quiet machine and needs the port free, with no launch on it. It proves that a server on that image can take this checkout, and go back, as `docs/runbook.md` section 4 tells the operator to (#60, NFR-09). It reads the old commit from the image's label and works in its own project folder, `.verify/run/<port>/server`, with the production `compose.yaml` and the image tag written in it.
+
+On the old image it runs the old version's own seed, the `upgrade-before` journey (a 50,000-row import) and the `audit` journey. Then it runs `ops/backup.sh`, writes the new tag and starts again. Before anything uses the upgraded app, it compares the row count and an order-independent hash of every table, over the columns the old version had. The `upgrade-after` journey then uses the app. Last comes the runbook's rollback: `ops/restore.sh` on the dump and the old tag, with the same comparison. It ends with `UPGRADE CHECK PASSED` or a `FAIL` line, and leaves the old version running. `stop.sh <port>` removes it.
 
 ## Evidence
 
@@ -141,6 +153,7 @@ $S/launch.sh 5301 --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5
 $S/launch.sh 5301 --compose && $S/doctor.sh 5301 && node $S/drive.mjs 5301 throttle && node $S/drive.mjs 5301 big-upload && $S/compose-checks.sh 5301; $S/stop.sh 5301
 $S/launch.sh 5301 --compose --no-users && node $S/drive.mjs 5301 first-admin; $S/stop.sh 5301
 $S/launch.sh 5301 --compose && node $S/drive.mjs 5301 import && $S/restore-check.sh 5301 && node $S/drive.mjs 5301 sign-in && node $S/drive.mjs 5301 map; $S/stop.sh 5301
+$S/upgrade-check.sh 5301 ghcr.io/rawinan-soma/as-dashboard:sha-47e1cc9; $S/stop.sh 5301
 ```
 
 The throttle journey blocks the viewer from its two IPs for 15 minutes, so relaunch before you run it again. It also expects the only viewer sign-in in the log, and `throttle-ipv6` signs the viewer in, so run `throttle` first on a launch. `throttle-queue` floods from a fresh IP each run and `throttle-ipv6` uses a fresh /64 each run, so each blocks only its own and can run again on the same launch. The other journeys sign in from `192.0.2.10` and are not affected.

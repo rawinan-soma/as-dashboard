@@ -153,7 +153,9 @@ To run a new version (TD-05, TD-18, NFR-09):
 
    `migrate` applies any new migration first, and the app starts only if it exits with 0. Check `db`, `app` and `cloudflared` are healthy and the sign-in page loads.
 
-If `migrate` fails, the app does not start. Read `docker compose logs migrate`. To go back to the old version on the dump from step 2:
+If `migrate` fails, the app does not start. Read `docker compose logs migrate`.
+
+Going back to the old version, after a failed `migrate` or later, loses every import and user change made since the dump from step 2. If the app still runs, first download the files imported since then from the Import page. Then restore that dump:
 
 ```sh
 docker compose down
@@ -164,6 +166,10 @@ docker compose up -d
 ```
 
 `ops/restore.sh` restores only into a new, empty database and refuses one that holds tables, with exit code 3.
+
+> ⚠️ **Do not go back by writing only the old tag.** The old version then runs on the new version's database, because no migration is undone. It starts and looks healthy, but it may not understand what the new version stored. For example, migration `0006` adds ระบบประปา (#57). After the first ระบบประปา import, a version from before `0006` answers 500 on the Import and audit pages, and its map leaves those systems out. The data is still there: write the new tag again, and `docker compose up -d` brings the pages back (#60).
+
+The developer's machine runs this upgrade and the way back, with made-up data, through the verify skill's `upgrade-check.sh`.
 
 After a major change, such as a new PostgreSQL major version in `compose.yaml`, run the restore test again (NFR-08).
 

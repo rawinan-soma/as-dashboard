@@ -17,7 +17,13 @@ const IMPORT_LIMIT_MS = 60_000;
 const MAP_LIMIT_MS = 3_000;
 
 const sheets = limitSheets();
-const LIST_SHEETS = ['village', 'water_site', 'aquatic_animal_site', 'sediment_site'];
+const LIST_SHEETS = [
+	'village',
+	'water_site',
+	'water_supply_site',
+	'aquatic_animal_site',
+	'sediment_site'
+];
 const places = LIST_SHEETS.reduce((sum, name) => sum + sheets[name].rows.length, 0);
 
 test.describe.configure({ mode: 'serial' });

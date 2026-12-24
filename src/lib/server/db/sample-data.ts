@@ -96,6 +96,7 @@ function mediumTables<M extends SampleMedium>(medium: M): KindTables<M> {
 const TABLES: { [K in DataKind]: KindTables<K> } = {
 	village: villageTables,
 	water: mediumTables('water'),
+	water_supply: mediumTables('water_supply'),
 	aquatic_animal: mediumTables('aquatic_animal'),
 	sediment: mediumTables('sediment')
 };

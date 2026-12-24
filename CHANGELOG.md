@@ -4,6 +4,80 @@ All notable changes to as-dashboard are listed here, newest first.
 
 ## Unreleased
 
+### 2026-12-24 · [#68](https://github.com/rawinan-soma/as-dashboard/pull/68) · closes #60
+
+**ภาษาไทย**
+
+- พิสูจน์แล้วว่าโครงการนำร่องอัปเกรดเป็นเวอร์ชันที่เพิ่มระบบประปาได้โดยข้อมูลไม่หาย: ทดสอบจาก image จริงที่เผยแพร่ไว้ (`sha-47e1cc9`) ตามขั้นตอนในคู่มือผู้ดูแลระบบ ด้วยข้อมูลสมมติ
+- ทุกแถวในทุกตารางเหมือนเดิมหลังอัปเกรด session และรหัสผ่านเดิมยังใช้ได้ ไฟล์ต้นฉบับที่เก็บไว้ก่อนอัปเกรดดาวน์โหลดได้ตรงทุกไบต์และนำเข้าซ้ำได้ โดยข้อมูลระบบประปาไม่เปลี่ยน
+- ไฟล์ขนาดสูงสุด 50,000 แถวที่มีระบบประปายังผ่านเป้าหมายเวลาเดิมทั้งใน Chromium และ Firefox: ตรวจไฟล์และนำเข้าอย่างละไม่เกิน 60 วินาที แผนที่ไม่เกิน 3 วินาที
+- คู่มือผู้ดูแลระบบบอกเพิ่มว่าการย้อนกลับไปเวอร์ชันเก่าทำให้ข้อมูลที่เพิ่มหลังการสำรองหายไป และห้ามย้อนกลับโดยเขียน tag เก่าอย่างเดียว เพราะเมื่อมีการนำเข้าระบบประปาแล้ว หน้านำเข้าและหน้าบันทึกการกระทำของเวอร์ชันเก่าจะเปิดไม่ได้
+- เพิ่มสคริปต์ `upgrade-check.sh` ใน verify skill สำหรับทดสอบการอัปเกรดและการย้อนกลับก่อน release ครั้งต่อไป
+- โค้ดของแอปไม่เปลี่ยน
+
+**English**
+
+- The pilot can upgrade to the version that adds ระบบประปา without losing data. This was tested from the real published image (`sha-47e1cc9`), following the operator runbook, with made-up data.
+- Every row in every table is the same after the upgrade. Earlier sessions and passwords still work. An original file stored before the upgrade downloads byte for byte and imports again, and ระบบประปา data stays as it was.
+- The largest file, 50,000 rows with ระบบประปา in it, still meets the existing time targets in Chromium and Firefox: the check and the import within 60 seconds each, and the map within 3 seconds.
+- The runbook now says that going back to the old version loses whatever was added after the backup. It also says not to go back by writing only the old tag: after a ระบบประปา import, the old version cannot open its Import and audit pages.
+- A new script in the verify skill, `upgrade-check.sh`, tests the upgrade and the way back before the next release.
+- The app's code does not change.
+
+### 2026-12-24 · [#66](https://github.com/rawinan-soma/as-dashboard/pull/66) · closes #61
+
+**ภาษาไทย**
+
+- เอกสารผลิตภัณฑ์และเอกสารข้อกำหนดทั้งห้าฉบับ (PRD, SRS, TRD, App Flow, Backend Schema) ทั้งฉบับไทยและอังกฤษ ระบุระบบประปาเป็นชนิดตัวอย่างที่ห้าแล้ว: ห้า layer และ sheet ข้อมูลสิบ sheet
+- เอกสารระบุว่าหนึ่งจุดคือหนึ่งระบบ น้ำดิบเป็นแหล่งน้ำ และเกณฑ์ 0.01 mg/L มาจากประกาศกรมอนามัย พ.ศ. 2569
+- เอกสารบันทึกข้อเสียที่เจ้าของ repo ยอมรับ: ผลของวันเก็บที่ใหม่กว่าจากส่วนอื่นของระบบบังการเกินเกณฑ์ก่อนหน้าได้ ผลก่อนหน้ายังอยู่ในประวัติของระบบ (OQ-57, R12)
+- แผนภาพ context, sitemap และขั้นตอนอ่านแผนที่ แก้ให้ตรงกัน
+- `PRODUCT.md` บอกว่าไอคอนแสดงชนิดตัวอย่าง แทนรูปทรงของ marker ซึ่งเลิกใช้แล้ว
+- การทำงานของระบบไม่เปลี่ยน ผู้ใช้และผู้ดูแลระบบไม่ต้องทำอะไร
+
+**English**
+
+- The product document and the five specifications (PRD, SRS, TRD, App Flow, Backend Schema), in Thai and English, now describe ระบบประปา as the fifth sample type: five layers and ten data sheets.
+- They say that one site is one waterworks system, that raw water is แหล่งน้ำ, and that the 0.01 mg/L threshold comes from the Department of Health's 2569 announcement.
+- They record a trade-off the repo owner accepts: a later result from another part of the system can hide an earlier exceedance. The earlier result stays in the system's history (OQ-57, R12).
+- The context, sitemap and read-the-map diagrams match.
+- `PRODUCT.md` says that an icon shows the sample type, instead of the marker shapes that are no longer used.
+- The system's behaviour does not change. Users and operators have nothing to do.
+
+### 2026-12-24 · [#63](https://github.com/rawinan-soma/as-dashboard/pull/63) · closes #59
+
+**ภาษาไทย**
+
+- ผลตรวจของระบบประปามี layer ของตัวเองบนแผนที่แล้ว พร้อมไอคอนก๊อกน้ำ อยู่ต่อจากแหล่งน้ำ และเปิดอยู่ตั้งแต่แรกเหมือน layer อื่น
+- หมุดหนึ่งจุดคือหนึ่งระบบ ผลตั้งแต่ 0.01 mg/L ขึ้นไปเป็นเกินเกณฑ์ ตามประกาศกรมอนามัย พ.ศ. 2569 เปิดระบบหนึ่งเพื่อดูทุกผลพร้อมวันที่ได้
+- แม่แบบนำเข้ามี sheet ใหม่สอง sheet คือ `water_supply_site` และ `water_supply` คอลัมน์เหมือนคู่ของแหล่งน้ำ กรอกเฉพาะน้ำที่ผ่านการผลิตแล้ว น้ำดิบให้กรอกเป็นแหล่งน้ำ
+- การนำเข้าแหล่งน้ำไม่แตะข้อมูลระบบประปา และกลับกัน แม้ใช้รหัสเดียวกัน
+- ไฟล์จากแม่แบบเดิมที่มีแปด sheet ยังนำเข้าได้ และไม่เปลี่ยนข้อมูลระบบประปา
+- มี migration ใหม่หนึ่งไฟล์ที่เพิ่มค่าใน enum สองตัว ไม่เปลี่ยนแถวเดิม ผู้ดูแลเซิร์ฟเวอร์ต้องสำรองฐานข้อมูลก่อนอัปเกรดตามคู่มือ
+
+**English**
+
+- Results from waterworks (ระบบประปา) now have their own map layer with a faucet icon. It comes after แหล่งน้ำ and is on at the start, like every other layer.
+- One pin is one waterworks system. A result of 0.01 mg/L or more is เกินเกณฑ์, following the Department of Health's 2569 announcement. Open a system to see every result with its date.
+- The import template has two new sheets, `water_supply_site` and `water_supply`, with the same columns as the water source pair. Only treated water goes there. Raw water goes to แหล่งน้ำ.
+- Importing แหล่งน้ำ does not touch ระบบประปา data, and the reverse, even when both use the same code.
+- Files made with the earlier eight-sheet template still import, and leave ระบบประปา data unchanged.
+- One new migration adds a value to two enums. It changes no existing row. The operator backs up the database before the upgrade, as the runbook says.
+
+### 2026-12-24 · [#62](https://github.com/rawinan-soma/as-dashboard/pull/62) · closes #58
+
+**ภาษาไทย**
+
+- แผนที่โหลดข้อมูลของทุกชนิดตัวอย่างจากรายการเดียวในโค้ด แทนการเขียนชื่อทีละชนิด ชนิดที่เพิ่มใหม่จึงไม่หายไปจากแผนที่โดยไม่มีใครรู้
+- มีการทดสอบที่ไม่ผ่านถ้าชนิดตัวอย่างใดหายไปจากข้อมูลแผนที่
+- การทำงานของระบบไม่เปลี่ยน ผู้ใช้และผู้ดูแลระบบไม่ต้องทำอะไร
+
+**English**
+
+- The map now loads every sample type from one list in the code, instead of naming each type. A new type can no longer go missing from the map unnoticed.
+- A test fails if any sample type is missing from the map data.
+- The system's behaviour does not change. Users and operators have nothing to do.
+
 ## Pilot release (spec #23) · 2026-12-10
 
 ### Project summary · [#55](https://github.com/rawinan-soma/as-dashboard/pull/55) · closes #23

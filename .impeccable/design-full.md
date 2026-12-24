@@ -222,7 +222,7 @@ The admin pages (users, import) carry the same material onto a white page: a cen
 **Key Characteristics:**
 - Flat white cards on a cool grey panel, separated by 1px hairlines, not by shadow.
 - One blue accent for every interactive state; status colours reserved for status.
-- Icon = sample type (house village, droplet water, fish aquatic animal, layers sediment) inside every status pin and chip; colour = status.
+- Icon = sample type (house village, droplet water source, faucet waterworks system, fish aquatic animal, layers sediment) inside every status pin and chip; colour = status.
 - One Thai sans family (Anuphan) at three weights, tabular figures wherever numbers or dates align.
 - Desktop only, at least 1280px: fixed 56px header, the map full-bleed below it, a 380px side panel floating at its left that folds away to a tab.
 - Admin pages: a centred white column, hairline tables with a Panel Grey header row, and errors in red with an alert icon.
@@ -285,7 +285,7 @@ A cool, near-neutral grey scale carrying one saturated blue and a fixed traffic-
 
 A 56px white header spans the top with the product name and menu (20px side padding, 24px gap). Below it the map runs full-bleed, edge to edge. Two cards float over it. The side panel is a 380px Panel Grey card inset 12px from the header, the left edge and the bottom, so it takes the full available height (720px at 1280 × 800). A collapse tab on its right edge folds it off to the left, leaving only the tab at the window edge; it always starts open and nothing remembers the choice. The page never scrolls; regions scroll internally.
 
-Inside, the side panel has two regions. The upper one is a single scroller holding the layer card with its legend and one list card per sample type. Lists start expanded, each showing its worst five rows and a "แสดงทั้งหมด N" text button. The four sample-type headings form a sticky stack inside that scroller: each heading sticks below the headings before it and above the headings after it, so every heading and its counts stay on screen while rows scroll beneath. When the scroller is too short to leave 100px for rows (the history dock is open), headings stick only to the top and the next one slides over. The lower region is the history dock, pinned to the bottom, growing to at most 66% of the panel height when a place is selected; where it has more content below, its bottom 32px fades out. Panel padding and the gap between cards are both 12px; card content sits 16px from the card edge.
+Inside, the side panel has two regions. The upper one is a single scroller holding the layer card with its legend and one list card per sample type. Lists start expanded, each showing its worst five rows and a "แสดงทั้งหมด N" text button. The five sample-type headings form a sticky stack inside that scroller: each heading sticks below the headings before it and above the headings after it, so every heading and its counts stay on screen while rows scroll beneath. When the scroller is too short to leave 100px for rows (the history dock is open), headings stick only to the top and the next one slides over. The lower region is the history dock, pinned to the bottom, growing to at most 66% of the panel height when a place is selected; where it has more content below, its bottom 32px fades out. Panel padding and the gap between cards are both 12px; card content sits 16px from the card edge.
 
 The range card floats 16px below the map's top edge, 640px wide, centred in the map area the side panel leaves visible (from the panel's right edge to the window edge) and in the full width once the panel is folded. At 1280px it sits 124px clear of the panel. Map fitting and pan-into-view reserve 140px at the top for the range card and, while the panel is open, 392px at the left for the panel; opening or folding the panel never moves the view, it only changes the padding later fits and pans use. The empty-map note centres in the same visible area. Zoom controls sit bottom right, attribution bottom right below them, both clear of the panel.
 
@@ -311,7 +311,7 @@ Soft, small radii, scaled by container size: 10px for panel cards (an open list 
 
 Markers are drawn as inline SVG on a 24-unit viewBox: a circular pin with a lucide icon inside, scaled to 15 units with a 2.5-unit stroke. Map pins render at 24px, list rows at 20px, history headers at 22px, list-heading counts at 17px and history chips at 16px. Where no status applies (layer switches, list headings, the threshold list) the type shows as a bare Slate icon at 15-18px, with no pin.
 
-**The Icon Is Type Rule.** The icon always means sample type, drawn from lucide: House for village, Droplet for water, FishSymbol for aquatic animal, Layers for sediment. Any mark that stands for a place or one of its results (map marker, list row, list-heading count, history status chip) is a circular pin filled by status and holding that place's icon. A key that explains colour across all types uses an icon-free pill (16 × 8px), never a pin. A plain circle with no icon, such as a history chart dot, is a value, not a type.
+**The Icon Is Type Rule.** The icon always means sample type, drawn from lucide: House for village, Droplet for water source, Faucet for waterworks system, FishSymbol for aquatic animal, Layers for sediment. Any mark that stands for a place or one of its results (map marker, list row, list-heading count, history status chip) is a circular pin filled by status and holding that place's icon. A key that explains colour across all types uses an icon-free pill (16 × 8px), never a pin. A plain circle with no icon, such as a history chart dot, is a value, not a type.
 
 ## Components
 
@@ -397,5 +397,5 @@ The history dock's card: status pin and place name, a status line, a Panel Grey 
 - **Don't** introduce a second accent colour.
 - **Don't** give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.
 - **Don't** add a second font family.
-- **Don't** use the house, droplet, fish or layers icon as a generic bullet or decoration; those four icons are spoken for.
+- **Don't** use the house, droplet, faucet, fish or layers icon as a generic bullet or decoration; those five icons are spoken for.
 - **Don't** rank or colour severity across sample types; each type is painted against its own threshold only.

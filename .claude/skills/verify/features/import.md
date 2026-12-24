@@ -24,7 +24,7 @@ Preconditions:
 - **Upload.** It sets `#file` to the workbook. The check runs on choose and the button `ยืนยัน แทนที่ ...` appears.
 - **Confirm.** It chooses that button. The link `ดูบนแผนที่` appears.
 - **Download the stored file.** It follows the first `/admin/import/<id>` link in the history section. The SHA-256 equals the upload's (fact `storedFileMatchesUpload`).
-- **Proof.** The marker count on `/` changes (fact `markersAfter`, 6 on the seed with the valid file). Screenshots `01` to `04`.
+- **Proof.** The marker count on `/` changes (fact `markersAfter`, 8 on the seed with the valid file). Screenshots `01` to `04`.
 
 ## Gotchas
 

@@ -41,8 +41,19 @@ const id = () => bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAs
 /** Coordinates and results keep the file's value exactly (Backend Schema §2). */
 const exact = (name: string) => numeric(name, { mode: 'number' });
 
-export const sampleMedium = pgEnum('sample_medium', ['water', 'aquatic_animal', 'sediment']);
-export const dataKind = pgEnum('data_kind', ['village', 'water', 'aquatic_animal', 'sediment']);
+export const sampleMedium = pgEnum('sample_medium', [
+	'water',
+	'water_supply',
+	'aquatic_animal',
+	'sediment'
+]);
+export const dataKind = pgEnum('data_kind', [
+	'village',
+	'water',
+	'water_supply',
+	'aquatic_animal',
+	'sediment'
+]);
 export const arsenicForm = pgEnum('arsenic_form', ['total', 'inorganic']);
 export const aquaticTissue = pgEnum('aquatic_tissue', ['เนื้อ', 'ทั้งตัว', 'อื่นๆ']);
 export const userRole = pgEnum('user_role', ['viewer', 'admin']);

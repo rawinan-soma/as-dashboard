@@ -230,6 +230,6 @@ Don't:
 - Don't introduce a second accent colour.
 - Don't give side-panel cards a shadow; the Floating shadow belongs to the two floaters and, off the map, to the modal dialog and the row menu.
 - Don't add a second font family.
-- Don't use the house, droplet, fish or layers icon as a generic bullet or decoration; those four icons are spoken for.
+- Don't use the house, droplet, faucet, fish or layers icon as a generic bullet or decoration; those five icons are spoken for.
 - Don't rank or colour severity across sample types; each type is painted against its own threshold only.
 Full: .impeccable/design-full.md (read a section when you need its detail)
